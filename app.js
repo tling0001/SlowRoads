@@ -3572,7 +3572,9 @@ fitTesla();
         const original=object.material;
         const mats=Array.isArray(original)?original:[original];
         if(mats.some(m=>m&&m.isShaderMaterial)){
-          saved.push([object,original,object.visible]);object.visible=false;unsupported.push(object.type);return;
+          saved.push([object,original,object.visible]);
+          if(kind!=='albedo')object.visible=false;
+          unsupported.push(object.type);return;
         }
         saved.push([object,original,object.visible]);
         const replacements=Array.isArray(original)?original.map(m=>gbMaterialFor(m,kind,object.geometry)):gbMaterialFor(original,kind,object.geometry);
@@ -3751,11 +3753,18 @@ fitTesla();
     }
   }
   if(edenToggle){
-    edenToggle.addEventListener('change',()=>{if(edenToggle.checked)startEdenLive();else stopEdenLive(true);});
+    edenToggle.addEventListener('change',()=>{
+      try{localStorage.setItem('slowroads.edenlive',edenToggle.checked?'1':'0');}catch(e){}
+      if(edenToggle.checked)startEdenLive();else stopEdenLive(true);
+    });
     try{edenToggle.checked=localStorage.getItem('slowroads.edenlive')==='1';}catch(e){}
-    if(edenToggle.checked)edenStatusText('Generative rendering enabled · connecting for '+biome.name);
+    if(edenToggle.checked){
+      edenStatusText('Generative rendering enabled · waiting for renderer service');
+      if(typeof window.SLOWROADS_EDENLIVE_CONNECT==='function')startEdenLive();
+      else window.addEventListener('slowroads:edenlive-ready',()=>{if(edenToggle.checked)startEdenLive();},{once:true});
+    }
   }
-  window.SlowRoadsEdenLive={enable:startEdenLive,disable:()=>stopEdenLive(true),isActive:()=>edenActive};
+  window.SlowRoadsEdenLive={enable:startEdenLive,disable:()=>stopEdenLive(false),isActive:()=>edenActive};
 
   GFX.render=render;
   GFX.toggle=function(){fxOn=!fxOn;fxForcedOff=!fxOn;if(typeof toast==='function')toast(fxOn?'Graphics effects on':'Graphics effects off');};
