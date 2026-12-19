@@ -202,6 +202,16 @@ export function createPostPipeline(THREE, TSL, bloom, ssr, smaa, renderer, scene
   return {
     pipeline,
     ssrEnabled: !!ssrPass,
+    setQuality(name) {
+      const quality = {
+        low: { ssr: 0.18, distance: 0.28, bloom: 0.35 },
+        medium: { ssr: 0.32, distance: 0.48, bloom: 0.45 },
+        high: { ssr: 0.5, distance: 0.72, bloom: 0.55 },
+        ultra: { ssr: 0.72, distance: 0.9, bloom: 0.65 }
+      }[name] || { ssr: 0.5, distance: 0.72, bloom: 0.55 };
+      if (ssrPass) { ssrPass.quality.value = quality.ssr; ssrPass.maxDistance.value = quality.distance; }
+      bloomPass.setResolutionScale(quality.bloom);
+    },
     render() {
       bloomStrength.value = state.bloomK;
       bloomPass.threshold.value = state.thr;
