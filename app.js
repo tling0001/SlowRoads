@@ -291,7 +291,7 @@ const roadMat=WEBGPU_SURFACES?WEBGPU_SURFACES.road:(new THREE.MeshStandardMateri
 const lineMat=WEBGPU_SURFACES?WEBGPU_SURFACES.line:(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.75,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));gfxPatch(lineMat,'line');
 const decorMat=WEBGPU_SURFACES?WEBGPU_SURFACES.decor:(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));gfxPatch(decorMat,'decor');
 if(WEBGPU_SURFACES)WEBGPU_SURFACES.bindState(GFX);
-const coastalWaterMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.24,metalness:0.08,envMapIntensity:1.15});
+const coastalWaterMat=WEBGPU_SURFACES?WEBGPU_SURFACES.water:new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.24,metalness:0.08,envMapIntensity:1.15});
 
 const pal={}; const C=h=>pal[h]||(pal[h]=new THREE.Color(h));
 const WHITE=new THREE.Color(0xf2f2ee);
@@ -463,13 +463,13 @@ function treeBroad(D,x,y,z,sc,yaw,rnd,autumn){
   ];
   const leafBase=autumn?[0.76,0.34,0.075]:[0.16+rnd()*0.045,0.36+rnd()*0.06,0.12+rnd()*0.035];
   // Primary limbs radiate out from different heights; secondary twigs break the silhouette.
-  for(let i=0;i<7;i++){
-    const a=yaw+i*0.897+rnd()*0.3,level=1.65+rnd()*1.85,reach=(1.05+rnd()*0.45)*sc;
+  for(let i=0;i<9;i++){
+    const a=yaw+i*0.697+rnd()*0.42,level=1.35+rnd()*2.05,reach=(1.05+rnd()*0.62)*sc;
     const sx=x+lean*level*0.18,sy=y+level*sc,sz=z+lean*level*0.12;
     const ex=sx+Math.cos(a)*reach,ez=sz+Math.sin(a)*reach,ey=sy+(0.42+rnd()*0.35)*sc;
     addTube(D,[[sx,sy,sz],[sx+Math.cos(a)*reach*0.48,sy+0.12*sc,sz+Math.sin(a)*reach*0.48],[ex,ey,ez]],[0.105*sc,0.065*sc,0.018*sc],6,barkA,barkB,0.015);
-    for(let t=0;t<2;t++){
-      const ta=a+(t?0.48:-0.5),tx=ex+Math.cos(ta)*0.5*sc,tz=ez+Math.sin(ta)*0.5*sc,ty=ey+0.35*sc;
+    for(let t=0;t<3;t++){
+      const ta=a+(t-1)*0.52,tx=ex+Math.cos(ta)*0.58*sc,tz=ez+Math.sin(ta)*0.58*sc,ty=ey+(0.25+rnd()*0.2)*sc;
       addTube(D,[[ex,ey,ez],[tx,ty,tz]],[0.035*sc,0.008*sc],5,barkB,barkB,0);
     }
   }
@@ -480,8 +480,8 @@ function treeBroad(D,x,y,z,sc,yaw,rnd,autumn){
     addBlobLite(D,cx,cy,cz,v[3]*sc,v[4]*sc,v[5]*sc,seed+i*13,0.48,blobCol(hue,cy,v[4]*sc,seed+i),true);
   });
   // Small outer leaf clusters create a broken, natural canopy edge.
-  for(let i=0;i<9;i++){
-    const a=yaw+i*2.399+rnd()*0.45,rr=(1.1+rnd()*0.72)*sc,cy=y+sc*(3.0+rnd()*1.45),r=(0.28+rnd()*0.18)*sc;
+  for(let i=0;i<15;i++){
+    const a=yaw+i*2.399+rnd()*0.62,rr=(1.05+rnd()*0.95)*sc,cy=y+sc*(2.75+rnd()*1.7),r=(0.22+rnd()*0.2)*sc;
     const cx=x+Math.cos(a)*rr,cz=z+Math.sin(a)*rr,hue=autumn?[0.8+rnd()*0.12,0.31+rnd()*0.15,0.045+rnd()*0.05]:[leafBase[0]*(0.75+rnd()*0.45),leafBase[1]*(0.78+rnd()*0.38),leafBase[2]*(0.78+rnd()*0.42)];
     addBlobLite(D,cx,cy,cz,r,r*0.78,r,seed+70+i,0.55,blobCol(hue,cy,r*0.78,seed+i),true);
   }
@@ -492,14 +492,16 @@ function treePine(D,x,y,z,sc,yaw,rnd,snowy){
   const green=[0.055+rnd()*0.025,0.19+rnd()*0.04,0.115+rnd()*0.03];
   // Conifers use irregular, drooping branch whorls with clustered needle masses, not stacked cones.
   for(let tier=0;tier<7;tier++){
-    const ty=y+(0.85+tier*0.73)*sc,rad=(2.05-tier*0.255)*sc,branchCount=4+(tier%2),phase=yaw+tier*0.47;
+    const ty=y+(0.72+tier*0.76)*sc,rad=(2.12-tier*0.265)*sc,branchCount=5+(tier%3),phase=yaw+tier*0.47;
     for(let k=0;k<branchCount;k++){
       const a=phase+k/branchCount*Math.PI*2+rnd()*0.12,reach=rad*(0.88+rnd()*0.16),drop=(0.22+rnd()*0.18)*sc;
       const sx=x,sz=z,ex=x+Math.cos(a)*reach,ez=z+Math.sin(a)*reach,ey=ty-drop;
       addTube(D,[[sx,ty+0.18*sc,sz],[x+Math.cos(a)*reach*0.48,ty+0.03*sc,z+Math.sin(a)*reach*0.48],[ex,ey,ez]],[0.075*sc,0.043*sc,0.012*sc],4,barkA,barkB,0);
       const leafColor=snowy?[green[0]*0.8,green[1]*0.9,green[2]*0.95]:[green[0]*(0.78+rnd()*0.38),green[1]*(0.82+rnd()*0.34),green[2]*(0.78+rnd()*0.36)];
       const clusterSeed=seededTreeSeed(a,tier,k,0),clusterY=ey+0.08*sc;
-      addBlobLite(D,ex,clusterY,ez,0.38*sc,0.31*sc,0.36*sc,clusterSeed,0.38,blobCol(leafColor,clusterY,0.31*sc,clusterSeed));
+      addBlobLite(D,ex,clusterY,ez,0.43*sc,0.29*sc,0.39*sc,clusterSeed,0.46,blobCol(leafColor,clusterY,0.29*sc,clusterSeed));
+      const midX=x+Math.cos(a)*reach*0.58,midZ=z+Math.sin(a)*reach*0.58;
+      addBlobLite(D,midX,ty+0.03*sc,midZ,0.34*sc,0.24*sc,0.32*sc,clusterSeed+4,0.42,blobCol(leafColor,ty+0.03*sc,0.24*sc,clusterSeed+4));
       if(snowy&&tier<5&&k%2===0){
         const snow=[0.88,0.91,0.94],snowY=ey+0.24*sc,snowSeed=seededTreeSeed(a,tier,k,9);
         addBlobLite(D,ex-Math.cos(a)*0.04*sc,snowY,ez-Math.sin(a)*0.04*sc,0.28*sc,0.085*sc,0.27*sc,snowSeed,0.12,blobCol(snow,snowY,0.085*sc,snowSeed));
@@ -682,7 +684,9 @@ function buildChunk(ci){
     for(let r=1;r<N;r+=3){
       const p=pts[i0+r],q=pts[i0+r+1],t=0.35+rnd()*0.3,hh=lerp(p.h,q.h,t),bx=lerp(p.x,q.x,t),bz=lerp(p.z,q.z,t),baseY=lerp(p.y,q.y,t)-0.08;
       for(const side of [-1,1]){
-        const w=8+rnd()*6.5,d=8+rnd()*5.5,floors=rnd()<0.16?1:2+Math.floor(rnd()*6),floorH=3.05,h=floors*floorH;
+        const residential=rnd()<0.34;
+        const w=residential?7+rnd()*4.5:8+rnd()*6.5,d=residential?7+rnd()*4.5:8+rnd()*5.5;
+        const floors=residential?1+Math.floor(rnd()*2):(rnd()<0.16?1:2+Math.floor(rnd()*6)),floorH=residential?2.8:3.05,h=floors*floorH;
         const off=side*(6.55+d*0.5),x=bx-Math.cos(hh)*off,z=bz+Math.sin(hh)*off;
         const yaw=hh+(rnd()-0.5)*0.025,base=facades[Math.floor(rnd()*facades.length)],trim=trims[Math.floor(rnd()*trims.length)];
         const streetZ=z+Math.cos(yaw)*(side*d*0.5);
@@ -691,12 +695,23 @@ function buildChunk(ci){
         addBox(D,x,baseY+0.18,z,w+0.16,0.36,d+0.16,yaw,C(0x6e7475));
         addBox(D,x,baseY+h,z,w+0.24,0.22,d+0.24,yaw,trim);
         addBox(D,x,baseY+h+0.22,z,w+0.12,0.2,0.18,yaw,C(0x626b6e));
+        if(residential){
+          const roofColor=C(rnd()<0.5?0x665b50:0x77736a);
+          addPyr(D,x,baseY+h+0.18,z,Math.max(w,d)*1.08,1.25+rnd()*0.65,yaw,roofColor);
+          addBox(D,x,baseY+0.42,z,w+0.18,0.28,d+0.18,yaw,C(0x8a8174));
+        }else if(rnd()<0.42){
+          addBox(D,x,baseY+h+0.42,z,w*0.72,0.22,d*0.72,yaw,trim);
+        }
         for(const px of [-1,1]){
           const cx=x+Math.cos(yaw)*px*(w*0.5-0.12),cz=z-Math.sin(yaw)*px*(w*0.5-0.12);
           addBox(D,cx,baseY+h*0.5,cz,0.16,h,0.2,yaw,trim);
         }
         for(let fl=1;fl<floors;fl++){
           addBox(D,x,baseY+fl*floorH,z,w+0.06,0.12,d+0.06,yaw,trim);
+          if(!residential&&rnd()<0.58){
+            const bayX=x+Math.cos(yaw)*(rnd()-0.5)*w*0.62,bayZ=z-Math.sin(yaw)*(rnd()-0.5)*w*0.62;
+            addBox(D,bayX,baseY+fl*floorH+0.78,bayZ,0.36,1.35,0.28,yaw,trim);
+          }
         }
         const cols=Math.max(3,Math.floor(w/2.15));
         for(let fl=0;fl<floors;fl++){
@@ -707,7 +722,10 @@ function buildChunk(ci){
             // Recessed dark glazing with a raised concrete/metal surround and mullions.
             addBox(D,fx,wy,fz,windowW+0.18,windowH+0.18,0.13,yaw,trim);
             addBox(D,fx,wy,fz+Math.cos(yaw)*(side*0.075),windowW,windowH,0.045,yaw,windows[(fl+wx)%windows.length]);
+            // Offset reflective pane strip and deeper side jambs break the flat, repeated window grid.
+            addBox(D,fx-windowW*0.23,wy,fz+Math.cos(yaw)*(side*0.105),windowW*0.12,windowH*0.88,0.025,yaw,C(0x82969a));
             addBox(D,fx,wy,fz+Math.cos(yaw)*(side*0.11),0.055,windowH,0.035,yaw,C(0x8b9697));
+            addBox(D,fx+windowW*0.5,wy,fz+Math.cos(yaw)*(side*0.105),0.065,windowH+0.12,0.09,yaw,trim);
             addBox(D,fx,wy-windowH*0.5-0.08,fz+Math.cos(yaw)*(side*0.1),windowW+0.22,0.12,0.2,yaw,trim);
             if(fl>0&&rnd()<0.14){
               const balconyZ=fz+Math.cos(yaw)*(side*0.22);
