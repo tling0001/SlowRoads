@@ -3686,16 +3686,18 @@ fitTesla();
   const edenVideo=document.getElementById('edenLiveVideo');
   let edenSession=null,edenSource=null,edenActive=false,edenGeneration=0;
   function edenStatusText(s){if(edenStatus)edenStatus.textContent=s;}
-  async function stopEdenLive(showToast){
+  async function stopEdenLive(showToast,preserveToggle=false){
     edenGeneration++;
     const old=edenSession;edenSession=null;edenActive=false;
     if(edenVideo){edenVideo.pause();edenVideo.srcObject=null;edenVideo.style.display='none';}
     renderer.domElement.style.visibility='';
     if(edenSource){edenSource.getTracks().forEach(t=>t.stop());edenSource=null;}
     if(old&&typeof old.close==='function'){try{await old.close();}catch(e){console.warn('[EdenLive close]',e);}}
-    if(edenToggle)edenToggle.checked=false;
-    try{localStorage.setItem('slowroads.edenlive','0');}catch(e){}
-    edenStatusText('Renderer off · standard graphics active');
+    if(!preserveToggle){
+      if(edenToggle)edenToggle.checked=false;
+      try{localStorage.setItem('slowroads.edenlive','0');}catch(e){}
+    }
+    edenStatusText('Generative rendering off · procedural graphics active');
     if(showToast)toast('EdenLive rendering off');
   }
   async function startEdenLive(){
@@ -3711,11 +3713,13 @@ fitTesla();
     const connect=window.SLOWROADS_EDENLIVE_CONNECT;
     if(typeof connect!=='function'){
       if(edenToggle)edenToggle.checked=false;
+      try{localStorage.setItem('slowroads.edenlive','0');}catch(e){}
       edenStatusText('Renderer service not configured · procedural graphics active');
       toast('EdenLive service is not connected');return;
     }
     if(!renderer.domElement.captureStream){
       if(edenToggle)edenToggle.checked=false;
+      try{localStorage.setItem('slowroads.edenlive','0');}catch(e){}
       edenStatusText('This browser cannot stream the reference canvas.');
       toast('EdenLive is not supported in this browser');return;
     }
@@ -3764,7 +3768,7 @@ fitTesla();
       else window.addEventListener('slowroads:edenlive-ready',()=>{if(edenToggle.checked)startEdenLive();},{once:true});
     }
   }
-  window.SlowRoadsEdenLive={enable:startEdenLive,disable:()=>stopEdenLive(false),isActive:()=>edenActive};
+  window.SlowRoadsEdenLive={enable:startEdenLive,disable:()=>stopEdenLive(false,true),isActive:()=>edenActive};
 
   GFX.render=render;
   GFX.toggle=function(){fxOn=!fxOn;fxForcedOff=!fxOn;if(typeof toast==='function')toast(fxOn?'Graphics effects on':'Graphics effects off');};
