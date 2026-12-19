@@ -604,8 +604,11 @@ function buildChunk(ci){
       const curb=C(0xb9b9b4);stripQuad(R,p,q,-3.72,-3.6,0.12,curb);stripQuad(R,p,q,3.6,3.72,0.12,curb);
     }
     if(B.id==='coastal'){
-      // Bring the shoreline into the driver's near field: water begins about 25 units
-      // from the road, with a narrow beach and clearly visible turquoise shallows.
+      // The ocean must extend well beyond the terrain tile to cover the camera's
+      // lateral view all the way to the horizon. The old -155..-26 range left most
+      // of the visible ocean as the scene background (black at night, white by day).
+      // Build a continuous deep-water base, then layer the near-shore color bands.
+      stripQuad(W,p,q,-2400,-155,0.025,C(0x123f60));
       stripQuad(W,p,q,-155,-105,0.035,C(0x174d70));
       stripQuad(W,p,q,-105,-70,0.035,C(0x1d6483));
       stripQuad(W,p,q,-70,-48,0.035,C(0x287f9a));
