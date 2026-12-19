@@ -395,6 +395,12 @@ const ICO=(function(){
   const NF=[];for(const f of F){const a=mid(f[0],f[1]),b=mid(f[1],f[2]),c=mid(f[2],f[0]);NF.push([f[0],a,c],[f[1],b,a],[f[2],c,b],[a,b,c]);}
   return {V:V,F:NF};
 })();
+const ICO_LOW=(function(){
+  const t=(1+Math.sqrt(5))/2;
+  const V=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(v=>{const l=Math.hypot(v[0],v[1],v[2]);return [v[0]/l,v[1]/l,v[2]/l];});
+  const F=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+  return {V,F};
+})();
 function srHash3(p,seed){const q=Math.sin(p[0]*12.9898+p[1]*78.233+p[2]*37.719+seed)*43758.5453;return q-Math.floor(q);}
 function addBlob(D,cx,cy,cz,rx,ry,rz,seed,amp,colFn,smooth){
   const P=ICO.V.map(v=>{const d=1+amp*(srHash3(v,seed)-0.5);return [cx+v[0]*rx*d,cy+v[1]*ry*d,cz+v[2]*rz*d];});
@@ -402,6 +408,13 @@ function addBlob(D,cx,cy,cz,rx,ry,rz,seed,amp,colFn,smooth){
     const a=P[f[0]],b=P[f[1]],c=P[f[2]];
     if(smooth){pushTriN(D,a,b,c,colFn(a),colFn(b),colFn(c),ICO.V[f[0]],ICO.V[f[1]],ICO.V[f[2]]);}
     else{const m=[(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3],k=colFn(m);pushTriN(D,a,b,c,k,k,k,null,null,null);}
+  }
+}
+function addBlobLite(D,cx,cy,cz,rx,ry,rz,seed,amp,colFn){
+  const P=ICO_LOW.V.map(v=>{const d=1+amp*(srHash3(v,seed)-0.5);return [cx+v[0]*rx*d,cy+v[1]*ry*d,cz+v[2]*rz*d];});
+  for(const f of ICO_LOW.F){
+    const a=P[f[0]],b=P[f[1]],c=P[f[2]];
+    pushTriN(D,a,b,c,colFn(a),colFn(b),colFn(c),ICO_LOW.V[f[0]],ICO_LOW.V[f[1]],ICO_LOW.V[f[2]]);
   }
 }
 function blobCol(base,cy,ry,seed){
@@ -464,13 +477,13 @@ function treeBroad(D,x,y,z,sc,yaw,rnd,autumn){
     const a=yaw+(i%4)*0.17,rx=v[0]*sc,rz=v[2]*sc;
     const cx=x+rx*Math.cos(a)-rz*Math.sin(a),cz=z+rx*Math.sin(a)+rz*Math.cos(a),cy=y+v[1]*sc;
     const hue=autumn?leafBase:[leafBase[0]*(0.82+rnd()*0.32),leafBase[1]*(0.84+rnd()*0.28),leafBase[2]*(0.8+rnd()*0.35)];
-    addBlob(D,cx,cy,cz,v[3]*sc,v[4]*sc,v[5]*sc,seed+i*13,0.48,blobCol(hue,cy,v[4]*sc,seed+i),true);
+    addBlobLite(D,cx,cy,cz,v[3]*sc,v[4]*sc,v[5]*sc,seed+i*13,0.48,blobCol(hue,cy,v[4]*sc,seed+i),true);
   });
   // Small outer leaf clusters create a broken, natural canopy edge.
   for(let i=0;i<9;i++){
     const a=yaw+i*2.399+rnd()*0.45,rr=(1.1+rnd()*0.72)*sc,cy=y+sc*(3.0+rnd()*1.45),r=(0.28+rnd()*0.18)*sc;
     const cx=x+Math.cos(a)*rr,cz=z+Math.sin(a)*rr,hue=autumn?[0.8+rnd()*0.12,0.31+rnd()*0.15,0.045+rnd()*0.05]:[leafBase[0]*(0.75+rnd()*0.45),leafBase[1]*(0.78+rnd()*0.38),leafBase[2]*(0.78+rnd()*0.42)];
-    addBlob(D,cx,cy,cz,r,r*0.78,r,seed+70+i,0.55,blobCol(hue,cy,r*0.78,seed+i),true);
+    addBlobLite(D,cx,cy,cz,r,r*0.78,r,seed+70+i,0.55,blobCol(hue,cy,r*0.78,seed+i),true);
   }
 }
 function treePine(D,x,y,z,sc,yaw,rnd,snowy){
@@ -479,23 +492,17 @@ function treePine(D,x,y,z,sc,yaw,rnd,snowy){
   const green=[0.055+rnd()*0.025,0.19+rnd()*0.04,0.115+rnd()*0.03];
   // Conifers use irregular, drooping branch whorls with clustered needle masses, not stacked cones.
   for(let tier=0;tier<7;tier++){
-    const ty=y+(0.85+tier*0.73)*sc,rad=(2.05-tier*0.255)*sc,branchCount=5+(tier%2),phase=yaw+tier*0.47;
+    const ty=y+(0.85+tier*0.73)*sc,rad=(2.05-tier*0.255)*sc,branchCount=4+(tier%2),phase=yaw+tier*0.47;
     for(let k=0;k<branchCount;k++){
       const a=phase+k/branchCount*Math.PI*2+rnd()*0.12,reach=rad*(0.88+rnd()*0.16),drop=(0.22+rnd()*0.18)*sc;
       const sx=x,sz=z,ex=x+Math.cos(a)*reach,ez=z+Math.sin(a)*reach,ey=ty-drop;
-      addTube(D,[[sx,ty+0.18*sc,sz],[x+Math.cos(a)*reach*0.48,ty+0.03*sc,z+Math.sin(a)*reach*0.48],[ex,ey,ez]],[0.075*sc,0.043*sc,0.012*sc],5,barkA,barkB,0);
+      addTube(D,[[sx,ty+0.18*sc,sz],[x+Math.cos(a)*reach*0.48,ty+0.03*sc,z+Math.sin(a)*reach*0.48],[ex,ey,ez]],[0.075*sc,0.043*sc,0.012*sc],4,barkA,barkB,0);
       const leafColor=snowy?[green[0]*0.8,green[1]*0.9,green[2]*0.95]:[green[0]*(0.78+rnd()*0.38),green[1]*(0.82+rnd()*0.34),green[2]*(0.78+rnd()*0.36)];
-      const clusters=[
-        [x+Math.cos(a)*reach*0.55,ty+0.12*sc,z+Math.sin(a)*reach*0.55,0.36,0.24,0.34],
-        [ex,ey+0.08*sc,ez,0.32,0.25,0.31]
-      ];
-      clusters.forEach((v,j)=>{
-        const rr=v[3]*sc,cy=v[1];
-        addBlob(D,v[0],cy,v[2],rr,v[4]*sc,v[5]*sc,seededTreeSeed(a,tier,k,j),0.5,blobCol(leafColor,cy,v[4]*sc,seededTreeSeed(a,tier,k,j)),true);
-      });
-      if(snowy&&tier<5){
-        const snow=[0.88,0.91,0.94],sx2=ex-Math.cos(a)*0.12*sc,sz2=ez-Math.sin(a)*0.12*sc;
-        addBlob(D,sx2,ey+0.19*sc,sz2,0.28*sc,0.09*sc,0.26*sc,seededTreeSeed(a,tier,k,9),0.22,blobCol(snow,ey+0.19*sc,0.09*sc,seededTreeSeed(a,tier,k,9)),true);
+      const clusterSeed=seededTreeSeed(a,tier,k,0),clusterY=ey+0.08*sc;
+      addBlobLite(D,ex,clusterY,ez,0.38*sc,0.31*sc,0.36*sc,clusterSeed,0.38,blobCol(leafColor,clusterY,0.31*sc,clusterSeed));
+      if(snowy&&tier<5&&k%2===0){
+        const snow=[0.88,0.91,0.94],snowY=ey+0.24*sc,snowSeed=seededTreeSeed(a,tier,k,9);
+        addBlobLite(D,ex-Math.cos(a)*0.04*sc,snowY,ez-Math.sin(a)*0.04*sc,0.28*sc,0.085*sc,0.27*sc,snowSeed,0.12,blobCol(snow,snowY,0.085*sc,snowSeed));
       }
     }
   }
