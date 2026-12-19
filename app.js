@@ -1856,7 +1856,12 @@ function activateTouchControls(){
   style.id='srTouchControlStyle';
   style.textContent=`
     #srTouchPad{position:fixed!important;left:max(28px,env(safe-area-inset-left))!important;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 252px)!important;right:auto!important;top:auto!important;
-      transform:none!important;width:156px!important;height:156px!important;box-sizing:border-box!important;
+      transform:none!important;width:156px!important;height:156px!important;box-sizing:border-box!important;}
+    /* Short, wide viewports place the joystick beside the power ring; portrait/narrow layouts keep it above. */
+    @media (max-height:560px) and (min-width:700px){
+      #srTouchPad{left:190px!important;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 84px)!important;}
+    }
+    #srTouchPad{
       display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;
       z-index:2147483647!important;pointer-events:auto!important;touch-action:none!important;user-select:none!important;-webkit-user-select:none!important;
       border-radius:50%!important;background:rgba(16,22,30,.42)!important;
@@ -1892,9 +1897,6 @@ function activateTouchControls(){
   touchPad.addEventListener('pointermove',move);
   touchPad.addEventListener('pointerup',e=>{if(e.pointerId===touchPointer)clear();});
   touchPad.addEventListener('pointercancel',clear);
-  window.addEventListener('resize',()=>{
-    if(touchPad){touchPad.style.left='max(28px, env(safe-area-inset-left))';touchPad.style.bottom='calc(max(24px, env(safe-area-inset-bottom)) + 252px)';touchPad.style.top='auto';}
-  },{passive:true});
 }
 // The joystick is created only after an actual touch press, never on the intro screen or idle desktop.
 window.addEventListener('pointerdown',e=>{
