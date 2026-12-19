@@ -3570,7 +3570,7 @@ fitTesla();
   function gbRenderPass(kind,target){
     const saved=[],temporary=[],unsupported=[];
     const oldBg=scene.background,oldTarget=renderer.getRenderTarget();
-    const oldTone=renderer.toneMapping,oldColorSpace=renderer.outputColorSpace;
+    const oldTone=renderer.toneMapping,oldColorSpace=renderer.outputColorSpace,oldAspect=camera.aspect;
     const oldAuto=renderer.autoClear,oldClear=renderer.getClearColor(new THREE.Color()).clone(),oldClearAlpha=renderer.getClearAlpha();
     try{
       scene.traverse(object=>{
@@ -3591,6 +3591,7 @@ fitTesla();
       renderer.outputColorSpace=THREE.SRGBColorSpace;
       if(kind==='depth'){scene.background=null;renderer.setClearColor(0xffffff,1);}
       else if(kind==='normal'){scene.background=null;renderer.setClearColor(0x808080,1);}
+      camera.aspect=GBW/GBH;camera.updateProjectionMatrix();
       renderer.setRenderTarget(target);renderer.autoClear=true;renderer.clear(true,true,true);
       renderer.render(scene,camera);
       const rgba=new Uint8Array(GBW*GBH*4);
@@ -3604,7 +3605,8 @@ fitTesla();
     }finally{
       for(const [object,material,visible] of saved){object.material=material;object.visible=visible;}
       temporary.forEach(material=>material.dispose());
-      scene.background=oldBg;renderer.setRenderTarget(oldTarget);renderer.autoClear=oldAuto;
+      scene.background=oldBg;camera.aspect=oldAspect;camera.updateProjectionMatrix();
+      renderer.setRenderTarget(oldTarget);renderer.autoClear=oldAuto;
       renderer.toneMapping=oldTone;renderer.outputColorSpace=oldColorSpace;
       renderer.setClearColor(oldClear,oldClearAlpha);
     }
