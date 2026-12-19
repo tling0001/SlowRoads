@@ -354,6 +354,20 @@ function stripQuadSegmented(D,pa,pb,d1,d2,yo,col,maxBand=48){
     stripQuad(D,pa,pb,a,b,yo,col);
   }
 }
+function stripQuadFixedHeading(D,pa,pb,d1,d2,yo,col,h){
+  // Use one shared lateral axis for both ends. This creates a true planar
+  // ocean patch instead of a 2.4 km ribbon whose far edge twists with each
+  // road endpoint's slightly different heading.
+  const rx=-Math.cos(h),rz=Math.sin(h);
+  const A=[pa.x+rx*d1,pa.y+yo,pa.z+rz*d1],B=[pa.x+rx*d2,pa.y+yo,pa.z+rz*d2];
+  const Cc=[pb.x+rx*d2,pb.y+yo,pb.z+rz*d2],Dd=[pb.x+rx*d1,pb.y+yo,pb.z+rz*d1];
+  quad(D,A,B,Cc,Dd,col);
+  if(D.l)D.l.push(d1,d2,d2,d1,d2,d1);
+  if(D.dir){
+    const dx=Math.cos(h),dz=-Math.sin(h);
+    for(let v=0;v<6;v++)D.dir.push(dx,dz);
+  }
+}
 const tmpC=new THREE.Color();
 function quadColor(out,rel,n2,ad,jit){
   const B=biome;
@@ -609,6 +623,10 @@ function buildChunk(ci){
 
   // road surface + lines
   const R={p:[],c:[],l:[]},L={p:[],c:[]},W={p:[],c:[],dir:[]},S={p:[],c:[]};
+  if(B.id==='coastal'){
+    const seaStart=pts[i0],seaEnd=pts[i0+N],seaHeading=(seaStart.h+seaEnd.h)*0.5;
+    stripQuadFixedHeading(W,seaStart,seaEnd,-2400,-155,0.025,C(0x176b91),seaHeading);
+  }
   for(let r=0;r<N;r++){
     const p=pts[i0+r],q=pts[i0+r+1];
     const sh=0.26+0.012*Math.sin((i0+r)*1.7);
@@ -619,11 +637,6 @@ function buildChunk(ci){
       const curb=C(0xb9b9b4);stripQuad(R,p,q,-3.72,-3.6,0.12,curb);stripQuad(R,p,q,3.6,3.72,0.12,curb);
     }
     if(B.id==='coastal'){
-      // The ocean must extend well beyond the terrain tile to cover the camera's
-      // lateral view all the way to the horizon. The old -155..-26 range left most
-      // of the visible ocean as the scene background (black at night, white by day).
-      // Build a continuous deep-water base, then layer the near-shore color bands.
-      stripQuadSegmented(W,p,q,-2400,-155,0.025,C(0x123f60),48);
       stripQuad(W,p,q,-155,-105,0.035,C(0x174d70));
       stripQuad(W,p,q,-105,-70,0.035,C(0x1d6483));
       stripQuad(W,p,q,-70,-48,0.035,C(0x287f9a));
