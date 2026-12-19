@@ -33,7 +33,7 @@
         },
         onState: (state) => {
           if (state === "failed") {
-            status("EdenLive connection failed · restoring standard graphics…");
+            status("Generative rendering failed · restoring procedural graphics…");
             window.SlowRoadsEdenLive?.disable();
           } else if (state === "live" && !mediaReceived) {
             status("Connected · waiting for generated frames…");
@@ -42,7 +42,7 @@
         onError: (error) => {
           fatalError = error || new Error("EdenLive realtime session failed");
           console.error("[EdenLive realtime]", fatalError);
-          status("EdenLive error · restoring standard graphics…");
+          status("Generative rendering error · restoring procedural graphics…");
           window.SlowRoadsEdenLive?.disable();
         }
       });
@@ -72,11 +72,11 @@
 
     const health = await fetch("/api/fal/status", { cache: "no-store" }).then(response => response.ok ? response.json() : null).catch(() => null);
     status(health?.configured
-      ? "EdenLive ready · fal.ai 5B video renderer"
-      : "Connector ready · add FAL_KEY to Vercel to enable");
+      ? "Generative renderer ready · fal.ai 5B video service"
+      : "Optional renderer unavailable · procedural Three.js graphics remain active");
     window.dispatchEvent(new CustomEvent("slowroads:edenlive-ready"));
   } catch (error) {
     console.error("[EdenLive connector load]", error);
-    status("EdenLive connector unavailable · standard graphics active");
+    status("Optional renderer unavailable · procedural graphics active");
   }
 })();
