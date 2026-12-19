@@ -27,3 +27,16 @@ The game calls the connector only after the player enables the setting while Cit
 - **Managed real-time API:** the integration uses fal.ai EdenLive 5B Video (`vast/eden-live-5b-video`) through `fal.realtime.open` and WebRTC. Vercel serves `/api/fal/proxy` and keeps `FAL_KEY` server-side. The provider currently lists $0.0035 per generated video second with a 10-second minimum per session, so usage is billed while a session runs. Add `FAL_KEY` as a sensitive Vercel environment variable before enabling it. See [5B Video endpoint docs](https://fal.ai/models/vast/eden-live-5b-video/api).
 
 The in-game toggle, WebRTC connector, and Vercel server-side proxy are implemented. A live generative session still requires `FAL_KEY` in the Vercel project environment and a successful provider session; do not describe EdenLive as active until a generated stream is received. Each session costs $0.0035 per generated video second, with a 10-second minimum ($0.035).
+
+
+## Biome coverage
+
+The procedural world now includes the original Hills, Desert, Snow and City environments, plus dedicated Forest and Coastal environments. Forest uses denser mixed broadleaf/conifer vegetation and darker ground palettes. Coastal uses low-relief sandy terrain, shoreline vegetation and an ocean-side water band. The biome selector and previous/next biome controls include all six environments.
+
+The five target environments requested for the photorealistic-rendering investigation are **Forest, Desert, Snow, Coastal and City**. Hills remains available as an additional original environment rather than being removed.
+
+## AlayaRenderer-Flash research (not yet integrated)
+
+AlayaRenderer-Flash is a more relevant research candidate than the original offline AlayaRenderer: it is an autoregressive G-buffer-to-video renderer and its published SuperTuxKart demonstration reports approximately 30 FPS on an NVIDIA H200. However, the released checkpoint is tuned for SuperTuxKart at 832×448 and the authors explicitly warn that quality drops with other engines or G-buffer conventions. Consumer GPUs may run more slowly. See [the model card](https://huggingface.co/AlayaLab/AlayaRenderer-Flash), [the project repository](https://github.com/AlayaLab/AlayaRenderer-Flash), and [the paper](https://arxiv.org/abs/2607.18703).
+
+SlowRoads currently renders its scene through a single Three.js canvas and does not export the five synchronized G-buffer channels expected by AlayaRenderer-Flash (albedo, depth, metallic, normal and roughness). Therefore this project does **not** claim AlayaRenderer-Flash integration or real-time compatibility yet. A future adapter must first export and validate those channels, then benchmark temporal stability and latency on SlowRoads scenes across Forest, Desert, Snow, Coastal and City. The existing procedural renderer remains the reliable fallback.
