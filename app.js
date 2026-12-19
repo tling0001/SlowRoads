@@ -589,7 +589,8 @@ function buildChunk(ci){
       }
     }
   }
-  const meshes=[makeMesh(tp,tc,terrainMat,false,true)];
+  // Compact the buffers because coastal ocean-side terrain quads were intentionally omitted.
+  const meshes=[makeMesh(tp.subarray(0,o),tc.subarray(0,o),terrainMat,false,true)];
 
   // road surface + lines
   const R={p:[],c:[],l:[]},L={p:[],c:[]},W={p:[],c:[],dir:[]},S={p:[],c:[]};
