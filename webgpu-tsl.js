@@ -167,7 +167,7 @@ export function createPostPipeline(THREE, TSL, bloom, renderer, scene, camera, s
     output = scenePass;
   }
   const bloomOutput = bloom(output, 1.0, 0.5, 1.2);
-  output = TSL.mix(output, bloomOutput, bloomStrength);
+  output = output.add(bloomOutput.mul(bloomStrength));
   const screen = TSL.screenUV;
   const vignette = TSL.float(1).sub(TSL.pow(screen.sub(0.5).length().mul(1.35), 2.2).mul(0.28));
   const grain = TSL.fract(
