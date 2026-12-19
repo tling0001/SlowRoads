@@ -7,7 +7,7 @@
 <!-- v8.2: redesigned park preview (fits the whole car, no road flash on P/D), minimal RPM/power gauge, music card under the ETA card, one pill popup style under the title, translucent menus clear of the taskbar, title pill opens GitHub, battery/clock/weather pill on the taskbar, translucent Inter start page with GitHub link, map scenery reaches the edges, proximity sensors drawn in the real game. -->
 <!-- v8.1 (perf): cached DOM lookups, no per-frame vector allocations in camera/reflection code, skip unchanged style writes on the card view (visuals unchanged).
      v8.1: CHILL gear label now matches P/R/N/D text size; shortcuts popup no longer opens at game start.
-     v8.0: full-screen HUD. Inter everywhere (400 body, 500-600 headings, tight tracking); modern "SlowRoads v.8.1" title pill; the old top screen now spans the whole viewport (park = full-screen car view, drive = transparent HUD over the game); digital speed + vehicle controls (turn signals, headlights, seatbelt) on the left; analog MPH dial removed; sleek RPM / power ring bottom-left above the app dock; map + trip card bottom-right; proximity bird's-eye view appears as a card over the map.
+     v8.0: full-screen HUD. Inter everywhere (400 body, 500-600 headings, tight tracking); modern "SlowRoads v9.0" title pill; the old top screen now spans the whole viewport (park = full-screen car view, drive = transparent HUD over the game); digital speed + vehicle controls (turn signals, headlights, seatbelt) on the left; analog MPH dial removed; sleek RPM / power ring bottom-left above the app dock; map + trip card bottom-right; proximity bird's-eye view appears as a card over the map.
      v7.11: bug fix - when FSD is stuck it stops completely, shows a gentle warning and waits: the driver moves the car near the road centre, then presses Continue (Enter).
      v7.9.1: ported from v8.0 - FSD status pill + wheel-icon states (blue active / amber working / red driver needed / grey unavailable) with a pop animation when FSD engages, Interface theme (Auto default / Dark / Light) in Settings, and braking drawn in the throttle bar.
      v7.9: park screen (top 3-D view) shows just the car on a simple flat ground pad with its shadow - road, terrain, underglow, beams and sensors are hidden.
@@ -31,7 +31,7 @@
 
 <div id="hud">
   <div id="vig"></div>
-  <div id="brand" role="link" tabindex="0" title="Open the SlowRoads GitHub repository"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v.8.1</span></div>
+  <div id="brand" role="link" tabindex="0" title="Open the SlowRoads GitHub repository"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v9.0</span></div>
   <div id="menuBtn" class="glass" title="Settings">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
   </div>
@@ -322,7 +322,7 @@
 </div>
 
 <div id="start">
-  <h1 id="bigPill"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v.8.1</span></h1>
+  <h1 id="bigPill"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v9.0</span></h1>
   <p>endless driving zen</p>
   <div class="by">By: Cyrus Ibrahim</div>
   <div class="row">
