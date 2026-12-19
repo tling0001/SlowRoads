@@ -87,6 +87,14 @@ export function createSlowRoadsTSL(THREE, TSL, bloom) {
     TSL.smoothstep(0, 0.55, wetness)
   );
   road.metalnessNode = wetness.mul(basin).mul(0.08);
+  const bumpCenter = fbm(worldXZ.mul(26));
+  const bumpX = fbm(worldXZ.add(TSL.vec2(0.006, 0)).mul(26)).sub(bumpCenter);
+  const bumpZ = fbm(worldXZ.add(TSL.vec2(0, 0.006)).mul(26)).sub(bumpCenter);
+  const rainRipples = TSL.sin(world.x.mul(2.6).add(time.mul(4.2)))
+    .mul(TSL.sin(world.z.mul(2.1).sub(time.mul(3.4))))
+    .mul(rain).mul(basin).mul(0.035);
+  const roadPerturbation = TSL.vec3(bumpX.mul(0.9).add(rainRipples), 0, bumpZ.mul(0.9).sub(rainRipples));
+  road.normalNode = TSL.normalize(TSL.normalView.add(TSL.transformDirection(roadPerturbation, TSL.cameraViewMatrix)));
 
   const line = new THREE.MeshStandardNodeMaterial({
     vertexColors: true, side: THREE.DoubleSide, roughness: 0.75, metalness: 0,
@@ -142,7 +150,6 @@ export function createSlowRoadsTSL(THREE, TSL, bloom) {
 export function createPostPipeline(THREE, TSL, bloom, renderer, scene, camera, state) {
   const pipeline = new THREE.RenderPipeline(renderer);
   const bloomStrength = TSL.uniform(state.bloomK || 0.4);
-  const bloomThreshold = TSL.uniform(state.thr || 1.2);
   const scenePass = TSL.pass(scene, camera);
   let output = scenePass;
   let ssrEnabled = false;
