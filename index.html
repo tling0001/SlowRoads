@@ -26,6 +26,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
+<video id="edenLiveVideo" autoplay muted playsinline aria-label="EdenLive generated game view"></video>
 <div id="flash"></div>
 
 <div id="hud">
@@ -247,6 +248,9 @@
       <button data-q="high">High<small>Long range · sharper shadows</small></button>
       <button data-q="ultra">Ultra<small>Maximum range and detail</small></button>
     </div>
+    <h4>Generative rendering</h4>
+    <label class="eden-toggle"><input type="checkbox" id="edenLiveToggle"><span><b>EdenLive · City</b><small>Photorealistic AI rendering when a renderer is connected</small></span></label>
+    <div id="edenLiveStatus" role="status">Renderer not connected · standard graphics active</div>
   </div>
 </div>
 
