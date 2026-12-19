@@ -8,6 +8,10 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 
 ## [8.0.0] - 2026-12-19
 
+### Generative rendering
+- Add an opt-in EdenLive · City setting in Graphics. It captures the live reference canvas and displays a connected renderer's WebRTC MediaStream without changing the authoritative driving simulation.
+- Keep standard rendering as the default and fall back when the generative service is unavailable. The setting is ready for a secured EdenLive session connector; provider credentials stay out of the browser.
+
 ### Graphics quality
 - Make graphics presets control camera draw distance, the number of streamed world chunks, fog falloff, shadow-map resolution, render scale, reflections, bloom, and multisampling—not just output resolution.
 - Expand the available world draw-ahead at higher quality levels while keeping lower presets more suitable for constrained GPUs.
