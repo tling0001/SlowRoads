@@ -1864,7 +1864,7 @@ function activateTouchControls(){
       #srTouchPad{--sr-power-ring-size:120px!important;}
     }
     /* Short, wide viewports place the joystick to the right, centered on the power ring. */
-    @media (max-height:740px) and (min-width:700px){
+    @media (min-height:661px) and (max-height:740px) and (min-width:700px){
       #srTouchPad{left:calc(28px + var(--sr-power-ring-size) + 8px)!important;
         bottom:92px!important;}
     }
