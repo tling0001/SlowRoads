@@ -1859,7 +1859,7 @@ function activateTouchControls(){
       bottom:calc(92px + var(--sr-power-ring-size) + 8px)!important;right:auto!important;top:auto!important;
       transform:none!important;width:var(--sr-power-ring-size)!important;height:var(--sr-power-ring-size)!important;
       box-sizing:border-box!important;display:grid!important;place-items:center!important;
-      visibility:visible!important;opacity:1!important;z-index:9!important;pointer-events:auto!important;
+      visibility:visible!important;opacity:1!important;z-index:1!important;pointer-events:auto!important;
       touch-action:none!important;user-select:none!important;-webkit-user-select:none!important;
       border-radius:50%!important;background:rgba(16,22,30,.42)!important;
       border:1px solid rgba(255,255,255,.2)!important;
