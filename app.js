@@ -284,10 +284,10 @@ function gfxPatch(mat,kind){
     sh.fragmentShader=fs;
   };
 }
-const terrainMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});gfxPatch(terrainMat,'terrain');
+const terrainMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.96,metalness:0.0});gfxPatch(terrainMat,'terrain');
 const roadMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.9,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});gfxPatch(roadMat,'road');
 const lineMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.75,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});gfxPatch(lineMat,'line');
-const decorMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});gfxPatch(decorMat,'decor');
+const decorMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.98,metalness:0.0});gfxPatch(decorMat,'decor');
 const coastalWaterMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.24,metalness:0.08,envMapIntensity:1.15});
 
 const pal={}; const C=h=>pal[h]||(pal[h]=new THREE.Color(h));
@@ -773,11 +773,26 @@ const skyMat=new THREE.ShaderMaterial({
     'c+=sunCol*sunVis*(pow(sd,8.0)*0.16+pow(sd,64.0)*0.35+disc*1.6);gl_FragColor=vec4(c,1.0);gl_FragColor=linearToOutputTexel(gl_FragColor);}',
   side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false
 });
-const sky=new THREE.Mesh(new THREE.SphereGeometry(1,32,16),skyMat);
+const skyGeo=new THREE.SphereGeometry(1,48,24);
+if(window.__SLOWROADS_WEBGPU_ACTIVE){
+  const skyColors=new Float32Array(skyGeo.attributes.position.count*3);
+  skyGeo.setAttribute('color',new THREE.BufferAttribute(skyColors,3));
+}
+const skyMatGPU=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,depthWrite:false,fog:false});
+const sky=new THREE.Mesh(skyGeo,window.__SLOWROADS_WEBGPU_ACTIVE?skyMatGPU:skyMat);
 sky.scale.setScalar(3000);sky.renderOrder=-10;sky.frustumCulled=false;skyGroup.add(sky);
-// The legacy GLSL sky dome is replaced by the live scene background on WebGPU.
-// The background is already animated by updateEnv(), preserving the time-of-day palette.
-if(window.__SLOWROADS_WEBGPU_ACTIVE)sky.visible=false;
+function updateWebGPUSky(){
+  if(!window.__SLOWROADS_WEBGPU_ACTIVE)return;
+  const positions=skyGeo.attributes.position,colors=skyGeo.attributes.color;
+  const top=skyMat.uniforms.top.value,horizon=skyMat.uniforms.horizon.value;
+  const color=new THREE.Color();
+  for(let i=0;i<positions.count;i++){
+    const h=clamp((positions.getY(i)+0.035)/1.035,0,1);
+    color.copy(horizon).lerp(top,Math.pow(h,0.62));
+    colors.setXYZ(i,color.r,color.g,color.b);
+  }
+  colors.needsUpdate=true;
+}
 
 const starGeo=new THREE.BufferGeometry();
 (function(){
@@ -2820,6 +2835,7 @@ function updateEnv(dt){
   skyMat.uniforms.top.value.copy(cTop);skyMat.uniforms.horizon.value.copy(cHor);
   skyMat.uniforms.sunDir.value.copy(sunDir);skyMat.uniforms.sunCol.value.copy(cSun);
   skyMat.uniforms.sunVis.value=smooth(-0.08,0.04,e)*(1-0.85*wxc);
+  updateWebGPUSky();
 
   dirLight.color.copy(cSun);dirLight.intensity=kfNum(KSUNI,e)*(1-0.5*wx);
   const ld=e<-0.04?-1:1;
