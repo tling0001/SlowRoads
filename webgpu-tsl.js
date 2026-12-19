@@ -41,13 +41,31 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
       .add(terrainBlades.sub(0.5).mul(0.22).mul(terrainFade)));
   terrain.colorNode = baseColor.mul(terrainShade).mul(TSL.float(1).sub(clamp01(wet).mul(0.22)));
 
+  const waterTime = TSL.uniform(0);
+  const water = new THREE.MeshPhysicalNodeMaterial({
+    vertexColors: true, side: THREE.DoubleSide, roughness: 0.2, metalness: 0.12,
+    clearcoat: 0.72, clearcoatRoughness: 0.16
+  });
+  const waterWaveA = TSL.sin(world.x.mul(0.105).add(world.z.mul(0.035)).add(waterTime.mul(1.15)));
+  const waterWaveB = TSL.sin(world.z.mul(0.19).sub(world.x.mul(0.055)).sub(waterTime.mul(0.82)));
+  const waterWaveC = TSL.sin(world.x.mul(0.39).add(world.z.mul(0.27)).add(waterTime.mul(1.75)));
+  const waterHeight = waterWaveA.mul(0.105).add(waterWaveB.mul(0.055)).add(waterWaveC.mul(0.018));
+  water.positionNode = TSL.positionLocal.add(TSL.vec3(0, waterHeight, 0));
+  const waterGlint = TSL.pow(TSL.max(waterWaveA.mul(0.5).add(waterWaveB.mul(0.35)).add(0.15), 0), 5);
+  water.colorNode = baseColor.mul(TSL.float(0.88).add(waterWaveA.mul(0.045)).add(waterWaveB.mul(0.035)))
+    .add(TSL.vec3(0.16, 0.25, 0.28).mul(waterGlint.mul(0.22)));
+  water.roughnessNode = TSL.clamp(TSL.float(0.24).sub(waterGlint.mul(0.1)), 0.08, 0.32);
+  water.normalNode = TSL.normalize(TSL.normalView.add(TSL.transformDirection(
+    TSL.vec3(waterWaveB.mul(0.13).add(waterWaveC.mul(0.045)), 0, waterWaveA.mul(0.12)), TSL.cameraViewMatrix
+  )));
+
   const decor = new THREE.MeshStandardNodeMaterial({
     vertexColors: true, side: THREE.DoubleSide, roughness: 0.92, metalness: 0
   });
   const decorFade = TSL.float(1).sub(TSL.smoothstep(30, 120, viewDistance));
   const leafNoise = valueNoise(worldXZ.mul(13).add(world.y.mul(7))).mul(0.55)
     .add(valueNoise(worldXZ.mul(37).sub(world.y.mul(17))).mul(0.45));
-  decor.colorNode = baseColor.mul(TSL.float(1).add(leafNoise.sub(0.5).mul(0.55).mul(decorFade)).sub(0.04))
+  decor.colorNode = baseColor.mul(TSL.float(1).add(leafNoise.sub(0.5).mul(0.28).mul(decorFade)).sub(0.025))
     .mul(TSL.float(1).sub(clamp01(wet).mul(0.12)));
 
   const road = new THREE.MeshStandardNodeMaterial({
@@ -61,8 +79,8 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
   const polish = clamp01(trackA.add(trackB).mul(0.8).add(centerPolish.mul(0.4)));
   const largeNoise = fbm(worldXZ.mul(0.18));
   const midNoise = fbm(worldXZ.mul(1.1));
-  const fineNoise = valueNoise(worldXZ.mul(24));
-  const grainNoise = hash2(TSL.floor(worldXZ.mul(80)));
+  const fineNoise = valueNoise(worldXZ.mul(12));
+  const grainNoise = hash2(TSL.floor(worldXZ.mul(32)));
   const crackNoise = TSL.float(1).sub(TSL.smoothstep(0, 0.018, TSL.abs(fbm(worldXZ.mul(0.55).add(3.7)).sub(0.5))));
   const stain = TSL.smoothstep(0.6, 0.82, fbm(worldXZ.mul(0.8).add(TSL.vec2(3, 7))))
     .mul(TSL.float(0.35).add(polish.mul(0.65)));
@@ -75,7 +93,7 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
     .mul(TSL.float(1).add(patch.mul(patchTone.sub(0.55)).mul(0.3)))
     .mul(TSL.float(1).sub(crackNoise.mul(0.3).mul(TSL.smoothstep(0.3, 0.65, largeNoise))))
     .mul(TSL.float(1).sub(stain.mul(0.14)))
-    .mul(TSL.float(1).add(grainNoise.sub(0.5).mul(0.16)).add(fineNoise.sub(0.5).mul(0.14)));
+    .mul(TSL.float(1).add(grainNoise.sub(0.5).mul(0.035)).add(fineNoise.sub(0.5).mul(0.055)));
   const basinNoise = fbm(worldXZ.mul(0.45).add(TSL.vec2(5.2, 1.3)));
   const basin = TSL.smoothstep(0.52, 0.64, basinNoise.add(polish.mul(0.07)));
   const wetness = clamp01(wet);
@@ -87,13 +105,13 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
     TSL.smoothstep(0, 0.55, wetness)
   );
   road.metalnessNode = wetness.mul(basin).mul(0.08);
-  const bumpCenter = fbm(worldXZ.mul(26));
-  const bumpX = fbm(worldXZ.add(TSL.vec2(0.006, 0)).mul(26)).sub(bumpCenter);
-  const bumpZ = fbm(worldXZ.add(TSL.vec2(0, 0.006)).mul(26)).sub(bumpCenter);
+  const bumpCenter = fbm(worldXZ.mul(13));
+  const bumpX = fbm(worldXZ.add(TSL.vec2(0.012, 0)).mul(13)).sub(bumpCenter);
+  const bumpZ = fbm(worldXZ.add(TSL.vec2(0, 0.012)).mul(13)).sub(bumpCenter);
   const rainRipples = TSL.sin(world.x.mul(2.6).add(time.mul(4.2)))
     .mul(TSL.sin(world.z.mul(2.1).sub(time.mul(3.4))))
     .mul(rain).mul(basin).mul(0.035);
-  const roadPerturbation = TSL.vec3(bumpX.mul(0.9).add(rainRipples), 0, bumpZ.mul(0.9).sub(rainRipples));
+  const roadPerturbation = TSL.vec3(bumpX.mul(0.28).add(rainRipples.mul(0.65)), 0, bumpZ.mul(0.28).sub(rainRipples.mul(0.65)));
   road.normalNode = TSL.normalize(TSL.normalView.add(TSL.transformDirection(roadPerturbation, TSL.cameraViewMatrix)));
 
   const line = new THREE.MeshStandardNodeMaterial({
@@ -132,12 +150,13 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
     wet.value = clamp01Value(GFXState.uWet.value);
     rain.value = clamp01Value(GFXState.uRain.value);
     time.value = GFXState.uTime.value;
+    waterTime.value = GFXState.uTime.value;
   }
   let GFXState = null;
   function bindState(state) { GFXState = state; update(); }
   function clamp01Value(v) { return Math.max(0, Math.min(1, Number(v) || 0)); }
 
-  const surfaces = { terrain, decor, road, line, wet, rain, time, update, bindState };
+  const surfaces = { terrain, decor, road, line, water, wet, rain, time, update, bindState };
   return {
     createSurfaceMaterials() { return surfaces; },
     createPostPipeline(renderer, scene, camera, state) {
@@ -197,7 +216,7 @@ export function createPostPipeline(THREE, TSL, bloom, ssr, smaa, renderer, scene
       screen.mul(TSL.screenSize).add(grainTime.mul(37)),
       TSL.vec2(12.9898, 78.233)
     )).mul(43758.5453)
-  ).sub(0.5).mul(0.018);
+  ).sub(0.5).mul(0.0045);
   pipeline.outputNode = TSL.vec4(shoulder.mul(vignette).add(TSL.vec3(grain)), output.a);
   return {
     pipeline,
