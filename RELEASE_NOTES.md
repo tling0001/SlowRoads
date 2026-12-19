@@ -26,7 +26,12 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 - Reduce fine texture contrast on bright terrain and sand so sunny areas look smoother and less noisy.
 - Separate coastal beach sand from the asphalt material so the beach uses the smoother terrain surface.
 - Add directional coastal swells and smaller moving ripples, with wave crests and multiple foam bands approaching the shoreline.
-- Keep the coastal water body beneath the animated wave surface and improve the visibility of shallow turquoise water, surf, and beach transitions.
+- Build the coastal water from segmented shore and ocean strips, with a continuous deep-ocean surface extending to the horizon so the sea does not disappear between terrain chunks.
+- Use stable, planar deep-ocean surfaces per road chunk rather than large twisted water quads; keep the water geometry aligned with the road's local heading.
+- Preserve the shoreline transition with separate sand and shallow-water geometry, vertex-colored water, and visible surf/foam bands.
+- Keep WebGPU coastal water visible with a robust vertex-colored water material and dynamic night tint, avoiding the shader path that caused the ocean to disappear.
+- Prevent hidden seaward terrain from affecting driving height: coastal ocean-side collision resolves to a flat sea-level surface rather than making the car bob over invisible terrain.
+- Improve the visibility of shallow turquoise water, surf, and beach transitions across coastal chunks.
 
 ### Driving environments
 - Expand the selectable procedural environments to six biomes: Hills, Forest, Desert, Snow, Coastal, and City.
@@ -38,6 +43,13 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 - Improve biome-specific map colors and distant scenery for Forest, Coastal, and City.
 - Fix the City biome's building-generation exception and improve the placement of urban buildings and roadside vegetation.
 - Replace full-world synchronous biome rebuilds with incremental chunk generation to reduce browser hangs when switching environments.
+
+### Touch controls
+- Add an on-screen, glass-styled virtual joystick for touchscreen driving; drag from its center to steer left/right and accelerate/reverse.
+- Keep touch driving in a dedicated touch mode so reversing does not automatically flip the camera view.
+- Show the joystick only after touch interaction begins during gameplay; keep it hidden on the introduction/start screen and while idle for desktop users.
+- Position the joystick at the bottom-left of the screen, with safe-area spacing for devices such as iPads, and keep its appearance consistent with the in-game dashboard widgets.
+- Remove the instructional “DRAG TO DRIVE” overlay text; the joystick itself is the touch control affordance.
 
 ### Generative rendering experiments
 - Keep photorealistic generative rendering opt-in and off by default; the normal procedural Three.js game remains the default experience.
