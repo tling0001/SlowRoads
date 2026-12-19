@@ -1868,18 +1868,11 @@ function activateTouchControls(){
       border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.24),rgba(255,255,255,.09));
       border:1px solid rgba(255,255,255,.32);box-shadow:0 3px 12px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.18);
       backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:none;will-change:transform}
-    #srTouchHint{position:fixed!important;left:50vw!important;top:calc(50vh - 108px)!important;right:auto!important;bottom:auto!important;
-      transform:translateX(-50%)!important;z-index:2147483647!important;display:block!important;visibility:visible!important;opacity:.9!important;
-      color:rgba(255,255,255,.9)!important;font:600 10px Inter,system-ui,sans-serif!important;letter-spacing:1.2px!important;text-transform:uppercase!important;
-      padding:7px 11px!important;border-radius:9px!important;background:rgba(16,22,30,.48)!important;
-      border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 4px 14px rgba(0,0,0,.2)!important;
-      backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;pointer-events:none!important}
   `;
   if(!document.getElementById(style.id))document.head.appendChild(style);
   touchPad=document.createElement('div');touchPad.id='srTouchPad';touchPad.setAttribute('role','application');touchPad.setAttribute('aria-label','Touch driving joystick');
   touchKnob=document.createElement('div');touchKnob.id='srTouchKnob';touchPad.appendChild(touchKnob);
-  const hint=document.createElement('div');hint.id='srTouchHint';hint.textContent='DRAG TO DRIVE';
-  (document.body||document.documentElement).append(touchPad,hint);
+  (document.body||document.documentElement).append(touchPad);
   const clear=()=>{for(const k of ['w','s','a','d'])keys[k]=false;touchPointer=null;touchOrigin=null;
     if(touchKnob)touchKnob.style.transform='translate3d(0,0,0)';};
   const move=e=>{
@@ -1901,17 +1894,13 @@ function activateTouchControls(){
   touchPad.addEventListener('pointercancel',clear);
   window.addEventListener('resize',()=>{
     if(touchPad){touchPad.style.left='50vw';touchPad.style.top='50vh';}
-    const h=document.getElementById('srTouchHint');if(h){h.style.left='50vw';h.style.top='calc(50vh - 108px)';}
   },{passive:true});
 }
-// Prefer capability detection over user-agent strings: iPadOS may identify as macOS.
-const hasTouchInput=(navigator.maxTouchPoints>0)||('ontouchstart' in window)
-  ||!!(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches);
-if(hasTouchInput)activateTouchControls();
+// The joystick is created only after an actual touch press, never on the intro screen or idle desktop.
 window.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='touch'||e.target===touchPad||touchPad?.contains(e.target))return;
-  activateTouchControls();
   if(!started)startGame(false);
+  activateTouchControls();
   if(touchPointer!==null)return;
   touchPointer=e.pointerId;touchOrigin={x:e.clientX,y:e.clientY};
   try{canvas.setPointerCapture(e.pointerId);}catch(_){}
