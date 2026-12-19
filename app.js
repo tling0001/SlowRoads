@@ -1865,6 +1865,47 @@ function vizApply(){if(VZ.ok)VZ.apply();}
    Input
    ===================================================================== */
 const keys={};
+let tiltEnabled=false,tiltSteer=0,tiltNeutral=null;
+const tiltButton=()=>document.getElementById('tiltToggle');
+const tiltStatus=()=>document.getElementById('tiltStatus');
+function setTiltUI(message){
+  const b=tiltButton(),s=tiltStatus();
+  if(b){b.textContent=tiltEnabled?'Disable tilt steering':'Enable tilt steering';b.classList.toggle('on',tiltEnabled);b.setAttribute('aria-pressed',String(tiltEnabled));}
+  if(s)s.textContent=message||(tiltEnabled?'Tilt steering active · tilt left/right to steer.':'Uses your device motion sensor to steer. Enable it while holding your device in a comfortable, level position.');
+}
+function onDeviceOrientation(e){
+  if(!tiltEnabled||!started||e.gamma==null||e.beta==null)return;
+  const angle=((screen.orientation&&screen.orientation.angle)||window.orientation||0);
+  let raw;
+  if(angle===90)raw=e.beta;
+  else if(angle===270||angle===-90)raw=-e.beta;
+  else if(angle===180)raw=-e.gamma;
+  else raw=e.gamma;
+  if(!Number.isFinite(raw))return;
+  if(tiltNeutral===null){tiltNeutral=raw;setTiltUI('Tilt steering ready · tilt left/right to steer.');return;}
+  const delta=raw-tiltNeutral,dead=3.5,max=24;
+  const magnitude=Math.abs(delta)<=dead?0:Math.min(1,(Math.abs(delta)-dead)/(max-dead));
+  const target=Math.sign(delta)*magnitude;
+  tiltSteer+=(target-tiltSteer)*0.28;
+}
+function stopTiltSteering(message){
+  window.removeEventListener('deviceorientation',onDeviceOrientation);
+  tiltEnabled=false;tiltSteer=0;tiltNeutral=null;setTiltUI(message||'Tilt steering off.');
+}
+async function toggleTiltSteering(){
+  if(tiltEnabled){stopTiltSteering();return;}
+  if(!('DeviceOrientationEvent' in window)){setTiltUI('This browser does not expose a device-orientation sensor.');return;}
+  if(!window.isSecureContext){setTiltUI('Tilt steering requires a secure HTTPS connection.');return;}
+  try{
+    if(typeof DeviceOrientationEvent.requestPermission==='function'){
+      const permission=await DeviceOrientationEvent.requestPermission();
+      if(permission!=='granted'){setTiltUI('Motion sensor permission was not granted.');return;}
+    }
+    tiltEnabled=true;tiltSteer=0;tiltNeutral=null;
+    window.addEventListener('deviceorientation',onDeviceOrientation,{passive:true});
+    setTiltUI('Tilt steering enabled · hold level briefly to calibrate.');
+  }catch(err){stopTiltSteering('Could not access the motion sensor: '+(err&&err.message?err.message:'permission unavailable'));}
+}
 const KEYMAP={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',Space:'space'};
 let started=false;
 let touchMode=false,touchPointer=null,touchOrigin=null,touchPad=null,touchKnob=null;
@@ -2138,6 +2179,8 @@ $('goDrive').onclick=e=>{e.stopPropagation();startGame(false);};
 $('goRelax').onclick=e=>{e.stopPropagation();startGame(true);};
 let kbAuto=0;
 function setKb(open){$('kbPanel').classList.toggle('hidden',!open);$('kbBtn').classList.toggle('active',open);}
+if(tiltButton())tiltButton().addEventListener('click',toggleTiltSteering);
+setTiltUI();
 function setCar(open){$('carPanel').classList.toggle('hidden',!open);$('carBtn').classList.toggle('active',open);}
 function toggleKb(){clearTimeout(kbAuto);const o=$('kbPanel').classList.contains('hidden');setKb(o);if(o){setCar(false);setTune(false);setGfx(false);}}
 function toggleCar(){clearTimeout(kbAuto);const o=$('carPanel').classList.contains('hidden');setCar(o);if(o){setKb(false);setTune(false);setGfx(false);}}
@@ -2792,8 +2835,9 @@ function updateCar(dt){
   car.gripMul=Math.max(0.4,1-0.33*wetK);              // wet asphalt: less lateral grip
   const brakeMul=(tune.brake/100)*(1-0.36*wetK);          // ...and longer braking distances
   const kUp=keys.w,kDn=keys.s,kL=keys.a,kR=keys.d,hb=!!keys.space;
-  if((kL||kR||kUp||kDn)&&auto&&!AP.wait)setAuto(false,false,kUp?'accelerator':kDn?'brake':'steering');   // v7.3: gas / brake / steering hands control back
-  let thr=kUp?1:0,brk=kDn?1:0,st=(kR?1:0)-(kL?1:0);
+  const motionSteering=tiltEnabled&&Math.abs(tiltSteer)>0.08;
+  if((kL||kR||kUp||kDn||motionSteering)&&auto&&!AP.wait)setAuto(false,false,kUp?'accelerator':kDn?'brake':'steering');   // v7.3: gas / brake / steering hands control back
+  let thr=kUp?1:0,brk=kDn?1:0,st=clamp((kR?1:0)-(kL?1:0)+(tiltEnabled?tiltSteer:0),-1,1);
   if(auto&&AP.wait){   // v7.11: the driver has the controls; with no pedal pressed the car stops and stays put
     if(!kUp&&!kDn){
       if(Math.abs(car.vf)<0.35){thr=0;brk=0;car.vx=car.vz=0;car.vf=0;}
