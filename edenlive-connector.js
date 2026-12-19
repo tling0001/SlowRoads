@@ -64,7 +64,10 @@
       };
     };
 
-    status("EdenLive connector ready · add FAL_KEY in Vercel to enable");
+    const health = await fetch("/api/fal/status", { cache: "no-store" }).then(response => response.ok ? response.json() : null).catch(() => null);
+    status(health?.configured
+      ? "EdenLive ready · fal.ai 5B video renderer"
+      : "Connector ready · add FAL_KEY to Vercel to enable");
     window.dispatchEvent(new CustomEvent("slowroads:edenlive-ready"));
   } catch (error) {
     console.error("[EdenLive connector load]", error);
