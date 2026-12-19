@@ -15,18 +15,30 @@ function freshCanvas(previous) {
   return replacement;
 }
 
-function configureRenderer(renderer, pixelRatio = 2, modernLook = false) {
+function configureRenderer(renderer, three, pixelRatio = 2, modernLook = false) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatio));
   renderer.setSize(innerWidth, innerHeight);
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  if (three.SRGBColorSpace !== undefined) renderer.outputColorSpace = three.SRGBColorSpace;
+  else if (three.sRGBEncoding !== undefined) renderer.outputEncoding = three.sRGBEncoding;
   if (modernLook) {
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMapping = three.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
   }
   if (renderer.shadowMap) {
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = three.PCFSoftShadowMap;
   }
+}
+
+function loadLegacyThree() {
+  return new Promise((resolve, reject) => {
+    if (window.THREE?.REVISION === '128') return resolve(window.THREE);
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+    script.onload = () => resolve(window.THREE);
+    script.onerror = () => reject(new Error('Could not load the classic WebGL compatibility runtime'));
+    document.head.appendChild(script);
+  });
 }
 
 function setRendererChoice(active, message) {
@@ -40,13 +52,14 @@ function setRendererChoice(active, message) {
 async function start() {
   let canvas = canvasAtLoad;
   let renderer = null;
+  let appThree = THREE;
   let activeMode = 'webgl';
-  let message = 'Classic WebGL renderer';
+  let message = 'Classic WebGL compatibility renderer · Three.js r128';
 
   if (requestedMode === 'webgpu' && 'gpu' in navigator) {
     try {
       renderer = new WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-      configureRenderer(renderer, 1.75, true);
+      configureRenderer(renderer, THREE, 1.75, true);
       await renderer.init();
       if (!renderer.backend?.isWebGPUBackend) throw new Error('Native WebGPU backend was not selected');
       activeMode = 'webgpu';
@@ -55,18 +68,19 @@ async function start() {
       try { renderer?.dispose?.(); } catch (_) {}
       canvas = freshCanvas(canvas);
       renderer = null;
-      message = 'WebGPU unavailable (' + String(error?.message || error) + ') · using WebGL';
+      message = 'WebGPU unavailable (' + String(error?.message || error) + ') · using classic WebGL';
     }
   } else if (requestedMode === 'webgpu') {
-    message = 'This browser does not expose WebGPU · using WebGL';
+    message = 'This browser does not expose WebGPU · using classic WebGL';
   }
 
   if (!renderer) {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    configureRenderer(renderer, 2);
+    appThree = await loadLegacyThree();
+    renderer = new appThree.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    configureRenderer(renderer, appThree, 2, false);
   }
 
-  window.THREE = THREE;
+  window.THREE = appThree;
   window.__SLOWROADS_RENDERER = renderer;
   window.__SLOWROADS_WEBGPU_ACTIVE = activeMode === 'webgpu';
   window.__SLOWROADS_RENDERER_MODE = activeMode;
@@ -81,7 +95,7 @@ async function start() {
     });
   });
 
-  // app.js is intentionally loaded only after the async WebGPU device/backend is ready.
+  // app.js is intentionally loaded only after the selected renderer is ready.
   await import('./app.js');
 }
 
