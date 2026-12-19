@@ -1,4 +1,4 @@
-export function createSlowRoadsTSL(THREE, TSL, bloom, ssr) {
+export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
   const clamp01 = (node) => TSL.clamp(node, 0, 1);
   const hash2 = (p) => TSL.fract(TSL.sin(TSL.dot(p, TSL.vec2(127.1, 311.7))).mul(43758.5453));
   function valueNoise(p) {
@@ -141,13 +141,13 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr) {
   return {
     createSurfaceMaterials() { return surfaces; },
     createPostPipeline(renderer, scene, camera, state) {
-      return createPostPipeline(THREE, TSL, bloom, ssr, renderer, scene, camera, state);
+      return createPostPipeline(THREE, TSL, bloom, ssr, smaa, renderer, scene, camera, state);
     },
     roundVehicleMaterial
   };
 }
 
-export function createPostPipeline(THREE, TSL, bloom, ssr, renderer, scene, camera, state) {
+export function createPostPipeline(THREE, TSL, bloom, ssr, smaa, renderer, scene, camera, state) {
   const pipeline = new THREE.RenderPipeline(renderer);
   const bloomStrength = TSL.uniform(state.bloomK || 0.4);
   const scenePass = TSL.pass(scene, camera);
@@ -189,6 +189,7 @@ export function createPostPipeline(THREE, TSL, bloom, ssr, renderer, scene, came
     console.warn('[SlowRoads TSL] SSR setup unavailable; continuing without screen-space reflections:', error);
     output = scenePass;
   }
+  output = smaa(output);
   const bloomOutput = bloom(output, 1.0, 0.5, 1.2);
   output = output.add(bloomOutput.mul(bloomStrength));
   const screen = TSL.screenUV;
