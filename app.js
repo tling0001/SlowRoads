@@ -1858,7 +1858,7 @@ function activateTouchControls(){
     #srTouchPad{position:fixed!important;left:max(28px,env(safe-area-inset-left))!important;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 252px)!important;right:auto!important;top:auto!important;
       transform:none!important;width:156px!important;height:156px!important;box-sizing:border-box!important;}
     /* Short, wide viewports place the joystick beside the power ring; portrait/narrow layouts keep it above. */
-    @media (max-height:560px) and (min-width:700px){
+    @media (max-height:740px) and (min-width:700px){
       #srTouchPad{left:190px!important;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 84px)!important;}
     }
     #srTouchPad{
