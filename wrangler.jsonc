@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "slowroads",
+  "name": "slowroads-pages",
   "compatibility_date": "2026-12-19",
   "workers_dev": true,
   "assets": {
