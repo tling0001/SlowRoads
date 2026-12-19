@@ -3566,7 +3566,7 @@ fitTesla();
     const tsl=window.__SLOWROADS_TSL_HELPERS;
     let post=null;
     if(tsl){
-      try{post=tsl.createPostPipeline(THREE,window.__SLOWROADS_TSL,window.__SLOWROADS_BLOOM,renderer,scene,camera,GFX);}
+      try{post=tsl.createPostPipeline(renderer,scene,camera,GFX);}
       catch(error){console.error('[SlowRoads TSL post-processing]',error);}
     }
     GFX.render=()=>{if(WEBGPU_SURFACES)WEBGPU_SURFACES.update();if(post)post.render();else renderer.render(scene,camera);};
