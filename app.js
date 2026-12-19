@@ -1855,7 +1855,7 @@ function activateTouchControls(){
   const style=document.createElement('style');
   style.textContent=`
     #c{touch-action:none}
-    #srTouchPad{position:fixed!important;left:max(20px,env(safe-area-inset-left))!important;bottom:max(20px,env(safe-area-inset-bottom))!important;width:148px;height:148px;border-radius:50%;
+    #srTouchPad{position:fixed!important;left:50%!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%);width:148px;height:148px;border-radius:50%;
       z-index:2147483647!important;display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;touch-action:none;user-select:none;-webkit-user-select:none;
       background:rgba(18,25,34,.28);border:1px solid rgba(255,255,255,.48);
       box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 8px 28px rgba(0,0,0,.22);
@@ -1865,7 +1865,7 @@ function activateTouchControls(){
     #srTouchKnob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;
       border-radius:50%;background:rgba(255,255,255,.68);border:1px solid rgba(255,255,255,.8);
       box-shadow:0 3px 12px rgba(0,0,0,.22);pointer-events:none}
-    #srTouchHint{position:fixed!important;left:max(20px,env(safe-area-inset-left))!important;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 156px)!important;z-index:2147483647!important;color:#fff;font:500 11px system-ui;
+    #srTouchHint{position:fixed!important;left:50%!important;top:calc(50% - 100px)!important;bottom:auto!important;transform:translateX(-50%);z-index:2147483647!important;color:#fff;font:500 11px system-ui;
       padding:6px 9px;border-radius:9px;background:rgba(18,25,34,.45);backdrop-filter:blur(8px);
       pointer-events:none;opacity:.8}
   `;
