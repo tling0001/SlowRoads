@@ -1,14 +1,8 @@
-// Vercel Node Function: narrowly scoped fal.ai proxy for EdenLive signaling.
-// The permanent FAL_KEY remains server-side and is never sent to the browser.
+import * as falProxy from "@fal-ai/server-proxy/express";
+
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS = 90;
 const buckets = new Map();
-
-function send(res, status, message) {
-  res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.end(JSON.stringify({ error: message }));
-}
 
 function sameOrigin(req) {
   const expectedHost = String(req.headers.host || "").toLowerCase();
@@ -25,8 +19,8 @@ function sameOrigin(req) {
 }
 
 function rateAllowed(req) {
-  const forwarded = String(req.headers["x-forwarded-for"] || "");
-  const ip = forwarded.split(",")[0].trim() || req.socket?.remoteAddress || "unknown";
+  const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() ||
+    req.socket?.remoteAddress || "unknown";
   const now = Date.now();
   const entry = buckets.get(ip);
   if (!entry || now - entry.start >= WINDOW_MS) {
@@ -37,73 +31,26 @@ function rateAllowed(req) {
   return entry.count <= MAX_REQUESTS;
 }
 
-async function readBody(req) {
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of req) {
-    size += chunk.length;
-    if (size > 1024 * 1024) throw new Error("Request body too large");
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks);
-}
-
-export const config = { api: { bodyParser: false } };
-
 export default async function handler(req, res) {
   if (!["GET", "POST", "PUT"].includes(req.method || "")) {
     res.setHeader("Allow", "GET, POST, PUT");
-    return send(res, 405, "Method not allowed");
+    return res.status(405).json({ error: "Method not allowed" });
   }
-  if (!sameOrigin(req)) return send(res, 403, "Same-origin requests only");
-  if (!rateAllowed(req)) return send(res, 429, "Too many renderer connection requests");
-  if (!process.env.FAL_KEY) return send(res, 503, "EdenLive is not configured on this deployment");
+  if (!sameOrigin(req)) return res.status(403).json({ error: "Same-origin requests only" });
+  if (!rateAllowed(req)) return res.status(429).json({ error: "Too many renderer connection requests" });
+  if (!process.env.FAL_KEY) return res.status(503).json({ error: "EdenLive is not configured on this deployment" });
 
-  const targetHeader = req.headers["x-fal-target-url"];
-  if (typeof targetHeader !== "string") return send(res, 400, "Missing x-fal-target-url");
-
-  let target;
-  try {
-    target = new URL(targetHeader);
-  } catch {
-    return send(res, 412, "Invalid fal target URL");
-  }
-  const host = target.hostname.toLowerCase();
-  const allowedHost = host === "fal.ai" || host.endsWith(".fal.ai") ||
-    host === "fal.run" || host.endsWith(".fal.run");
-  const allowedPath = /(?:realtime|wma)/i.test(target.pathname) ||
-    /\/vast\/eden-live-5b-video(?:\/|$)/.test(target.pathname);
-  if (target.protocol !== "https:" || !allowedHost || !allowedPath) {
-    return send(res, 412, "Target is outside the EdenLive realtime API");
-  }
-
-  const contentType = String(req.headers["content-type"] || "");
-  if (req.method !== "GET" && !contentType.toLowerCase().includes("application/json")) {
-    return send(res, 415, "JSON requests only");
+  const target = String(req.headers["x-fal-target-url"] || "");
+  if (!target.includes("vast/eden-live-5b-video")) {
+    return res.status(403).json({ error: "Only the EdenLive 5B Video endpoint is allowed" });
   }
 
   try {
-    const body = req.method === "GET" ? undefined : await readBody(req);
-    const headers = new Headers();
-    for (const [key, value] of Object.entries(req.headers)) {
-      if (typeof value !== "string") continue;
-      const lower = key.toLowerCase();
-      if (["host", "connection", "content-length", "authorization", "origin", "referer", "x-fal-target-url"].includes(lower)) continue;
-      headers.set(key, value);
-    }
-    headers.set("authorization", `Key ${process.env.FAL_KEY}`);
-
-    const upstream = await fetch(target, { method: req.method, headers, body });
-    res.statusCode = upstream.status;
-    upstream.headers.forEach((value, key) => {
-      if (!["content-length", "content-encoding", "transfer-encoding", "connection"].includes(key.toLowerCase())) {
-        res.setHeader(key, value);
-      }
+    return await falProxy.handler(req, res, () => {
+      if (!res.headersSent) res.status(404).json({ error: "Unsupported fal proxy route" });
     });
-    const payload = Buffer.from(await upstream.arrayBuffer());
-    res.end(payload);
   } catch (error) {
     console.error("[EdenLive proxy]", error);
-    send(res, 502, "EdenLive signaling proxy failed");
+    if (!res.headersSent) return res.status(502).json({ error: "EdenLive signaling proxy failed" });
   }
 }
