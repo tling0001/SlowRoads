@@ -1903,19 +1903,33 @@ function activateTouchControls(){
   touchPad.addEventListener('pointercancel',clear);
 }
 // The joystick is created only after an actual touch press, never on the intro screen or idle desktop.
+const resetTouchPadPosition=()=>{
+  if(!touchPad)return;
+  for(const prop of ['left','top','bottom','right','transform'])touchPad.style.removeProperty(prop);
+};
+const placeTouchPadAt=(x,y)=>{
+  if(!touchPad)return;
+  touchPad.style.setProperty('left',x+'px','important');
+  touchPad.style.setProperty('top',y+'px','important');
+  touchPad.style.setProperty('bottom','auto','important');
+  touchPad.style.setProperty('right','auto','important');
+  touchPad.style.setProperty('transform','translate(-50%,-50%)','important');
+};
 window.addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='touch'||e.target===touchPad||touchPad?.contains(e.target))return;
+  // Only the actual driving canvas starts a floating joystick; dashboard controls and other widgets keep their own gestures.
+  if(e.pointerType!=='touch'||e.target!==canvas)return;
   if(!started)startGame(false);
   activateTouchControls();
   if(touchPointer!==null)return;
   touchPointer=e.pointerId;touchOrigin={x:e.clientX,y:e.clientY};
+  placeTouchPadAt(e.clientX,e.clientY);
   try{canvas.setPointerCapture(e.pointerId);}catch(_){}
   keys.w=keys.s=keys.a=keys.d=false;
 },{capture:true});
 window.addEventListener('pointermove',e=>{
-  if(e.pointerType!=='touch'||touchPointer!==e.pointerId||!touchOrigin||touchPad?.contains(e.target))return;
-  const dx=e.clientX-touchOrigin.x,dy=e.clientY-touchOrigin.y,max=72,dist=Math.hypot(dx,dy),scale=dist>max?max/dist:1;
-  const x=dx*scale,y=dy*scale,dead=18;
+  if(e.pointerType!=='touch'||touchPointer!==e.pointerId||!touchOrigin)return;
+  const dx=e.clientX-touchOrigin.x,dy=e.clientY-touchOrigin.y,max=49,dist=Math.hypot(dx,dy),scale=dist>max?max/dist:1;
+  const x=dx*scale,y=dy*scale,dead=13;
   keys.d=x>dead;keys.a=x< -dead;keys.w=y< -dead;keys.s=y>dead;
   if(touchKnob)touchKnob.style.transform='translate3d('+x+'px,'+y+'px,0)';
 });
@@ -1924,6 +1938,7 @@ const endTouchDrive=e=>{
   for(const k of ['w','s','a','d'])keys[k]=false;
   touchPointer=null;touchOrigin=null;
   if(touchKnob)touchKnob.style.transform='translate3d(0,0,0)';
+  resetTouchPadPosition();
 };
 window.addEventListener('pointerup',endTouchDrive);
 window.addEventListener('pointercancel',endTouchDrive);
