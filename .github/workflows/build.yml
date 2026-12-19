@@ -104,7 +104,7 @@ jobs:
           p12-password: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Build signed macOS installer
         if: startsWith(matrix.name, 'macOS') && steps.macos_signing.outputs.ready == 'true' && steps.macos_certificate.outputs.ready == 'true'
@@ -153,7 +153,7 @@ jobs:
         run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Prepare web assets
         run: npm run prepare:index
