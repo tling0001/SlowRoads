@@ -1850,82 +1850,85 @@ const KEYMAP={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a'
 let started=false;
 let touchMode=false,touchPointer=null,touchOrigin=null,touchPad=null,touchKnob=null;
 function activateTouchControls(){
-  if(touchMode)return;
+  if(touchPad&&touchPad.isConnected){touchMode=true;return;}
   touchMode=true;
   const style=document.createElement('style');
+  style.id='srTouchControlStyle';
   style.textContent=`
-    #c{touch-action:none}
-    #srTouchPad{position:fixed!important;left:50%!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%);width:148px;height:148px;border-radius:50%;
-      z-index:2147483647!important;display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;touch-action:none;user-select:none;-webkit-user-select:none;
-      background:rgba(18,25,34,.28);border:1px solid rgba(255,255,255,.48);
-      box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 8px 28px rgba(0,0,0,.22);
-      backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-        #srTouchPad:before{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;
-      transform:translate(-50%,-50%);border-radius:50%;background:rgba(255,255,255,.6)}
-    #srTouchKnob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;
-      border-radius:50%;background:rgba(255,255,255,.68);border:1px solid rgba(255,255,255,.8);
-      box-shadow:0 3px 12px rgba(0,0,0,.22);pointer-events:none}
-    #srTouchHint{position:fixed!important;left:50%!important;top:calc(50% - 100px)!important;bottom:auto!important;transform:translateX(-50%);z-index:2147483647!important;color:#fff;font:500 11px system-ui;
-      padding:6px 9px;border-radius:9px;background:rgba(18,25,34,.45);backdrop-filter:blur(8px);
-      pointer-events:none;opacity:.8}
+    #srTouchPad{position:fixed!important;left:50vw!important;top:50vh!important;right:auto!important;bottom:auto!important;
+      transform:translate3d(-50%,-50%,0)!important;width:156px!important;height:156px!important;box-sizing:border-box!important;
+      display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;
+      z-index:2147483647!important;pointer-events:auto!important;touch-action:none!important;user-select:none!important;-webkit-user-select:none!important;
+      border-radius:50%!important;background:rgba(16,22,30,.42)!important;
+      border:1px solid rgba(255,255,255,.2)!important;
+      box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 8px 26px rgba(0,0,0,.28)!important;
+      backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important}
+    #srTouchPad:before{content:"";position:absolute;inset:12px;border:1px solid rgba(255,255,255,.12);border-radius:50%;pointer-events:none}
+    #srTouchKnob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;
+      border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.24),rgba(255,255,255,.09));
+      border:1px solid rgba(255,255,255,.32);box-shadow:0 3px 12px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.18);
+      backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:none;will-change:transform}
+    #srTouchHint{position:fixed!important;left:50vw!important;top:calc(50vh - 108px)!important;right:auto!important;bottom:auto!important;
+      transform:translateX(-50%)!important;z-index:2147483647!important;display:block!important;visibility:visible!important;opacity:.9!important;
+      color:rgba(255,255,255,.9)!important;font:600 10px Inter,system-ui,sans-serif!important;letter-spacing:1.2px!important;text-transform:uppercase!important;
+      padding:7px 11px!important;border-radius:9px!important;background:rgba(16,22,30,.48)!important;
+      border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 4px 14px rgba(0,0,0,.2)!important;
+      backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;pointer-events:none!important}
   `;
-  document.head.appendChild(style);
-  touchPad=document.createElement('div');touchPad.id='srTouchPad';
+  if(!document.getElementById(style.id))document.head.appendChild(style);
+  touchPad=document.createElement('div');touchPad.id='srTouchPad';touchPad.setAttribute('role','application');touchPad.setAttribute('aria-label','Touch driving joystick');
   touchKnob=document.createElement('div');touchKnob.id='srTouchKnob';touchPad.appendChild(touchKnob);
-  const hint=document.createElement('div');hint.id='srTouchHint';hint.textContent='Drag to steer and drive';document.body.append(touchPad,hint);
+  const hint=document.createElement('div');hint.id='srTouchHint';hint.textContent='DRAG TO DRIVE';
+  (document.body||document.documentElement).append(touchPad,hint);
   const clear=()=>{for(const k of ['w','s','a','d'])keys[k]=false;touchPointer=null;touchOrigin=null;
-    touchKnob.style.transform='translate(0px,0px)';};
+    if(touchKnob)touchKnob.style.transform='translate3d(0,0,0)';};
   const move=e=>{
     if(touchPointer!==e.pointerId||!touchOrigin)return;
     const dx=e.clientX-touchOrigin.x,dy=e.clientY-touchOrigin.y;
-    const max=48,dist=Math.hypot(dx,dy),scale=dist>max?max/dist:1;
+    const max=49,dist=Math.hypot(dx,dy),scale=dist>max?max/dist:1;
     const x=dx*scale,y=dy*scale,dead=13;
     keys.d=x>dead;keys.a=x< -dead;keys.w=y< -dead;keys.s=y>dead;
-    touchKnob.style.transform='translate('+x+'px,'+y+'px)';
+    touchKnob.style.transform='translate3d('+x+'px,'+y+'px,0)';
   };
   touchPad.addEventListener('pointerdown',e=>{
     if(e.pointerType!=='touch'&&e.pointerType!=='pen')return;
-    e.preventDefault();touchPointer=e.pointerId;touchOrigin={x:e.clientX,y:e.clientY};
+    e.preventDefault();e.stopPropagation();touchPointer=e.pointerId;touchOrigin={x:e.clientX,y:e.clientY};
     try{touchPad.setPointerCapture(e.pointerId);}catch(_){}
     move(e);
   });
   touchPad.addEventListener('pointermove',move);
   touchPad.addEventListener('pointerup',e=>{if(e.pointerId===touchPointer)clear();});
   touchPad.addEventListener('pointercancel',clear);
+  window.addEventListener('resize',()=>{
+    if(touchPad){touchPad.style.left='50vw';touchPad.style.top='50vh';}
+    const h=document.getElementById('srTouchHint');if(h){h.style.left='50vw';h.style.top='calc(50vh - 108px)';}
+  },{passive:true});
 }
-// iPadOS can identify itself as a Mac, including inside a Tauri WKWebView.
-// Detect that case through its touch-point capability as well as ordinary
-// mobile user-agent strings. Desktop touchscreens still activate on first touch.
-const touchUA=navigator.userAgent||'';
-const isIPadOS=(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const isMobileUA=/iPhone|iPad|iPod|Android|Mobile|Windows Phone/i.test(touchUA)
-  ||!!navigator.userAgentData?.mobile||isIPadOS;
-if(isMobileUA)activateTouchControls();
+// Prefer capability detection over user-agent strings: iPadOS may identify as macOS.
+const hasTouchInput=(navigator.maxTouchPoints>0)||('ontouchstart' in window)
+  ||!!(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches);
+if(hasTouchInput)activateTouchControls();
 window.addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='touch'||e.target!==canvas)return;
-  e.preventDefault();
-  canvas.style.touchAction='none';
+  if(e.pointerType!=='touch'||e.target===touchPad||touchPad?.contains(e.target))return;
   activateTouchControls();
   if(!started)startGame(false);
   if(touchPointer!==null)return;
-  // The first screen press both enables touch mode and acts as the first
-  // joystick gesture, so controls respond immediately without a second tap.
   touchPointer=e.pointerId;touchOrigin={x:e.clientX,y:e.clientY};
   try{canvas.setPointerCapture(e.pointerId);}catch(_){}
-  const dx=0,dy=0;keys.w=keys.s=keys.a=keys.d=false;
-});
+  keys.w=keys.s=keys.a=keys.d=false;
+},{capture:true});
 window.addEventListener('pointermove',e=>{
   if(e.pointerType!=='touch'||touchPointer!==e.pointerId||!touchOrigin||touchPad?.contains(e.target))return;
   const dx=e.clientX-touchOrigin.x,dy=e.clientY-touchOrigin.y,max=72,dist=Math.hypot(dx,dy),scale=dist>max?max/dist:1;
   const x=dx*scale,y=dy*scale,dead=18;
   keys.d=x>dead;keys.a=x< -dead;keys.w=y< -dead;keys.s=y>dead;
-  if(touchKnob)touchKnob.style.transform='translate('+x+'px,'+y+'px)';
+  if(touchKnob)touchKnob.style.transform='translate3d('+x+'px,'+y+'px,0)';
 });
 const endTouchDrive=e=>{
   if(e.pointerId!==touchPointer)return;
   for(const k of ['w','s','a','d'])keys[k]=false;
   touchPointer=null;touchOrigin=null;
-  if(touchKnob)touchKnob.style.transform='translate(0px,0px)';
+  if(touchKnob)touchKnob.style.transform='translate3d(0,0,0)';
 };
 window.addEventListener('pointerup',endTouchDrive);
 window.addEventListener('pointercancel',endTouchDrive);
