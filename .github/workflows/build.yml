@@ -6,6 +6,12 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      create_release:
+        description: 'Create or update the GitHub release after building'
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: slow-roads-build-${{ github.ref }}
@@ -204,7 +210,7 @@ jobs:
 
   release:
     name: Create or update versioned release
-    if: github.event_name == 'push' || github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'push' || github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.create_release)
     needs: [build, build-ios]
     runs-on: ubuntu-latest
     steps:
