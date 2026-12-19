@@ -3573,7 +3573,12 @@ fitTesla();
       try{post=tsl.createPostPipeline(renderer,scene,camera,GFX);}
       catch(error){console.error('[SlowRoads TSL post-processing]',error);}
     }
-    GFX.render=()=>{if(WEBGPU_SURFACES)WEBGPU_SURFACES.update();if(post)post.render();else renderer.render(scene,camera);};
+    let postFailed=false;
+    GFX.render=()=>{
+      if(WEBGPU_SURFACES)WEBGPU_SURFACES.update();
+      if(post&&!postFailed){try{post.render();return;}catch(error){postFailed=true;console.error('[SlowRoads TSL pipeline] Falling back to direct WebGPU rendering:',error);}}
+      renderer.render(scene,camera);
+    };
     GFX.setQuality=setWebGPUQuality;
     window.addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);});
     return;
