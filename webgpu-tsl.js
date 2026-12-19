@@ -24,7 +24,7 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr) {
   const world = TSL.positionWorld;
   const worldXZ = world.xz;
   const viewDistance = TSL.positionView.length();
-  const baseColor = TSL.materialColor.mul(TSL.vertexColor());
+  const baseColor = TSL.materialColor.mul(TSL.vertexColor().rgb);
 
   const terrain = new THREE.MeshStandardNodeMaterial({
     vertexColors: true, side: THREE.DoubleSide, roughness: 0.96, metalness: 0
