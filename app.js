@@ -178,7 +178,11 @@ function groundAt(x,z,hint){
   let y;
   if(ad<3.6) y=cy;
   else if(ad<4.4) y=lerp(cy,cy-0.08,(ad-3.6)/0.8);
-  else{y=meshY(i,t,d);if(y===null)y=terrY(ad,cy,x,z);}
+  else if(biome.id==='coastal'&&d< -27){
+    // The seaward side has no terrain mesh. Keep its collision surface flat
+    // at sea level instead of sampling hidden procedural coastal terrain.
+    y=cy+0.025;
+  }else{y=meshY(i,t,d);if(y===null)y=terrY(ad,cy,x,z);}
   return {y:y,d:d,i:i,t:t};
 }
 
@@ -337,6 +341,15 @@ function stripQuad(D,pa,pb,d1,d2,yo,col){
   if(D.dir){
     const dx=Math.cos((pa.h+pb.h)*0.5),dz=-Math.sin((pa.h+pb.h)*0.5);
     for(let v=0;v<6;v++)D.dir.push(dx,dz);
+  }
+}
+function stripQuadSegmented(D,pa,pb,d1,d2,yo,col,maxBand=48){
+  // A single 2.4 km quad twists across curved road segments. Split it into
+  // narrow offset bands so each section follows the road's local normal.
+  const count=Math.max(1,Math.ceil(Math.abs(d2-d1)/maxBand));
+  for(let band=0;band<count;band++){
+    const a=lerp(d1,d2,band/count),b=lerp(d1,d2,(band+1)/count);
+    stripQuad(D,pa,pb,a,b,yo,col);
   }
 }
 const tmpC=new THREE.Color();
@@ -608,7 +621,7 @@ function buildChunk(ci){
       // lateral view all the way to the horizon. The old -155..-26 range left most
       // of the visible ocean as the scene background (black at night, white by day).
       // Build a continuous deep-water base, then layer the near-shore color bands.
-      stripQuad(W,p,q,-2400,-155,0.025,C(0x123f60));
+      stripQuadSegmented(W,p,q,-2400,-155,0.025,C(0x123f60),48);
       stripQuad(W,p,q,-155,-105,0.035,C(0x174d70));
       stripQuad(W,p,q,-105,-70,0.035,C(0x1d6483));
       stripQuad(W,p,q,-70,-48,0.035,C(0x287f9a));
