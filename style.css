@@ -737,3 +737,7 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight
 #gfxPanel .renderer-choice button.on{border-color:#5ff2ff;background:rgba(95,242,255,.14);box-shadow:inset 0 0 0 1px rgba(95,242,255,.16)}
 #rendererStatus{font-size:10.5px;line-height:1.4;opacity:.68;margin:7px 2px 2px}
 #gfxPanel #gbufferExport:disabled{opacity:.45;cursor:not-allowed}
+
+/* Device motion steering status */
+#tiltStatus{margin:8px 0 0;color:var(--muted,#8d929b);font-size:11px;line-height:1.45}
+#tiltToggle.on{border-color:rgba(73,160,255,.55);background:rgba(55,125,230,.16)}
