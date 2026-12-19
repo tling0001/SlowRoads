@@ -65,7 +65,7 @@ const BIOMES={
   hills:{id:'hills',name:'European Hills',amp:20,f:0.010,ridge:1.0,
     c1:hex(0x5c9b3d),c2:hex(0x8cbd57),cVerge:hex(0x86a05a),cLow:hex(0x3f7d3b),lowAt:-9,
     cRock:hex(0x8d8b78),rockAt:22,cFar:hex(0x4a7f6a),tint:hex(0xffffff),tintK:0,ground:hex(0x5a6a45)},
-  forest:{id:'forest',name:'Forest',amp:15,f:0.009,ridge:0.75,
+  forest:{id:'forest',name:'Forest',amp:22,f:0.012,ridge:0.95,
     c1:hex(0x315f3b),c2:hex(0x56834c),cVerge:hex(0x466f3f),cLow:hex(0x294d32),lowAt:-11,
     cRock:hex(0x777b68),rockAt:24,cFar:hex(0x355b4c),tint:hex(0xe3f1df),tintK:0.08,ground:hex(0x3d5d38)},
   desert:{id:'desert',name:'Desert Dunes',amp:17,f:0.008,ridge:0.8,
@@ -74,10 +74,10 @@ const BIOMES={
   snow:{id:'snow',name:'Snowy Mountains',amp:70,f:0.005,ridge:2.2,
     c1:hex(0xf3f7fc),c2:hex(0xd8e5f3),cVerge:hex(0xe4edf6),cLow:hex(0xaec2d8),lowAt:-14,
     cRock:hex(0x7b8796),rockAt:52,cFar:hex(0x9fb3cc),tint:hex(0xdfeaff),tintK:0.32,ground:hex(0x9fb0c4)},
-  coastal:{id:'coastal',name:'Coastal Highway',amp:5,f:0.004,ridge:0.15,
+  coastal:{id:'coastal',name:'Coastal Highway',amp:8,f:0.006,ridge:0.22,
     c1:hex(0xd8c18e),c2:hex(0xc8b17d),cVerge:hex(0xb8aa78),cLow:hex(0x8b9d72),lowAt:-8,
     cRock:hex(0x8b8271),rockAt:16,cFar:hex(0x4c8ca0),tint:hex(0xd8edf2),tintK:0.12,ground:hex(0xb4a77b)},
-  city:{id:'city',name:'City',amp:0,f:0.01,ridge:0,
+  city:{id:'city',name:'City',amp:1.2,f:0.014,ridge:0.05,
     c1:hex(0x777d82),c2:hex(0x858b90),cVerge:hex(0x777d82),cLow:hex(0x70767b),lowAt:-100,
     cRock:hex(0x85898d),rockAt:1000,cFar:hex(0x858b90),tint:hex(0xffffff),tintK:0,ground:hex(0x747a7f)}
 };
@@ -541,10 +541,20 @@ function buildChunk(ci){
       const curb=C(0xb9b9b4);stripQuad(R,p,q,-3.72,-3.6,0.12,curb);stripQuad(R,p,q,3.6,3.72,0.12,curb);
     }
     if(B.id==='coastal'){
-      stripQuad(W,p,q,-180,-140,0.045,C(0x286d8c));
-      stripQuad(W,p,q,-140,-110,0.045,C(0x347f9d));
-      stripQuad(W,p,q,-110,-90,0.045,C(0x4c9eb8));
-      stripQuad(R,p,q,-90,-76,0.035,C(0xc8b17d));
+      // Wide offshore water, turquoise shallows, foam line and a broad sandy beach.
+      stripQuad(W,p,q,-360,-270,0.035,C(0x174d70));
+      stripQuad(W,p,q,-270,-205,0.035,C(0x1d6483));
+      stripQuad(W,p,q,-205,-150,0.035,C(0x287f9a));
+      stripQuad(W,p,q,-150,-112,0.035,C(0x3998aa));
+      stripQuad(W,p,q,-112,-96,0.04,C(0x8ac5c1));
+      stripQuad(R,p,q,-96,-92,0.045,C(0xe8e2c9));
+      stripQuad(R,p,q,-92,-70,0.035,C(0xd9c18d));
+      stripQuad(R,p,q,-70,-61,0.025,C(0xb6a77a));
+      // Small broken foam crests along the shoreline.
+      for(let wave=0;wave<3;wave++){
+        const shore=-108+wave*5.2;
+        stripQuad(W,p,q,shore-0.35,shore+0.25,0.065,C(wave===0?0xd9e5d8:0xb8d7d2));
+      }
     }
     stripQuad(L,p,q,-3.38,-3.2,0.025,WHITE);
     stripQuad(L,p,q,3.2,3.38,0.025,WHITE);
@@ -570,7 +580,7 @@ function buildChunk(ci){
       }
     }
   }
-  const nObj=B.id==='city'?0:B.id==='forest'?38:B.id==='coastal'?30:B.id==='desert'?20:26;
+  const nObj=B.id==='city'?0:B.id==='forest'?118:B.id==='coastal'?54:B.id==='desert'?20:26;
   const placeAt=(dMin,dSpan,pw)=>{
     const rr=rnd()*N,ri=Math.floor(rr),fr=rr-ri;
     const p=pts[i0+ri],q=pts[i0+ri+1];
@@ -580,13 +590,14 @@ function buildChunk(ci){
     return {x:x,z:z,y:terrY(Math.abs(d),by,x,z)};
   };
   for(let n=0;n<nObj;n++){
-    const P=placeAt(8,95,1.6),x=P.x,z=P.z,y=P.y;
+    const P=B.id==='forest'?placeAt(7,155,1.15):B.id==='coastal'?placeAt(8,125,1.3):placeAt(8,95,1.6),x=P.x,z=P.z,y=P.y;
     const sc=0.8+rnd()*1.1,yaw=rnd()*6.28,kind=rnd();
     if(B.id==='forest'){
-      if(kind<0.82){
-        if(rnd()<0.58)treePine(D,x,y,z,sc*1.08,yaw,rnd,false);else treeBroad(D,x,y,z,sc*1.12,yaw,rnd,false);
-        obs.push({x:x,z:z,r:0.42*sc,k:'tree',s:sc,yaw:yaw});
-      }else if(kind<0.94){bushGrp(D,x,y,z,sc*1.1,rnd,[0.12,0.34,0.13]);deco.push({x:x,z:z,s:sc,yaw:yaw,k:'bush'});}
+      if(kind<0.91){
+        const tall=0.95+rnd()*0.7;
+        if(rnd()<0.68)treePine(D,x,y,z,sc*1.22*tall,yaw,rnd,false);else treeBroad(D,x,y,z,sc*1.32*tall,yaw,rnd,false);
+        obs.push({x:x,z:z,r:0.5*sc,k:'tree',s:sc*1.15,yaw:yaw});
+      }else if(kind<0.985){bushGrp(D,x,y,z,sc*1.45,rnd,[0.10,0.29,0.10]);deco.push({x:x,z:z,s:sc*1.4,yaw:yaw,k:'bush'});}
       else{const bs=(2+rnd()*2)*sc,rh=(1.2+rnd()*1.2)*sc;rockCluster(D,x,y,z,bs,rh,yaw,[0.48,0.52,0.46],rnd);obs.push({x:x,z:z,r:bs*0.5,k:'rock',b:bs,h:rh,yaw:yaw});}
     }else if(B.id==='hills'){
       if(kind<0.88){
@@ -612,13 +623,20 @@ function buildChunk(ci){
     const facades=[C(0xc2b8a8),C(0xb7b9b5),C(0xd0c5b5),C(0x9da8ad),C(0xc8c1b5)];
     const windows=[C(0x273d4b),C(0x405866),C(0x6b7d83)];
     // Grounded, human-scale street frontage: shops and two-storey homes, not isolated towers.
-    for(let r=1;r<N;r+=4){
+    for(let r=1;r<N;r+=3){
       const p=pts[i0+r],q=pts[i0+r+1],t=0.35+rnd()*0.3,hh=lerp(p.h,q.h,t),bx=lerp(p.x,q.x,t),bz=lerp(p.z,q.z,t),baseY=lerp(p.y,q.y,t)-0.08;
       for(const side of [-1,1]){
-        const w=7.5+rnd()*3.5,d=6+rnd()*2.5,h=4.8+rnd()*3.8,off=side*(6.55+d*0.5),x=bx-Math.cos(hh)*off,z=bz+Math.sin(hh)*off;
+        const w=7+rnd()*5.5,d=6+rnd()*3.5,h=5+rnd()*7.5,off=side*(6.55+d*0.5),x=bx-Math.cos(hh)*off,z=bz+Math.sin(hh)*off;
         const yaw=hh+(rnd()-0.5)*0.035,base=facades[Math.floor(rnd()*facades.length)];
         addBox(D,x,baseY,z,w,h,d,yaw,base);
         addBox(D,x,baseY+h,z,w+0.18,0.22,d+0.18,yaw,C(0x777d7d));
+        // Parapet and rooftop plant/vent details break up repeated flat roof silhouettes.
+        addBox(D,x,baseY+h+0.22,z,w+0.12,0.18,0.18,yaw,C(0x666d70));
+        addBox(D,x,baseY+h+0.22,z-d*0.42,w*0.72,0.18,0.18,yaw,C(0x666d70));
+        if(rnd()<0.72){
+          const ventX=x+(rnd()-0.5)*w*0.48,ventZ=z+(rnd()-0.5)*d*0.48;
+          addBox(D,ventX,baseY+h+0.48,ventZ,0.65,0.48,0.72,yaw,C(0x858b8d));
+        }
         // Street-facing windows, shop glazing and a simple sign band.
         const floors=h>6.5?2:1,cols=Math.max(2,Math.floor(w/2.5));
         for(let fy=0;fy<floors;fy++)for(let wx=0;wx<cols;wx++){
@@ -627,6 +645,12 @@ function buildChunk(ci){
           addBox(D,fx,baseY+wy,fz,Math.min(1.35,w/cols*0.66),fy===0?1.7:1.25,0.045,yaw,windows[(fy+wx)%windows.length]);
         }
         addBox(D,x,baseY+Math.min(h-0.55,2.9),z+Math.cos(yaw)*(side*d*0.5),Math.min(2.8,w*0.55),0.28,0.07,yaw,C(0x596c72));
+        // Shop awnings, door recesses and colored signboards face the carriageway.
+        if(fy===0&&rnd()<0.78){
+          const awn=C([0xa94e3e,0x3d7580,0xd0a45b,0x607c59][Math.floor(rnd()*4)]);
+          addBox(D,x,baseY+2.15,z+Math.cos(yaw)*(side*(d*0.5+0.35)),Math.min(w*0.78,5.8),0.16,0.72,yaw,awn);
+          addBox(D,x,baseY+1.15,z+Math.cos(yaw)*(side*(d*0.5+0.07)),0.95,2.2,0.08,yaw,C(0x34434a));
+        }
         obs.push({x:x,z:z,r:Math.max(w,d)*0.48,k:'building',s:1,w:w,h:h,d:d,yaw:yaw});
       }
     }
@@ -665,9 +689,9 @@ function buildChunk(ci){
     }
   }
   // v7.0: ground cover close to the road: grass / scrub tufts, flowers, bushes
-  const nCov=B.id==='city'?0:B.id==='forest'?100:B.id==='desert'?55:B.id==='coastal'?65:80;
+  const nCov=B.id==='city'?0:B.id==='forest'?360:B.id==='desert'?55:B.id==='coastal'?110:80;
   for(let n=0;n<nCov;n++){
-    const P=placeAt(5.8,38,1.4),k=rnd(),sc=0.7+rnd()*0.9;
+    const P=B.id==='forest'?placeAt(5.5,105,1.15):B.id==='coastal'?placeAt(5.8,58,1.25):placeAt(5.8,38,1.4),k=rnd(),sc=0.7+rnd()*0.9;
     if(B.id==='forest'){
       if(k<0.48)grassTuft(D,P.x,P.y,P.z,sc*0.9,rnd,[0.20,0.36,0.16]);
       else if(k<0.82){bushGrp(D,P.x,P.y,P.z,sc*1.05,rnd,[0.13,0.31,0.12]);deco.push({x:P.x,z:P.z,s:sc,yaw:0,k:'bush'});}
@@ -680,8 +704,9 @@ function buildChunk(ci){
       if(k<0.55)grassTuft(D,P.x,P.y,P.z,sc,rnd,[0.62,0.55,0.30]);
       else{bushGrp(D,P.x,P.y,P.z,sc*0.8,rnd,[0.45,0.42,0.22]);deco.push({x:P.x,z:P.z,s:sc*0.8,yaw:0,k:'bush'});}
     }else if(B.id==='coastal'){
-      if(k<0.58)grassTuft(D,P.x,P.y,P.z,sc,rnd,[0.53,0.61,0.39]);
-      else{bushGrp(D,P.x,P.y,P.z,sc*0.9,rnd,[0.36,0.48,0.29]);deco.push({x:P.x,z:P.z,s:sc*0.9,yaw:0,k:'bush'});}
+      if(k<0.34)grassTuft(D,P.x,P.y,P.z,sc*1.2,rnd,[0.62,0.66,0.43]);
+      else if(k<0.72){bushGrp(D,P.x,P.y,P.z,sc*1.1,rnd,[0.34,0.47,0.29]);deco.push({x:P.x,z:P.z,s:sc*1.1,yaw:0,k:'bush'});}
+      else{rockCluster(D,P.x,P.y,P.z,1.4+sc*1.8,0.5+sc*0.8,rnd()*6.28,[0.50,0.54,0.52],rnd);}
     }else{
       if(k<0.5)grassTuft(D,P.x,P.y,P.z,sc,rnd,[0.62,0.60,0.52]);
       else{bushGrp(D,P.x,P.y,P.z,sc*0.8,rnd,[0.78,0.84,0.90]);deco.push({x:P.x,z:P.z,s:sc*0.8,yaw:0,k:'bush'});}
