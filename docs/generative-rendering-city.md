@@ -39,4 +39,26 @@ The five target environments requested for the photorealistic-rendering investig
 
 AlayaRenderer-Flash is a more relevant research candidate than the original offline AlayaRenderer: it is an autoregressive G-buffer-to-video renderer and its published SuperTuxKart demonstration reports approximately 30 FPS on an NVIDIA H200. However, the released checkpoint is tuned for SuperTuxKart at 832×448 and the authors explicitly warn that quality drops with other engines or G-buffer conventions. Consumer GPUs may run more slowly. See [the model card](https://huggingface.co/AlayaLab/AlayaRenderer-Flash), [the project repository](https://github.com/AlayaLab/AlayaRenderer-Flash), and [the paper](https://arxiv.org/abs/2607.18703).
 
-SlowRoads now has an experimental **Export 16-frame G-buffer sample** action in Graphics. It captures 16 frames at approximately 30 samples/second at 832×448 and writes an NPZ archive containing separate uint8 arrays for albedo, depth, metallic, normal and roughness, plus a manifest. Python can inspect it with `numpy.load(..., allow_pickle=False)` and stack the arrays in the declared channel order to form `(16, 5, 448, 832, 3)`. The capture is a first integration experiment, not yet a training-data-equivalent Alaya input: albedo uses unlit base color, vertex colors and base-color maps (custom ShaderMaterial meshes remain in this pass); depth uses Three.js RGBADepthPacking; normals are view-space; metallic uses the blue channel of the metalness map and roughness uses the green channel of the roughness map, each multiplied by its material scalar. Custom ShaderMaterial meshes are omitted from the depth, metallic, normal and roughness passes. Compare these conventions and missing materials with the upstream SuperTuxKart sample data before attempting inference. The exporter is manual and does not activate generative rendering. The existing procedural renderer remains the reliable gameplay path.
+SlowRoads now has an experimental **Export 16-frame G-buffer sample** action in Graphics. It captures 16 frames at approximately 30 samples/second at 832×448 and writes an NPZ archive containing separate uint8 arrays for albedo, depth, metallic, normal and roughness, plus a manifest. Python can inspect it with `numpy.load(..., allow_pickle=False)` and stack the arrays in the declared channel order to form `(16, 5, 448, 832, 3)`. To create a first AlayaRenderer-Flash CLI input from the downloaded archive, install Python 3 and NumPy, then run this conversion script in the folder containing the file:
+
+```python
+import numpy as np
+
+with np.load("slowroads-gbuffer-forest.npz", allow_pickle=False) as data:
+    channels = ["albedo.npy", "depth.npy", "metallic.npy", "normal.npy", "roughness.npy"]
+    window = np.stack([data[name] for name in channels], axis=1)
+
+assert window.shape == (16, 5, 448, 832, 3), window.shape
+np.save("slowroads-window-00.npy", window)
+print("Saved", window.shape, window.dtype)
+```
+
+Then clone [AlayaRenderer-Flash](https://github.com/AlayaLab/AlayaRenderer-Flash), follow its Linux/NVIDIA/CUDA setup, and try its CLI with the converted window:
+
+```bash
+uv run alayarender-flash render slowroads-window-00.npy --prompt "dense temperate forest highway, realistic foliage, soft overcast daylight" -o slowroads-test.mp4
+```
+
+This is a compatibility experiment, not a promise of good output: the model's released weights were trained for SuperTuxKart, and SlowRoads' channel encodings still need validation. Do not use the result as a live renderer yet. The exported archive is about 90 MB.
+
+The capture is a first integration experiment, not yet a training-data-equivalent Alaya input: albedo uses unlit base color, vertex colors and base-color maps (custom ShaderMaterial meshes remain in this pass); depth uses Three.js RGBADepthPacking; normals are view-space; metallic uses the blue channel of the metalness map and roughness uses the green channel of the roughness map, each multiplied by its material scalar. Custom ShaderMaterial meshes are omitted from the depth, metallic, normal and roughness passes. Compare these conventions and missing materials with the upstream SuperTuxKart sample data before attempting inference. The exporter is manual and does not activate generative rendering. The existing procedural renderer remains the reliable gameplay path.
