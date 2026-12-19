@@ -1,8 +1,16 @@
-import * as falProxy from "@fal-ai/server-proxy/express";
+import { createHandler } from "@fal-ai/server-proxy/express";
 
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS = 90;
 const buckets = new Map();
+
+// WMA signaling uses the fal-owned wma.fal.run service host. The fal proxy
+// validates the service route and app_id itself; this allowlist narrows the
+// only app that this deployment can invoke.
+const falHandler = createHandler({
+  allowedEndpoints: ["vast/eden-live-5b-video"],
+  allowUnauthorizedRequests: true
+});
 
 function sameOrigin(req) {
   const expectedHost = String(req.headers.host || "").toLowerCase();
@@ -40,17 +48,10 @@ export default async function handler(req, res) {
   if (!rateAllowed(req)) return res.status(429).json({ error: "Too many renderer connection requests" });
   if (!process.env.FAL_KEY) return res.status(503).json({ error: "EdenLive is not configured on this deployment" });
 
-  const target = String(req.headers["x-fal-target-url"] || "");
-  if (!target.includes("vast/eden-live-5b-video")) {
-    return res.status(403).json({ error: "Only the EdenLive 5B Video endpoint is allowed" });
-  }
-
-  try {
-    return await falProxy.handler(req, res, () => {
-      if (!res.headersSent) res.status(404).json({ error: "Unsupported fal proxy route" });
-    });
-  } catch (error) {
-    console.error("[EdenLive proxy]", error);
-    if (!res.headersSent) return res.status(502).json({ error: "EdenLive signaling proxy failed" });
-  }
+  return falHandler(req, res, (error) => {
+    if (error && !res.headersSent) {
+      console.error("[EdenLive proxy]", error);
+      res.status(502).json({ error: "EdenLive signaling proxy failed" });
+    }
+  });
 }
