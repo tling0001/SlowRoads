@@ -24,8 +24,8 @@ function configureRenderer(renderer, three, pixelRatio = 2, modernLook = false) 
   renderer.setSize(innerWidth, innerHeight);
   if (modernLook && three.SRGBColorSpace !== undefined) renderer.outputColorSpace = three.SRGBColorSpace;
   if (modernLook) {
-    renderer.toneMapping = three.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMapping = three.NoToneMapping;
+    renderer.toneMappingExposure = 1.0;
   }
   if (renderer.shadowMap) {
     renderer.shadowMap.enabled = true;
