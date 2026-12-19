@@ -1855,11 +1855,18 @@ function activateTouchControls(){
   const style=document.createElement('style');
   style.id='srTouchControlStyle';
   style.textContent=`
-    #srTouchPad{position:fixed!important;left:max(28px,env(safe-area-inset-left))!important;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 252px)!important;right:auto!important;top:auto!important;
-      transform:none!important;width:156px!important;height:156px!important;box-sizing:border-box!important;}
-    /* Short, wide viewports place the joystick beside the power ring; portrait/narrow layouts keep it above. */
+    /* Match the power ring's rendered diameter and use its exact edge as the alignment reference. */
+    #srTouchPad{--sr-power-ring-size:156px;position:fixed!important;left:28px!important;
+      bottom:calc(92px + var(--sr-power-ring-size) + 8px)!important;right:auto!important;top:auto!important;
+      transform:none!important;width:var(--sr-power-ring-size)!important;height:var(--sr-power-ring-size)!important;box-sizing:border-box!important;}
+    /* The power ring shrinks to 120px on very short displays; keep both circles identical. */
+    @media (max-height:660px){
+      #srTouchPad{--sr-power-ring-size:120px!important;}
+    }
+    /* Short, wide viewports place the joystick to the right, centered on the power ring. */
     @media (max-height:740px) and (min-width:700px){
-      #srTouchPad{left:190px!important;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 84px)!important;}
+      #srTouchPad{left:calc(28px + var(--sr-power-ring-size) + 8px)!important;
+        bottom:92px!important;}
     }
     #srTouchPad{
       display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;
