@@ -1470,8 +1470,8 @@ const VZ={ok:false,pk:1,tgt:1,rvA:0,yaw:0,pitch:0,idle:0,drag:false,of:0,ot:0,fT
   rect:{x:0,y:56,w:460,h:330},labels:null,apply(){},resize(){},update(){},setTheme(){}};
 (function buildViz(){
   try{
-    const cv=document.getElementById('vizCv');
-    const rd=window.__SLOWROADS_RENDERER_MODE==='webgpu'
+    let cv=document.getElementById('vizCv');
+    let rd=window.__SLOWROADS_RENDERER_MODE==='webgpu'
       ?new THREE.WebGPURenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'low-power'})
       :new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'low-power'});
     rd.setPixelRatio(1);rd.setClearColor(0x000000,0);
@@ -1824,19 +1824,38 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
       {const bg=VZ.bgEl||(VZ.bgEl=document.getElementById('tsBgDrive')),rad='26px';
        {const k2=r.x.toFixed(1)+'|'+r.y.toFixed(1)+'|'+r.w.toFixed(1)+'|'+r.h.toFixed(1)+'|'+(vis?(VZ.tgt===1?clamp(pk*6,0,1):ca):0).toFixed(2);if(bg._k!==k2){bg._k=k2;bg.style.left=r.x.toFixed(1)+'px';bg.style.top=r.y.toFixed(1)+'px';bg.style.width=r.w.toFixed(1)+'px';bg.style.height=r.h.toFixed(1)+'px';bg.style.opacity=(vis?(VZ.tgt===1?clamp(pk*6,0,1):ca):0).toFixed(2);bg.style.borderRadius=rad;}}
        {const cp='inset('+r.y.toFixed(1)+'px '+(VZ.CW-r.x-r.w).toFixed(1)+'px '+(VZ.CH-r.y-r.h).toFixed(1)+'px '+r.x.toFixed(1)+'px round '+rad+')';if(cv._cp!==cp){cv._cp=cp;cv.style.clipPath=cp;}}}
-      if(vis){rd.setViewport(Math.round(r.x*k),Math.round((VZ.CH-r.y-r.h)*k),Math.round(r.w*k),Math.round(r.h*k));
+      if(vis&&VZ.ok){rd.setViewport(Math.round(r.x*k),Math.round((VZ.CH-r.y-r.h)*k),Math.round(r.w*k),Math.round(r.h*k));
         rd.render(sc,cam);}
     };
-    // drag to turn the car on the park screen
+    // Keep the preview hidden until its renderer is ready, and preserve drag-to-orbit
+    // if WebGPU initialization fails and the preview needs its own WebGL fallback.
     let lx0=0,ly0=0;
-    cv.addEventListener('pointerdown',e=>{VZ.drag=true;VZ.idle=0;lx0=e.clientX;ly0=e.clientY;cv.classList.add('dragging');try{cv.setPointerCapture(e.pointerId);}catch(_){}});
-    cv.addEventListener('pointermove',e=>{if(!VZ.drag)return;
-      VZ.yaw+=(e.clientX-lx0)*0.012;VZ.pitch=clamp(VZ.pitch+(e.clientY-ly0)*0.008,-0.15,0.9);lx0=e.clientX;ly0=e.clientY;VZ.idle=0;});
-    const vzEnd=()=>{VZ.drag=false;VZ.idle=0;cv.classList.remove('dragging');};
-    cv.addEventListener('pointerup',vzEnd);cv.addEventListener('pointercancel',vzEnd);
-    cv.addEventListener('dblclick',()=>{VZ.yaw=0;VZ.pitch=0;});
+    function bindVizInput(){
+      cv.addEventListener('pointerdown',e=>{VZ.drag=true;VZ.idle=0;lx0=e.clientX;ly0=e.clientY;cv.classList.add('dragging');try{cv.setPointerCapture(e.pointerId);}catch(_){}});
+      cv.addEventListener('pointermove',e=>{if(!VZ.drag)return;
+        VZ.yaw+=(e.clientX-lx0)*0.012;VZ.pitch=clamp(VZ.pitch+(e.clientY-ly0)*0.008,-0.15,0.9);lx0=e.clientX;ly0=e.clientY;VZ.idle=0;});
+      const vzEnd=()=>{VZ.drag=false;VZ.idle=0;cv.classList.remove('dragging');};
+      cv.addEventListener('pointerup',vzEnd);cv.addEventListener('pointercancel',vzEnd);
+      cv.addEventListener('dblclick',()=>{VZ.yaw=0;VZ.pitch=0;});
+    }
+    bindVizInput();
     if(window.__SLOWROADS_RENDERER_MODE==='webgpu'&&typeof rd.init==='function'){
-      rd.init().then(()=>{rd.setSize(cv.clientWidth||460,cv.clientHeight||400,false);VZ.ok=true;}).catch(err=>{console.warn('WebGPU vehicle preview unavailable:',err);VZ.ok=false;});
+      rd.init().then(()=>{
+        rd.setSize(cv.clientWidth||460,cv.clientHeight||400,false);
+        VZ.ok=true;
+      }).catch(err=>{
+        console.warn('WebGPU vehicle preview unavailable; falling back to WebGL:',err);
+        try{
+          const oldCv=cv,nextCv=oldCv.cloneNode(false);
+          oldCv.parentNode.replaceChild(nextCv,oldCv);cv=nextCv;
+          rd=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'low-power'});
+          rd.setPixelRatio(1);rd.setClearColor(0x000000,0);
+          rd.setSize(cv.clientWidth||460,cv.clientHeight||400,false);
+          bindVizInput();VZ.ok=true;
+        }catch(fallbackErr){
+          console.warn('WebGL vehicle preview fallback unavailable:',fallbackErr);VZ.ok=false;
+        }
+      });
     }else VZ.ok=true;
   }catch(err){console.warn('3D visualisation unavailable:',err);VZ.ok=false;}
 })();
