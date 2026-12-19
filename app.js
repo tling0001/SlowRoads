@@ -574,6 +574,10 @@ function buildChunk(ci){
       const a=r*cols+c,b=a+1,cc=(r+1)*cols+c+1,dd=(r+1)*cols+c;
       const mx=(VX[a]+VX[b]+VX[cc]+VX[dd])/4,mz=(VZ[a]+VZ[b]+VZ[cc]+VZ[dd])/4,my=(VY[a]+VY[b]+VY[cc]+VY[dd])/4;
       const rel=my-pts[i0+r].y;
+      const signedAd=(OFFS[c]+OFFS[c+1])*0.5;
+      // The ocean is a separate surface. Do not draw the coastal terrain mesh over it;
+      // even a small depth/height mismatch can hide the water and leave a brown land strip.
+      if(B.id==='coastal'&&signedAd< -27)continue;
       const ad=(Math.abs(OFFS[c])+Math.abs(OFFS[c+1]))/2;
       const jv=Math.sin(mx*12.9898+mz*78.233)*43758.5453;const jit=(jv-Math.floor(jv))-0.5;
       quadColor(tmpC,rel,noise2(mx*0.015,mz*0.015),ad,jit);
