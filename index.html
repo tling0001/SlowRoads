@@ -241,6 +241,12 @@
   </div>
   <div id="gfxPanel" class="glass hidden">
     <button class="pClose" data-close="gfxPanel" aria-label="Close" title="Close"></button><div class="kbTitle"><span>Graphics</span><kbd id="gfxFps" style="margin-right:34px">--</kbd></div>
+    <h4>Renderer</h4>
+    <div class="renderer-choice" role="group" aria-label="Graphics renderer">
+      <button type="button" data-renderer="webgpu">WebGPU <small>Preferred · auto fallback</small></button>
+      <button type="button" data-renderer="webgl">WebGL <small>Classic compatibility mode</small></button>
+    </div>
+    <div id="rendererStatus" role="status">Selecting renderer…</div>
     <h4>Quality</h4>
     <div class="gq">
       <button data-q="low">Low<small>Short range · light shadows</small></button>
@@ -327,8 +333,8 @@
 </div>
 <div id="loading">GENERATING ROAD…</div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="app.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js","three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js","three/tsl":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module" src="renderer-bootstrap.js"></script>
 <script type="module" src="edenlive-connector.js"></script>
 </body>
 </html>

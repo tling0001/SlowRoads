@@ -1,5 +1,6 @@
 (function(){
 'use strict';
+const THREE=window.THREE;
 
 /* =====================================================================
    Utilities & noise
@@ -37,11 +38,15 @@ function fbm(x,y){return (noise2(x,y)+0.5*noise2(x*2+17.3,y*2+5.1)+0.25*noise2(x
    Renderer / scene
    ===================================================================== */
 const canvas=document.getElementById('c');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+const renderer=window.__SLOWROADS_RENDERER;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+if(renderer.shadowMap){renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;}
+if(window.__SLOWROADS_WEBGPU_ACTIVE){
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.08;
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+}
 
 const scene=new THREE.Scene();
 scene.fog=new THREE.FogExp2(0xbfe0f5,0.0032);
@@ -259,6 +264,7 @@ function GL_REFLECT(linek){return ''+
 '  gl_FragColor.rgb=mix(gl_FragColor.rgb,rf,rk);}}\n';}
 
 function gfxPatch(mat,kind){
+  if(window.__SLOWROADS_WEBGPU_ACTIVE)return mat;
   mat.customProgramCacheKey=function(){return 'sr7-'+kind;};
   mat.onBeforeCompile=function(sh){
     sh.uniforms.uTime=GFX.uTime;sh.uniforms.uWet=GFX.uWet;sh.uniforms.uRain=GFX.uRain;
@@ -279,11 +285,13 @@ function gfxPatch(mat,kind){
     sh.fragmentShader=fs;
   };
 }
-const terrainMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});gfxPatch(terrainMat,'terrain');
-const roadMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.9,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});gfxPatch(roadMat,'road');
-const lineMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.75,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});gfxPatch(lineMat,'line');
-const decorMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});gfxPatch(decorMat,'decor');
-const coastalWaterMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.24,metalness:0.08,envMapIntensity:1.15});
+const WEBGPU_SURFACES=window.__SLOWROADS_WEBGPU_ACTIVE&&window.__SLOWROADS_TSL_HELPERS?window.__SLOWROADS_TSL_HELPERS.createSurfaceMaterials(THREE,GFX):null;
+const terrainMat=WEBGPU_SURFACES?WEBGPU_SURFACES.terrain:(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));gfxPatch(terrainMat,'terrain');
+const roadMat=WEBGPU_SURFACES?WEBGPU_SURFACES.road:(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.9,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));gfxPatch(roadMat,'road');
+const lineMat=WEBGPU_SURFACES?WEBGPU_SURFACES.line:(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.75,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));gfxPatch(lineMat,'line');
+const decorMat=WEBGPU_SURFACES?WEBGPU_SURFACES.decor:(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));gfxPatch(decorMat,'decor');
+if(WEBGPU_SURFACES)WEBGPU_SURFACES.bindState(GFX);
+const coastalWaterMat=WEBGPU_SURFACES?WEBGPU_SURFACES.water:new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.24,metalness:0.08,envMapIntensity:1.15});
 
 const pal={}; const C=h=>pal[h]||(pal[h]=new THREE.Color(h));
 const WHITE=new THREE.Color(0xf2f2ee);
@@ -326,6 +334,10 @@ function stripQuad(D,pa,pb,d1,d2,yo,col){
   const Cc=[pb.x+rbx*d2,pb.y+yo,pb.z+rbz*d2],Dd=[pb.x+rbx*d1,pb.y+yo,pb.z+rbz*d1];
   quad(D,A,B,Cc,Dd,col);
   if(D.l)D.l.push(d1,d2,d2,d1,d2,d1);
+  if(D.dir){
+    const dx=Math.cos((pa.h+pb.h)*0.5),dz=-Math.sin((pa.h+pb.h)*0.5);
+    for(let v=0;v<6;v++)D.dir.push(dx,dz);
+  }
 }
 const tmpC=new THREE.Color();
 function quadColor(out,rel,n2,ad,jit){
@@ -338,12 +350,13 @@ function quadColor(out,rel,n2,ad,jit){
   out.offsetHSL(0,0,jit*0.05);
   return out;
 }
-function makeMesh(pos,col,mat,cast,receive,lat,nrm){
+function makeMesh(pos,col,mat,cast,receive,lat,nrm,coastDir){
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));
   g.setAttribute('color',new THREE.BufferAttribute(col,3));
   if(nrm)g.setAttribute('normal',new THREE.BufferAttribute(nrm,3));else g.computeVertexNormals();
   if(lat)g.setAttribute('aLat',new THREE.BufferAttribute(lat,1));
+  if(coastDir)g.setAttribute('aCoastDir',new THREE.BufferAttribute(coastDir,2));
   g.computeBoundingSphere();
   const m=new THREE.Mesh(g,mat);m.castShadow=!!cast;m.receiveShadow=!!receive;
   scene.add(m);return m;
@@ -387,6 +400,12 @@ const ICO=(function(){
   const NF=[];for(const f of F){const a=mid(f[0],f[1]),b=mid(f[1],f[2]),c=mid(f[2],f[0]);NF.push([f[0],a,c],[f[1],b,a],[f[2],c,b],[a,b,c]);}
   return {V:V,F:NF};
 })();
+const ICO_LOW=(function(){
+  const t=(1+Math.sqrt(5))/2;
+  const V=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(v=>{const l=Math.hypot(v[0],v[1],v[2]);return [v[0]/l,v[1]/l,v[2]/l];});
+  const F=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+  return {V,F};
+})();
 function srHash3(p,seed){const q=Math.sin(p[0]*12.9898+p[1]*78.233+p[2]*37.719+seed)*43758.5453;return q-Math.floor(q);}
 function addBlob(D,cx,cy,cz,rx,ry,rz,seed,amp,colFn,smooth){
   const P=ICO.V.map(v=>{const d=1+amp*(srHash3(v,seed)-0.5);return [cx+v[0]*rx*d,cy+v[1]*ry*d,cz+v[2]*rz*d];});
@@ -394,6 +413,13 @@ function addBlob(D,cx,cy,cz,rx,ry,rz,seed,amp,colFn,smooth){
     const a=P[f[0]],b=P[f[1]],c=P[f[2]];
     if(smooth){pushTriN(D,a,b,c,colFn(a),colFn(b),colFn(c),ICO.V[f[0]],ICO.V[f[1]],ICO.V[f[2]]);}
     else{const m=[(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3],k=colFn(m);pushTriN(D,a,b,c,k,k,k,null,null,null);}
+  }
+}
+function addBlobLite(D,cx,cy,cz,rx,ry,rz,seed,amp,colFn){
+  const P=ICO_LOW.V.map(v=>{const d=1+amp*(srHash3(v,seed)-0.5);return [cx+v[0]*rx*d,cy+v[1]*ry*d,cz+v[2]*rz*d];});
+  for(const f of ICO_LOW.F){
+    const a=P[f[0]],b=P[f[1]],c=P[f[2]];
+    pushTriN(D,a,b,c,colFn(a),colFn(b),colFn(c),ICO_LOW.V[f[0]],ICO_LOW.V[f[1]],ICO_LOW.V[f[2]]);
   }
 }
 function blobCol(base,cy,ry,seed){
@@ -425,38 +451,70 @@ function addTube(D,P,R,sides,cA,cB,pleat){
   }
 }
 function treeBroad(D,x,y,z,sc,yaw,rnd,autumn){
-  const b1=[0.20,0.14,0.10],b2=[0.36,0.28,0.20];
-  const lean=(rnd()-0.5)*0.3,h=2.0*sc;
-  const P=[[x,y-0.15,z],[x+lean*0.3*sc,y+h*0.3,z],[x+lean*0.7*sc,y+h*0.65,z+lean*0.2*sc],[x+lean*sc,y+h,z+lean*0.3*sc]];
-  addTube(D,P,[0.32*sc,0.22*sc,0.17*sc,0.11*sc],7,b1,b2,0.07);
-  const T=P[3];
-  for(let i=0;i<3;i++){const a=yaw+i*2.1+rnd()*0.6;
-    addTube(D,[[T[0],T[1]-0.5*sc,T[2]],[T[0]+Math.cos(a)*0.7*sc,T[1]+0.3*sc,T[2]+Math.sin(a)*0.7*sc],[T[0]+Math.cos(a)*1.3*sc,T[1]+1.0*sc,T[2]+Math.sin(a)*1.3*sc]],[0.1*sc,0.07*sc,0.04*sc],5,b1,b2,0);}
-  const g=autumn?[0.80,0.42,0.12]:[0.24+rnd()*0.07,0.50+rnd()*0.1,0.17+rnd()*0.05];
-  const cy=T[1]+1.3*sc,seed=rnd()*100;
-  addBlob(D,T[0],cy,T[2],1.9*sc,1.5*sc,1.9*sc,seed,0.35,blobCol(g,cy,1.5*sc,seed),true);
-  for(let i=0;i<4;i++){const a=yaw+i*1.57+rnd()*0.7,rr=(1.1+rnd()*0.5)*sc,by=cy-0.3*sc+rnd()*0.9*sc;
-    addBlob(D,T[0]+Math.cos(a)*rr,by,T[2]+Math.sin(a)*rr,(0.95+rnd()*0.4)*sc,(0.85+rnd()*0.3)*sc,(0.95+rnd()*0.4)*sc,seed+i*7,0.4,blobCol(g,by,0.9*sc,seed+i),true);}
+  const barkA=[0.17,0.105,0.065],barkB=[0.34,0.23,0.15],lean=(rnd()-0.5)*0.34;
+  const crownY=y+4.15*sc,seed=rnd()*100;
+  const trunk=[[x,y-0.12,z],[x+lean*0.25,y+1.15*sc,z-lean*0.1],[x+lean*0.7,y+2.45*sc,z+lean*0.15],[x+lean,y+4.0*sc,z+lean*0.25]];
+  addTube(D,trunk,[0.34*sc,0.25*sc,0.18*sc,0.105*sc],9,barkA,barkB,0.035);
+  // Exposed root flares and a branching scaffold make the trunk read as a tree, not a pole.
+  for(let r=0;r<5;r++){const a=yaw+r*1.256+rnd()*0.18,reach=(0.62+rnd()*0.28)*sc;
+    addTube(D,[[x,y+0.08*sc,z],[x+Math.cos(a)*reach*0.62,y+0.035*sc,z+Math.sin(a)*reach*0.62],[x+Math.cos(a)*reach,y+0.02*sc,z+Math.sin(a)*reach]],[0.13*sc,0.075*sc,0.012*sc],6,barkA,barkB,0.02);}
+  const crown=[
+    [0.0,2.55,0.0,0.92,0.72,0.86],[0.0,3.55,0.0,0.88,0.82,0.84],
+    [-0.86,2.95,0.18,0.78,0.66,0.72],[0.82,3.05,-0.24,0.82,0.7,0.76],
+    [-0.28,4.15,-0.12,0.7,0.68,0.68],[0.55,4.12,0.34,0.72,0.64,0.7],
+    [-1.18,3.65,-0.28,0.58,0.55,0.62],[1.18,3.72,0.12,0.6,0.58,0.62],
+    [-0.55,2.25,-0.55,0.62,0.52,0.62],[0.58,2.45,0.58,0.64,0.56,0.62],
+    [0.05,4.75,0.05,0.48,0.48,0.5]
+  ];
+  const leafBase=autumn?[0.76,0.34,0.075]:[0.16+rnd()*0.045,0.36+rnd()*0.06,0.12+rnd()*0.035];
+  // Primary limbs radiate out from different heights; secondary twigs break the silhouette.
+  for(let i=0;i<9;i++){
+    const a=yaw+i*0.697+rnd()*0.42,level=1.35+rnd()*2.05,reach=(1.05+rnd()*0.62)*sc;
+    const sx=x+lean*level*0.18,sy=y+level*sc,sz=z+lean*level*0.12;
+    const ex=sx+Math.cos(a)*reach,ez=sz+Math.sin(a)*reach,ey=sy+(0.42+rnd()*0.35)*sc;
+    addTube(D,[[sx,sy,sz],[sx+Math.cos(a)*reach*0.48,sy+0.12*sc,sz+Math.sin(a)*reach*0.48],[ex,ey,ez]],[0.105*sc,0.065*sc,0.018*sc],6,barkA,barkB,0.015);
+    for(let t=0;t<3;t++){
+      const ta=a+(t-1)*0.52,tx=ex+Math.cos(ta)*0.58*sc,tz=ez+Math.sin(ta)*0.58*sc,ty=ey+(0.25+rnd()*0.2)*sc;
+      addTube(D,[[ex,ey,ez],[tx,ty,tz]],[0.035*sc,0.008*sc],5,barkB,barkB,0);
+    }
+  }
+  crown.forEach((v,i)=>{
+    const a=yaw+(i%4)*0.17,rx=v[0]*sc,rz=v[2]*sc;
+    const cx=x+rx*Math.cos(a)-rz*Math.sin(a),cz=z+rx*Math.sin(a)+rz*Math.cos(a),cy=y+v[1]*sc;
+    const hue=autumn?leafBase:[leafBase[0]*(0.82+rnd()*0.32),leafBase[1]*(0.84+rnd()*0.28),leafBase[2]*(0.8+rnd()*0.35)];
+    addBlobLite(D,cx,cy,cz,v[3]*sc,v[4]*sc,v[5]*sc,seed+i*13,0.48,blobCol(hue,cy,v[4]*sc,seed+i),true);
+  });
+  // Small outer leaf clusters create a broken, natural canopy edge.
+  for(let i=0;i<15;i++){
+    const a=yaw+i*2.399+rnd()*0.62,rr=(1.05+rnd()*0.95)*sc,cy=y+sc*(2.75+rnd()*1.7),r=(0.22+rnd()*0.2)*sc;
+    const cx=x+Math.cos(a)*rr,cz=z+Math.sin(a)*rr,hue=autumn?[0.8+rnd()*0.12,0.31+rnd()*0.15,0.045+rnd()*0.05]:[leafBase[0]*(0.75+rnd()*0.45),leafBase[1]*(0.78+rnd()*0.38),leafBase[2]*(0.78+rnd()*0.42)];
+    addBlobLite(D,cx,cy,cz,r,r*0.78,r,seed+70+i,0.55,blobCol(hue,cy,r*0.78,seed+i),true);
+  }
 }
 function treePine(D,x,y,z,sc,yaw,rnd,snowy){
-  addTube(D,[[x,y-0.1,z],[x,y+4.6*sc,z]],[0.24*sc,0.06*sc],7,[0.22,0.15,0.10],[0.30,0.22,0.15],0.05);
-  const tiers=7,gd=[0.09+rnd()*0.03,0.25+rnd()*0.05,0.19+rnd()*0.04];
-  for(let t=0;t<tiers;t++){
-    const ty=y+(0.8+t*0.62)*sc,rad=(1.85-t*0.24)*sc,hgt=(1.35-t*0.04)*sc,n=10,rot=yaw+t*0.55;
-    const ap=[x,ty+hgt,z],ring=[],ctr=[x,ty-0.05*sc,z];
-    for(let k=0;k<n;k++){const a=rot+k/n*6.2831853,rr=rad*((k&1)?0.78:1.0)*(0.92+rnd()*0.16);ring.push([x+Math.cos(a)*rr,ty-((k&1)?0.0:0.22*sc),z+Math.sin(a)*rr]);}
-    const k0=0.55+0.08*t;
-    for(let k=0;k<n;k++){
-      const a=ring[k],b=ring[(k+1)%n];
-      let cLow=[gd[0]*k0,gd[1]*k0,gd[2]*k0],cHi=[gd[0]*(k0+0.5),gd[1]*(k0+0.5),gd[2]*(k0+0.5)];
-      if(snowy){const sw=0.78-t*0.06;
-        cHi=[cHi[0]+(0.95-cHi[0])*sw,cHi[1]+(0.97-cHi[1])*sw,cHi[2]+(1-cHi[2])*sw];
-        cLow=[cLow[0]+(0.9-cLow[0])*sw*0.55,cLow[1]+(0.93-cLow[1])*sw*0.55,cLow[2]+(0.97-cLow[2])*sw*0.55];}
-      pushTriN(D,a,b,ap,cLow,cLow,cHi,null,null,null);
-      pushTriN(D,b,a,ctr,[0.04,0.1,0.07],[0.04,0.1,0.07],[0.03,0.07,0.05],null,null,null);
+  const barkA=[0.18,0.12,0.075],barkB=[0.31,0.22,0.14],height=6.2*sc;
+  addTube(D,[[x,y-0.12,z],[x,y+1.6*sc,z],[x,y+3.6*sc,z],[x,y+height,z]],[0.25*sc,0.18*sc,0.105*sc,0.035*sc],8,barkA,barkB,0.025);
+  const green=[0.055+rnd()*0.025,0.19+rnd()*0.04,0.115+rnd()*0.03];
+  // Conifers use irregular, drooping branch whorls with clustered needle masses, not stacked cones.
+  for(let tier=0;tier<7;tier++){
+    const ty=y+(0.72+tier*0.76)*sc,rad=(2.12-tier*0.265)*sc,branchCount=5+(tier%3),phase=yaw+tier*0.47;
+    for(let k=0;k<branchCount;k++){
+      const a=phase+k/branchCount*Math.PI*2+rnd()*0.12,reach=rad*(0.88+rnd()*0.16),drop=(0.22+rnd()*0.18)*sc;
+      const sx=x,sz=z,ex=x+Math.cos(a)*reach,ez=z+Math.sin(a)*reach,ey=ty-drop;
+      addTube(D,[[sx,ty+0.18*sc,sz],[x+Math.cos(a)*reach*0.48,ty+0.03*sc,z+Math.sin(a)*reach*0.48],[ex,ey,ez]],[0.075*sc,0.043*sc,0.012*sc],4,barkA,barkB,0);
+      const leafColor=snowy?[green[0]*0.8,green[1]*0.9,green[2]*0.95]:[green[0]*(0.78+rnd()*0.38),green[1]*(0.82+rnd()*0.34),green[2]*(0.78+rnd()*0.36)];
+      const clusterSeed=seededTreeSeed(a,tier,k,0),clusterY=ey+0.08*sc;
+      addBlobLite(D,ex,clusterY,ez,0.43*sc,0.29*sc,0.39*sc,clusterSeed,0.46,blobCol(leafColor,clusterY,0.29*sc,clusterSeed));
+      const midX=x+Math.cos(a)*reach*0.58,midZ=z+Math.sin(a)*reach*0.58;
+      addBlobLite(D,midX,ty+0.03*sc,midZ,0.34*sc,0.24*sc,0.32*sc,clusterSeed+4,0.42,blobCol(leafColor,ty+0.03*sc,0.24*sc,clusterSeed+4));
+      if(snowy&&tier<5&&k%2===0){
+        const snow=[0.88,0.91,0.94],snowY=ey+0.24*sc,snowSeed=seededTreeSeed(a,tier,k,9);
+        addBlobLite(D,ex-Math.cos(a)*0.04*sc,snowY,ez-Math.sin(a)*0.04*sc,0.28*sc,0.085*sc,0.27*sc,snowSeed,0.12,blobCol(snow,snowY,0.085*sc,snowSeed));
+      }
     }
   }
 }
+function seededTreeSeed(a,tier,k,j){return Math.abs(Math.sin(a*19.17+tier*7.13+k*3.71+j*11.9))*1000;}
 function cactusSag(D,x,y,z,sc,yaw){
   const g1=[0.20,0.36,0.17],g2=[0.30,0.47,0.24];
   addTube(D,[[x,y-0.1,z],[x,y+0.4*sc,z],[x,y+2.4*sc,z],[x,y+3.0*sc,z],[x,y+3.3*sc,z],[x,y+3.38*sc,z]],
@@ -530,7 +588,7 @@ function buildChunk(ci){
   const meshes=[makeMesh(tp,tc,terrainMat,false,true)];
 
   // road surface + lines
-  const R={p:[],c:[],l:[]},L={p:[],c:[]},W={p:[],c:[]};
+  const R={p:[],c:[],l:[]},L={p:[],c:[]},W={p:[],c:[],dir:[]},S={p:[],c:[]};
   for(let r=0;r<N;r++){
     const p=pts[i0+r],q=pts[i0+r+1];
     const sh=0.26+0.012*Math.sin((i0+r)*1.7);
@@ -548,13 +606,14 @@ function buildChunk(ci){
       stripQuad(W,p,q,-70,-48,0.035,C(0x287f9a));
       stripQuad(W,p,q,-48,-33,0.04,C(0x3998aa));
       stripQuad(W,p,q,-33,-26,0.045,C(0x8ac5c1));
-      stripQuad(R,p,q,-26,-21,0.055,C(0xe8e2c9));
-      stripQuad(R,p,q,-21,-13,0.045,C(0xd9c18d));
-      stripQuad(R,p,q,-13,-7,0.035,C(0xb6a77a));
+      // Beach sand uses the smoother terrain material, never the asphalt shader.
+      stripQuad(S,p,q,-26,-21,0.055,C(0xe8e2c9));
+      stripQuad(S,p,q,-21,-13,0.045,C(0xd9c18d));
+      stripQuad(S,p,q,-13,-7,0.035,C(0xb6a77a));
       // Multiple narrow foam crests make the waterline readable from the road.
-      for(let wave=0;wave<3;wave++){
-        const shore=-33+wave*3.1;
-        stripQuad(W,p,q,shore-0.42,shore+0.30,0.075,C(wave===0?0xe5eee5:0xb8d7d2));
+      for(let wave=0;wave<4;wave++){
+        const shore=-33+wave*2.7,foam=wave===0?C(0xe9f0e8):C(wave%2?0xc6e0da:0xa8d3d0);
+        stripQuad(W,p,q,shore-0.48,shore+0.34,0.075,foam);
       }
     }
     stripQuad(L,p,q,-3.38,-3.2,0.025,WHITE);
@@ -563,7 +622,8 @@ function buildChunk(ci){
   }
   meshes.push(makeMesh(new Float32Array(R.p),new Float32Array(R.c),roadMat,false,true,new Float32Array(R.l)));
   meshes.push(makeMesh(new Float32Array(L.p),new Float32Array(L.c),lineMat,false,true));
-  if(W.p.length)meshes.push(makeMesh(new Float32Array(W.p),new Float32Array(W.c),coastalWaterMat,false,true));
+  if(S.p.length)meshes.push(makeMesh(new Float32Array(S.p),new Float32Array(S.c),terrainMat,false,true));
+  if(W.p.length)meshes.push(makeMesh(new Float32Array(W.p),new Float32Array(W.c),coastalWaterMat,false,true,null,null,new Float32Array(W.dir)));
 
   // decor: posts, rails, vegetation, rocks
   const obs=[],deco=[],D={p:[],c:[],n:[]},rnd=mulberry32(ci*92821+17+({hills:1,forest:2,desert:3,snow:4,coastal:5,city:6}[B.id]||0));
@@ -581,7 +641,7 @@ function buildChunk(ci){
       }
     }
   }
-  const nObj=B.id==='city'?0:B.id==='forest'?118:B.id==='coastal'?54:B.id==='desert'?20:26;
+  const nObj=B.id==='city'?8:B.id==='forest'?118:B.id==='coastal'?54:B.id==='desert'?20:26;
   const placeAt=(dMin,dSpan,pw,forcedSide=0)=>{
     const rr=rnd()*N,ri=Math.floor(rr),fr=rr-ri;
     const p=pts[i0+ri],q=pts[i0+ri+1];
@@ -591,9 +651,12 @@ function buildChunk(ci){
     return {x:x,z:z,y:terrY(Math.abs(d),by,x,z)};
   };
   for(let n=0;n<nObj;n++){
-    const P=B.id==='forest'?placeAt(7,155,1.15):B.id==='coastal'?placeAt(8,125,1.3,1):placeAt(8,95,1.6),x=P.x,z=P.z,y=P.y;
+    const P=B.id==='city'?placeAt(6.8,2.5,1.1):(B.id==='forest'?placeAt(7,155,1.15):B.id==='coastal'?placeAt(8,125,1.3,1):placeAt(8,95,1.6)),x=P.x,z=P.z,y=P.y;
     const sc=0.8+rnd()*1.1,yaw=rnd()*6.28,kind=rnd();
-    if(B.id==='forest'){
+    if(B.id==='city'){
+      treeBroad(D,x,y,z,0.82+rnd()*0.24,yaw,rnd,false);
+      obs.push({x:x,z:z,r:1.1,k:'tree',s:0.95,yaw:yaw});
+    }else if(B.id==='forest'){
       if(kind<0.91){
         const tall=0.95+rnd()*0.7;
         if(rnd()<0.68)treePine(D,x,y,z,sc*1.22*tall,yaw,rnd,false);else treeBroad(D,x,y,z,sc*1.32*tall,yaw,rnd,false);
@@ -621,36 +684,90 @@ function buildChunk(ci){
     }
   }
   if(B.id==='city'){
-    const facades=[C(0xc2b8a8),C(0xb7b9b5),C(0xd0c5b5),C(0x9da8ad),C(0xc8c1b5)];
-    const windows=[C(0x273d4b),C(0x405866),C(0x6b7d83)];
-    // Grounded, human-scale street frontage: shops and two-storey homes, not isolated towers.
+    const facades=[C(0xb8b3a9),C(0xaaaeb0),C(0xd0c7b8),C(0x87969b),C(0xc4b7a5),C(0x9eaaa7)];
+    const windows=[C(0x172b39),C(0x263e4d),C(0x405b68),C(0x637a80)];
+    const trims=[C(0xddd7ca),C(0x777f82),C(0x4c565a)];
+    // Varied mid-rise street frontage: distinct floor plates, window bays, shopfronts and roof plant.
     for(let r=1;r<N;r+=3){
       const p=pts[i0+r],q=pts[i0+r+1],t=0.35+rnd()*0.3,hh=lerp(p.h,q.h,t),bx=lerp(p.x,q.x,t),bz=lerp(p.z,q.z,t),baseY=lerp(p.y,q.y,t)-0.08;
       for(const side of [-1,1]){
-        const w=7+rnd()*5.5,d=6+rnd()*3.5,h=5+rnd()*7.5,off=side*(6.55+d*0.5),x=bx-Math.cos(hh)*off,z=bz+Math.sin(hh)*off;
-        const yaw=hh+(rnd()-0.5)*0.035,base=facades[Math.floor(rnd()*facades.length)];
+        const residential=rnd()<0.34;
+        const w=residential?7+rnd()*4.5:8+rnd()*6.5,d=residential?7+rnd()*4.5:8+rnd()*5.5;
+        const floors=residential?1+Math.floor(rnd()*2):(rnd()<0.16?1:2+Math.floor(rnd()*6)),floorH=residential?2.8:3.05,h=floors*floorH;
+        const off=side*(6.55+d*0.5),x=bx-Math.cos(hh)*off,z=bz+Math.sin(hh)*off;
+        const yaw=hh+(rnd()-0.5)*0.025,base=facades[Math.floor(rnd()*facades.length)],trim=trims[Math.floor(rnd()*trims.length)];
+        const streetZ=z+Math.cos(yaw)*(side*d*0.5);
         addBox(D,x,baseY,z,w,h,d,yaw,base);
-        addBox(D,x,baseY+h,z,w+0.18,0.22,d+0.18,yaw,C(0x777d7d));
-        // Parapet and rooftop plant/vent details break up repeated flat roof silhouettes.
-        addBox(D,x,baseY+h+0.22,z,w+0.12,0.18,0.18,yaw,C(0x666d70));
-        addBox(D,x,baseY+h+0.22,z-d*0.42,w*0.72,0.18,0.18,yaw,C(0x666d70));
-        if(rnd()<0.72){
-          const ventX=x+(rnd()-0.5)*w*0.48,ventZ=z+(rnd()-0.5)*d*0.48;
-          addBox(D,ventX,baseY+h+0.48,ventZ,0.65,0.48,0.72,yaw,C(0x858b8d));
+        // Foundation plinth, floor slabs, parapets and vertical pilasters give the facade depth.
+        addBox(D,x,baseY+0.18,z,w+0.16,0.36,d+0.16,yaw,C(0x6e7475));
+        addBox(D,x,baseY+h,z,w+0.24,0.22,d+0.24,yaw,trim);
+        addBox(D,x,baseY+h+0.22,z,w+0.12,0.2,0.18,yaw,C(0x626b6e));
+        if(residential){
+          const roofColor=C(rnd()<0.5?0x665b50:0x77736a);
+          addPyr(D,x,baseY+h+0.18,z,Math.max(w,d)*1.08,1.25+rnd()*0.65,yaw,roofColor);
+          addBox(D,x,baseY+0.42,z,w+0.18,0.28,d+0.18,yaw,C(0x8a8174));
+        }else if(rnd()<0.42){
+          addBox(D,x,baseY+h+0.42,z,w*0.72,0.22,d*0.72,yaw,trim);
         }
-        // Street-facing windows, shop glazing and a simple sign band.
-        const floors=h>6.5?2:1,cols=Math.max(2,Math.floor(w/2.5));
-        for(let fy=0;fy<floors;fy++)for(let wx=0;wx<cols;wx++){
-          const lx=(wx-(cols-1)/2)*(w/(cols+0.3)),wy=fy===0?1.0:4.0;
-          const fx=x+Math.cos(yaw)*lx+Math.sin(yaw)*(side*d*0.5),fz=z-Math.sin(yaw)*lx+Math.cos(yaw)*(side*d*0.5);
-          addBox(D,fx,baseY+wy,fz,Math.min(1.35,w/cols*0.66),fy===0?1.7:1.25,0.045,yaw,windows[(fy+wx)%windows.length]);
+        for(const px of [-1,1]){
+          const cx=x+Math.cos(yaw)*px*(w*0.5-0.12),cz=z-Math.sin(yaw)*px*(w*0.5-0.12);
+          addBox(D,cx,baseY+h*0.5,cz,0.16,h,0.2,yaw,trim);
         }
-        addBox(D,x,baseY+Math.min(h-0.55,2.9),z+Math.cos(yaw)*(side*d*0.5),Math.min(2.8,w*0.55),0.28,0.07,yaw,C(0x596c72));
-        // Shop awnings, door recesses and colored signboards face the carriageway.
-        if(rnd()<0.78){
-          const awn=C([0xa94e3e,0x3d7580,0xd0a45b,0x607c59][Math.floor(rnd()*4)]);
-          addBox(D,x,baseY+2.15,z+Math.cos(yaw)*(side*(d*0.5+0.35)),Math.min(w*0.78,5.8),0.16,0.72,yaw,awn);
-          addBox(D,x,baseY+1.15,z+Math.cos(yaw)*(side*(d*0.5+0.07)),0.95,2.2,0.08,yaw,C(0x34434a));
+        for(let fl=1;fl<floors;fl++){
+          addBox(D,x,baseY+fl*floorH,z,w+0.06,0.12,d+0.06,yaw,trim);
+          if(!residential&&rnd()<0.58){
+            const bayX=x+Math.cos(yaw)*(rnd()-0.5)*w*0.62,bayZ=z-Math.sin(yaw)*(rnd()-0.5)*w*0.62;
+            addBox(D,bayX,baseY+fl*floorH+0.78,bayZ,0.36,1.35,0.28,yaw,trim);
+          }
+        }
+        const cols=Math.max(3,Math.floor(w/2.15));
+        for(let fl=0;fl<floors;fl++){
+          const wy=baseY+fl*floorH+floorH*0.53,windowH=fl===0?1.95:1.42;
+          for(let wx=0;wx<cols;wx++){
+            const lx=(wx-(cols-1)/2)*(w/(cols+0.25)),windowW=Math.min(1.45,w/cols*0.66);
+            const fx=x+Math.cos(yaw)*lx+Math.sin(yaw)*(side*d*0.5),fz=z-Math.sin(yaw)*lx+Math.cos(yaw)*(side*d*0.5);
+            // Recessed dark glazing with a raised concrete/metal surround and mullions.
+            addBox(D,fx,wy,fz,windowW+0.18,windowH+0.18,0.13,yaw,trim);
+            addBox(D,fx,wy,fz+Math.cos(yaw)*(side*0.075),windowW,windowH,0.045,yaw,windows[(fl+wx)%windows.length]);
+            // Offset reflective pane strip and deeper side jambs break the flat, repeated window grid.
+            addBox(D,fx-windowW*0.23,wy,fz+Math.cos(yaw)*(side*0.105),windowW*0.12,windowH*0.88,0.025,yaw,C(0x82969a));
+            addBox(D,fx,wy,fz+Math.cos(yaw)*(side*0.11),0.055,windowH,0.035,yaw,C(0x8b9697));
+            addBox(D,fx+windowW*0.5,wy,fz+Math.cos(yaw)*(side*0.105),0.065,windowH+0.12,0.09,yaw,trim);
+            addBox(D,fx,wy-windowH*0.5-0.08,fz+Math.cos(yaw)*(side*0.1),windowW+0.22,0.12,0.2,yaw,trim);
+            if(fl>0&&rnd()<0.14){
+              const balconyZ=fz+Math.cos(yaw)*(side*0.22);
+              addBox(D,fx,wy-windowH*0.5-0.16,balconyZ,windowW+0.42,0.12,0.58,yaw,C(0x858c8c));
+              addBeam(D,fx-windowW*0.52,wy-windowH*0.5+0.25,balconyZ+side*0.28,fx+windowW*0.52,wy-windowH*0.5+0.25,balconyZ+side*0.28,0.045,0.045,C(0x555e62));
+              for(let post=-1;post<=1;post++)addBeam(D,fx+post*windowW*0.45,wy-windowH*0.5-0.08,balconyZ+side*0.28,fx+post*windowW*0.45,wy-windowH*0.5+0.25,balconyZ+side*0.28,0.035,0.035,C(0x555e62));
+            }
+          }
+        }
+        // Ground-floor shopfront: broad glazing, recessed entrance, fascia and individual awnings.
+        const shopColor=C([0xa84f3f,0x3e7882,0xc59b54,0x607d62,0x6b5b80][Math.floor(rnd()*5)]);
+        const doorX=x+(rnd()-0.5)*w*0.5,doorZ=streetZ+Math.cos(yaw)*side*0.11;
+        addBox(D,x,baseY+1.25,streetZ,Math.min(w*0.8,7.2),2.15,0.1,yaw,windows[1]);
+        addBox(D,doorX,baseY+1.1,streetZ+Math.cos(yaw)*side*0.08,1.05,2.0,0.08,yaw,C(0x293941));
+        addBox(D,x,baseY+2.52,streetZ+Math.cos(yaw)*side*0.13,Math.min(w*0.82,7.4),0.48,0.18,yaw,shopColor);
+        addBox(D,x,baseY+2.84,streetZ+Math.cos(yaw)*side*0.18,Math.min(w*0.84,7.6),0.1,0.1,yaw,C(0xe1d9c8));
+        if(rnd()<0.7){
+          const awning=C([0x9c493d,0x477b83,0xc4a05c,0x6c805e][Math.floor(rnd()*4)]);
+          addBox(D,x,baseY+2.1,streetZ+Math.cos(yaw)*side*0.42,Math.min(w*0.78,6.5),0.13,0.78,yaw,awning);
+          for(let stripe=0;stripe<5;stripe++)addBox(D,x+(stripe-2)*Math.min(w*0.78,6.5)/5,baseY+2.02,streetZ+Math.cos(yaw)*side*0.42,0.045,0.14,0.78,yaw,C(0xe9e0ce));
+        }
+        // Roof mechanical equipment, ducts, antenna and rooftop access housing.
+        for(let unit=0;unit<2;unit++){
+          const ux=x+(rnd()-0.5)*w*0.55,uz=z+(rnd()-0.5)*d*0.5;
+          addBox(D,ux,baseY+h+0.48,uz,0.95+rnd()*0.45,0.72,0.9,yaw,C(0x777f82));
+          addBox(D,ux,baseY+h+0.88,uz,0.68,0.08,0.62,yaw,C(0x9ba1a1));
+          addBeam(D,ux-0.35,baseY+h+0.94,uz,ux+0.35,baseY+h+0.94,uz,0.035,0.035,C(0x535d60));
+        }
+        if(floors>3&&rnd()<0.45){
+          const fireX=x+Math.cos(yaw)*(w*0.5+0.18),fireZ=z-Math.sin(yaw)*(w*0.5+0.18);
+          for(let fl=0;fl<floors;fl++){
+            const fy=baseY+fl*floorH+0.3;
+            addBeam(D,fireX,fy,fireZ,fireX+Math.sin(yaw)*0.8,fy,fireZ+Math.cos(yaw)*0.8,0.045,0.045,C(0x454e53));
+            addBeam(D,fireX,fy,fireZ,fireX,fy+0.85,fireZ,0.04,0.04,C(0x454e53));
+          }
         }
         obs.push({x:x,z:z,r:Math.max(w,d)*0.48,k:'building',s:1,w:w,h:h,d:d,yaw:yaw});
       }
@@ -768,8 +885,26 @@ const skyMat=new THREE.ShaderMaterial({
     'c+=sunCol*sunVis*(pow(sd,8.0)*0.16+pow(sd,64.0)*0.35+disc*1.6);gl_FragColor=vec4(c,1.0);gl_FragColor=linearToOutputTexel(gl_FragColor);}',
   side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false
 });
-const sky=new THREE.Mesh(new THREE.SphereGeometry(1,32,16),skyMat);
+const skyGeo=new THREE.SphereGeometry(1,window.__SLOWROADS_WEBGPU_ACTIVE?48:32,window.__SLOWROADS_WEBGPU_ACTIVE?24:16);
+if(window.__SLOWROADS_WEBGPU_ACTIVE){
+  const skyColors=new Float32Array(skyGeo.attributes.position.count*3);
+  skyGeo.setAttribute('color',new THREE.BufferAttribute(skyColors,3));
+}
+const skyMatGPU=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,depthWrite:false,fog:false});
+const sky=new THREE.Mesh(skyGeo,window.__SLOWROADS_WEBGPU_ACTIVE?skyMatGPU:skyMat);
 sky.scale.setScalar(3000);sky.renderOrder=-10;sky.frustumCulled=false;skyGroup.add(sky);
+function updateWebGPUSky(){
+  if(!window.__SLOWROADS_WEBGPU_ACTIVE)return;
+  const positions=skyGeo.attributes.position,colors=skyGeo.attributes.color;
+  const top=skyMat.uniforms.top.value,horizon=skyMat.uniforms.horizon.value;
+  const color=new THREE.Color();
+  for(let i=0;i<positions.count;i++){
+    const h=clamp((positions.getY(i)+0.035)/1.035,0,1);
+    color.copy(horizon).lerp(top,Math.pow(h,0.62));
+    colors.setXYZ(i,color.r,color.g,color.b);
+  }
+  colors.needsUpdate=true;
+}
 
 const starGeo=new THREE.BufferGeometry();
 (function(){
@@ -985,6 +1120,7 @@ const CARFX=(function(){
   const GL='if(vBox.w>0.0){vec3 hb=vBox.xyz;vec3 Rv=min(vec3(vBox.w),hb);vec3 q=clamp((abs(vLP)-(hb-Rv))/max(Rv,vec3(1e-4)),0.0,1.0);q=q*q*(3.0-2.0*q);vec3 ln=sign(vLP)*q;float ll=length(ln);'+
            'if(ll>0.001){ln=normalize(ln/ll+0.12*vLP/hb);vec3 wn=normalize(vNM*ln);if(wn.x==wn.x&&wn.y==wn.y&&wn.z==wn.z){normal=wn;geometryNormal=wn;}}}';
   function round(m){
+    if(window.__SLOWROADS_WEBGPU_ACTIVE){const helper=window.__SLOWROADS_TSL_HELPERS;return helper?helper.roundVehicleMaterial(m):m;}
     m.defaultAttributeValues={aBox:[0,0,0,0]};
     m.onBeforeCompile=function(sh){
       sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aBox;\nvarying vec4 vBox;\nvarying vec3 vLP;\nvarying mat3 vNM;')
@@ -1017,6 +1153,13 @@ const SH={
   acc:new THREE.MeshBasicMaterial({color:0x5ff2ff}),
   accHalo:new THREE.MeshBasicMaterial({color:0x5ff2ff,transparent:true,opacity:0.2,blending:THREE.AdditiveBlending,depthWrite:false})
 };
+if(window.__SLOWROADS_WEBGPU_ACTIVE){
+  // Without the legacy PMREM pass, keep metallic paint readable under direct sun/sky lighting.
+  SH.body.metalness=0.28;SH.body.roughness=0.27;
+  SH.roof.metalness=0.08;SH.roof.roughness=0.3;
+  SH.glass.metalness=0.22;SH.glass.roughness=0.16;
+  SH.dark.metalness=0.12;SH.dark.roughness=0.48;
+}
 /* ---- interior (cockpit) parts: lining, dash, steering wheel + hands, arms ---- */
 const IN={
   skin:new THREE.MeshLambertMaterial({color:0xe0ab86}),
@@ -1279,7 +1422,9 @@ const VZ={ok:false,pk:1,tgt:1,rvA:0,yaw:0,pitch:0,idle:0,drag:false,of:0,ot:0,fT
 (function buildViz(){
   try{
     const cv=document.getElementById('vizCv');
-    const rd=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'low-power'});
+    const rd=window.__SLOWROADS_RENDERER_MODE==='webgpu'
+      ?new THREE.WebGPURenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'low-power'})
+      :new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'low-power'});
     rd.setPixelRatio(1);rd.setClearColor(0x000000,0);
     const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,1,0.3,420);
     const fogC=new THREE.Color(0xeeeef2);sc.fog=new THREE.Fog(fogC,40,150);
@@ -1641,7 +1786,9 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
     const vzEnd=()=>{VZ.drag=false;VZ.idle=0;cv.classList.remove('dragging');};
     cv.addEventListener('pointerup',vzEnd);cv.addEventListener('pointercancel',vzEnd);
     cv.addEventListener('dblclick',()=>{VZ.yaw=0;VZ.pitch=0;});
-    VZ.ok=true;
+    if(window.__SLOWROADS_RENDERER_MODE==='webgpu'&&typeof rd.init==='function'){
+      rd.init().then(()=>{rd.setSize(cv.clientWidth||460,cv.clientHeight||400,false);VZ.ok=true;}).catch(err=>{console.warn('WebGPU vehicle preview unavailable:',err);VZ.ok=false;});
+    }else VZ.ok=true;
   }catch(err){console.warn('3D visualisation unavailable:',err);VZ.ok=false;}
 })();
 function vizApply(){if(VZ.ok)VZ.apply();}
@@ -2780,6 +2927,10 @@ function kfNum(arr,e){
 }
 const cTop=new THREE.Color(),cHor=new THREE.Color(),cSun=new THREE.Color(),cTmp=new THREE.Color(),sunDir=new THREE.Vector3();
 let nightK=0;
+const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(28,24,16),new THREE.MeshBasicMaterial({color:0xfff2d4,toneMapped:false,fog:false,depthWrite:false}));
+sunDisc.renderOrder=-8;sunDisc.frustumCulled=false;sunDisc.visible=!!window.__SLOWROADS_WEBGPU_ACTIVE;skyGroup.add(sunDisc);
+const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(74,24,16),new THREE.MeshBasicMaterial({color:0xffe8c2,transparent:true,opacity:0.16,blending:THREE.AdditiveBlending,toneMapped:false,fog:false,depthWrite:false}));
+sunGlow.renderOrder=-9;sunGlow.frustumCulled=false;sunGlow.visible=!!window.__SLOWROADS_WEBGPU_ACTIVE;skyGroup.add(sunGlow);
 function updateEnv(dt){
   if(todAuto){tod=(tod+dt/15)%24;$('tod').value=tod;}
   rainAmt+=clamp(rainTarget-rainAmt,-dt*0.4,dt*0.4);
@@ -2790,6 +2941,13 @@ function updateEnv(dt){
   const a=(tod-6)/24*Math.PI*2;
   sunDir.set(Math.cos(a),Math.sin(a),0.35).normalize();
   const e=sunDir.y,B=biome;
+  if(window.__SLOWROADS_WEBGPU_ACTIVE){
+    sunDisc.position.copy(sunDir).multiplyScalar(2300);sunGlow.position.copy(sunDisc.position);
+    sunDisc.material.color.copy(cSun);sunGlow.material.color.copy(cSun);
+    sunDisc.visible=sunDir.y>-0.12;sunGlow.visible=sunDisc.visible;
+    roadMat.roughness=lerp(0.94,0.4,wetAmt);roadMat.metalness=0.015+wetAmt*0.035;
+    lineMat.roughness=lerp(0.84,0.36,wetAmt);
+  }
   kfColor(KTOP,e,cTop);kfColor(KHOR,e,cHor);kfColor(KSUN,e,cSun);
   const dayK=smooth(0.0,0.3,e);nightK=1-smooth(-0.15,0.1,e);
   if(B.tintK>0)cHor.lerp(B.tint,B.tintK*dayK);
@@ -2804,6 +2962,7 @@ function updateEnv(dt){
   skyMat.uniforms.top.value.copy(cTop);skyMat.uniforms.horizon.value.copy(cHor);
   skyMat.uniforms.sunDir.value.copy(sunDir);skyMat.uniforms.sunCol.value.copy(cSun);
   skyMat.uniforms.sunVis.value=smooth(-0.08,0.04,e)*(1-0.85*wxc);
+  updateWebGPUSky();
 
   dirLight.color.copy(cSun);dirLight.intensity=kfNum(KSUNI,e)*(1-0.5*wx);
   const ld=e<-0.04?-1:1;
@@ -3423,6 +3582,71 @@ fitTesla();
    Everything is wrapped in fallbacks: if anything is unsupported the game renders the old way.
    ===================================================================== */
 (function(){
+  if(window.__SLOWROADS_WEBGPU_ACTIVE){
+    // The legacy GLSL path stays isolated below. WebGPU uses the TSL surface
+    // materials, rounded vehicle normals, SSR and native post-processing pipeline.
+    const levels={low:{pr:0.75,far:1400,ahead:16,shadow:1024,fog:1.15},medium:{pr:1,far:2100,ahead:24,shadow:2048,fog:1},high:{pr:1.25,far:2900,ahead:32,shadow:3072,fog:0.9},ultra:{pr:1.5,far:3600,ahead:40,shadow:4096,fog:0.82}};
+    let post=null;
+    function setWebGPUQuality(name){
+      const q=levels[name]||levels.high;
+      try{localStorage.setItem('slowroads.gfx',name);}catch(e){}
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,q.pr));renderer.setSize(innerWidth,innerHeight);
+      camera.far=q.far;camera.updateProjectionMatrix();AHEAD=q.ahead;GFX.fogScale=q.fog;
+      if(post)post.setQuality(name);
+      if(renderer.shadowMap){dirLight.shadow.mapSize.set(q.shadow,q.shadow);if(dirLight.shadow.map)dirLight.shadow.map.dispose();dirLight.shadow.needsUpdate=true;}
+      document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===name));
+    }
+    document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.addEventListener('click',()=>{setWebGPUQuality(b.dataset.q);if(typeof toast==='function')toast('Graphics: '+b.textContent);}));
+    let initial='high';try{const saved=localStorage.getItem('slowroads.gfx');if(levels[saved])initial=saved;}catch(e){}
+    setWebGPUQuality(initial);
+    const status=document.getElementById('gbufferStatus');if(status)status.textContent='G-buffer export remains WebGL-only; the WebGPU renderer now uses TSL surface materials, rounded vehicle normals and native SSR/bloom post-processing.';
+    const exportButton=document.getElementById('gbufferExport');if(exportButton)exportButton.disabled=true;
+    const tsl=window.__SLOWROADS_TSL_HELPERS;
+    if(tsl){
+      try{post=tsl.createPostPipeline(renderer,scene,camera,GFX);}
+      catch(error){console.error('[SlowRoads TSL post-processing]',error);}
+    }
+    // Rebuild a compact PMREM from the live sky and ground so vehicle paint,
+    // glass and chrome keep the original game's time/weather-sensitive image lighting.
+    let webgpuPMREM=null,webgpuEnvTarget=null,webgpuEnvKey='',webgpuEnvTime=-9,webgpuEnvScene=null;
+    try{
+      webgpuPMREM=new THREE.PMREMGenerator(renderer);
+      webgpuEnvScene=new THREE.Scene();
+      const envSky=sky.clone();envSky.scale.setScalar(50);envSky.frustumCulled=false;webgpuEnvScene.add(envSky);
+      const envSun=sunDisc.clone();envSun.scale.setScalar(0.02);webgpuEnvScene.add(envSun);
+      const envGlow=sunGlow.clone();envGlow.scale.setScalar(0.02);webgpuEnvScene.add(envGlow);
+      const envGround=new THREE.Mesh(
+        new THREE.SphereGeometry(48,24,6,0,Math.PI*2,Math.PI/2,Math.PI/2),
+        new THREE.MeshBasicMaterial({color:0x444444,side:THREE.BackSide,fog:false})
+      );
+      envGround.frustumCulled=false;webgpuEnvScene.add(envGround);
+      const updateWebGPUEnvironment=(force)=>{
+        const key=Math.round(tod*5)+'|'+Math.round((rainAmt+stormAmt)*6)+'|'+biome.id;
+        if(!force&&(key===webgpuEnvKey||time-webgpuEnvTime<1.2))return;
+        webgpuEnvKey=key;webgpuEnvTime=time;
+        envSun.position.copy(sunDir).multiplyScalar(46);envGlow.position.copy(envSun.position);
+        envSun.visible=sunDisc.visible;envGlow.visible=sunGlow.visible;
+        envGround.material.color.copy(hemi.groundColor).multiplyScalar(0.55+0.45*Math.min(1,dirLight.intensity));
+        const previous=webgpuEnvTarget;
+        webgpuEnvTarget=webgpuPMREM.fromScene(webgpuEnvScene,0.0,0.1,100);
+        scene.environment=webgpuEnvTarget.texture;scene.environmentIntensity=1.0;
+        if(previous)previous.dispose();
+      };
+      updateWebGPUEnvironment(true);
+      window.__SLOWROADS_UPDATE_ENVIRONMENT=updateWebGPUEnvironment;
+    }catch(error){console.warn('[SlowRoads WebGPU PMREM] Environment lighting unavailable:',error);webgpuPMREM=null;}
+    if(post)post.setQuality(initial);
+    let postFailed=false;
+    GFX.render=()=>{
+      if(WEBGPU_SURFACES)WEBGPU_SURFACES.update();
+      if(window.__SLOWROADS_UPDATE_ENVIRONMENT)window.__SLOWROADS_UPDATE_ENVIRONMENT(false);
+      if(post&&!postFailed){try{post.render();return;}catch(error){postFailed=true;console.error('[SlowRoads TSL pipeline] Falling back to direct WebGPU rendering:',error);}}
+      renderer.render(scene,camera);
+    };
+    GFX.setQuality=setWebGPUQuality;
+    window.addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);});
+    return;
+  }
   let fxOn=true;
   try{if(/[?&]fx=(0|off)/.test(location.search))fxOn=false;}catch(e){}
   const QL={low:{fx:false,refl:false,ms:0,pr:0.75,far:1400,ahead:16,shadow:1024,fog:1.28},medium:{fx:true,refl:false,ms:0,pr:1,far:2100,ahead:24,shadow:2048,fog:1},high:{fx:true,refl:true,ms:4,pr:1.35,far:2900,ahead:32,shadow:3072,fog:0.82},ultra:{fx:true,refl:true,ms:4,pr:1.75,far:3600,ahead:40,shadow:4096,fog:0.68}};
