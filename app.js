@@ -635,7 +635,7 @@ function buildChunk(ci){
     return {x:x,z:z,y:terrY(Math.abs(d),by,x,z)};
   };
   for(let n=0;n<nObj;n++){
-    const P=B.id==='city'?placeAt(7,15,1.15):(B.id==='forest'?placeAt(7,155,1.15):B.id==='coastal'?placeAt(8,125,1.3,1):placeAt(8,95,1.6)),x=P.x,z=P.z,y=P.y;
+    const P=B.id==='city'?placeAt(6.8,2.5,1.1):(B.id==='forest'?placeAt(7,155,1.15):B.id==='coastal'?placeAt(8,125,1.3,1):placeAt(8,95,1.6)),x=P.x,z=P.z,y=P.y;
     const sc=0.8+rnd()*1.1,yaw=rnd()*6.28,kind=rnd();
     if(B.id==='city'){
       treeBroad(D,x,y,z,0.82+rnd()*0.24,yaw,rnd,false);
@@ -1390,7 +1390,9 @@ const VZ={ok:false,pk:1,tgt:1,rvA:0,yaw:0,pitch:0,idle:0,drag:false,of:0,ot:0,fT
 (function buildViz(){
   try{
     const cv=document.getElementById('vizCv');
-    const rd=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'low-power'});
+    const rd=window.__SLOWROADS_RENDERER_MODE==='webgpu'
+      ?new THREE.WebGPURenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'low-power'})
+      :new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'low-power'});
     rd.setPixelRatio(1);rd.setClearColor(0x000000,0);
     const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,1,0.3,420);
     const fogC=new THREE.Color(0xeeeef2);sc.fog=new THREE.Fog(fogC,40,150);
@@ -1752,7 +1754,9 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
     const vzEnd=()=>{VZ.drag=false;VZ.idle=0;cv.classList.remove('dragging');};
     cv.addEventListener('pointerup',vzEnd);cv.addEventListener('pointercancel',vzEnd);
     cv.addEventListener('dblclick',()=>{VZ.yaw=0;VZ.pitch=0;});
-    VZ.ok=true;
+    if(window.__SLOWROADS_RENDERER_MODE==='webgpu'&&typeof rd.init==='function'){
+      rd.init().then(()=>{rd.setSize(cv.clientWidth||460,cv.clientHeight||400,false);VZ.ok=true;}).catch(err=>{console.warn('WebGPU vehicle preview unavailable:',err);VZ.ok=false;});
+    }else VZ.ok=true;
   }catch(err){console.warn('3D visualisation unavailable:',err);VZ.ok=false;}
 })();
 function vizApply(){if(VZ.ok)VZ.apply();}
