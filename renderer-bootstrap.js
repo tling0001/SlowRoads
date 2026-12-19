@@ -66,7 +66,7 @@ async function start() {
       await renderer.init();
       if (!renderer.backend?.isWebGPUBackend) throw new Error('Native WebGPU backend was not selected');
       activeMode = 'webgpu';
-      message = 'Native WebGPU active · Three.js r' + THREEGPU.REVISION + ' · TSL surfaces, vehicle bevels, SSR and bloom';
+      message = 'Native WebGPU active · Three.js r' + THREEGPU.REVISION + ' · TSL surfaces, vehicle bevels, SSR, SMAA and bloom';
     } catch (error) {
       try { renderer?.dispose?.(); } catch (_) {}
       canvas = freshCanvas(canvas);
