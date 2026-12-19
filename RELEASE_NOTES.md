@@ -46,8 +46,8 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 
 ### Touch controls
 - Add an on-screen, glass-styled virtual joystick for touchscreen driving; drag from its center to steer left/right and accelerate/reverse.
-- Let players start a touch drag anywhere on the driving canvas: move the joystick so its center appears at the initial touch point, then return it to its normal responsive dashboard position when the touch ends or is cancelled.
-- Restrict floating-joystick activation to the driving canvas so dashboard controls and other widgets retain their own touch interactions.
+- Let players start a touch drag anywhere on the unobstructed driving surface: move the joystick so its center appears at the initial touch point, then return it to its normal responsive dashboard position when the touch ends or is cancelled.
+- Keep dashboard controls and widgets above the joystick in the touch hit-testing order, so their own interactions are never intercepted.
 - Keep touch driving in a dedicated touch mode so reversing does not automatically flip the camera view.
 - Show the joystick only after touch interaction begins during gameplay; keep it hidden on the introduction/start screen and while idle for desktop users.
 - Match the joystick ring's 156px diameter to the dashboard power ring, keeping their circles aligned with consistent spacing.
