@@ -4,7 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SlowRoads: Endless Driving</title>
-<!-- v7.9: park screen (top 3-D view) shows just the car on a simple flat ground pad with its shadow - road, terrain, underglow, beams and sensors are hidden.
+<!-- v8.2: redesigned park preview (fits the whole car, no road flash on P/D), minimal RPM/power gauge, music card under the ETA card, one pill popup style under the title, translucent menus clear of the taskbar, title pill opens GitHub, battery/clock/weather pill on the taskbar, translucent Inter start page with GitHub link, map scenery reaches the edges, proximity sensors drawn in the real game. -->
+<!-- v8.1 (perf): cached DOM lookups, no per-frame vector allocations in camera/reflection code, skip unchanged style writes on the card view (visuals unchanged).
+     v8.1: CHILL gear label now matches P/R/N/D text size; shortcuts popup no longer opens at game start.
+     v8.0: full-screen HUD. Inter everywhere (400 body, 500-600 headings, tight tracking); modern "SlowRoads v.8.1" title pill; the old top screen now spans the whole viewport (park = full-screen car view, drive = transparent HUD over the game); digital speed + vehicle controls (turn signals, headlights, seatbelt) on the left; analog MPH dial removed; sleek RPM / power ring bottom-left above the app dock; map + trip card bottom-right; proximity bird's-eye view appears as a card over the map.
+     v7.11: bug fix - when FSD is stuck it stops completely, shows a gentle warning and waits: the driver moves the car near the road centre, then presses Continue (Enter).
+     v7.9.1: ported from v8.0 - FSD status pill + wheel-icon states (blue active / amber working / red driver needed / grey unavailable) with a pop animation when FSD engages, Interface theme (Auto default / Dark / Light) in Settings, and braking drawn in the throttle bar.
+     v7.9: park screen (top 3-D view) shows just the car on a simple flat ground pad with its shadow - road, terrain, underglow, beams and sensors are hidden.
      v7.8 (bug fixes + park view): the park screen now shows only the car, a flat ground pad and its shadow (no road, sensors or beams); the top-screen car in P now sits level and still on its shadow (no slope tilt, suspension bob or stale steering lock), headlight beams follow the body again; P is a true parking brake (locks the car dead still, also on steep slopes, shrugs off nudges); handbrake drift blends in smoothly (grip, yaw and drag ramp with the drift amount instead of dropping at once); manual gear changes never cause a surge (pedal-release latch + soft throttle ramp after every shift, P/N/R/D no longer carry over stale drift or pedal demand).
      v7.7: headlight glow on the top-screen 3D car; real storage space inside the car's trunk (walls, lining, spare wheel, luggage); manual gears reworked (R: forward pedal reverses, back pedal brakes; D/N/R brake lights on whenever the brake is held; park view only in P; gears can be changed while moving, only P needs a full stop).
      v7.6: new CHILL gear (proximity sensors fully on, top view, 20 mph cap, no FSD); P/R/N/D can be shifted by hand (menu option, key G for CHILL); handbrake drifting with tyre screech, skid marks and tyre smoke.
@@ -15,11 +21,11 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%0A%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2731%27%20fill%3D%27%23fff%27%20stroke%3D%27%23e2e0db%27%20stroke-width%3D%271%27/%3E%0A%3Cg%20fill%3D%27none%27%20stroke%3D%27%2316191b%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%0A%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2721%27%20stroke-width%3D%274.6%27/%3E%0A%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2717.6%27%20stroke-width%3D%27.7%27%20stroke%3D%27%23fff%27%20stroke-opacity%3D%27.45%27/%3E%0A%3Cpath%20d%3D%27M11.4%2030.5%20Q20%2036.5%2027.4%2035.6%20M52.6%2030.5%20Q44%2036.5%2036.6%2035.6%27%20stroke-width%3D%273.4%27/%3E%0A%3Cpath%20d%3D%27M32%2036%20V52.5%27%20stroke-width%3D%273.6%27/%3E%0A%3Cpath%20d%3D%27M32%2011%20V15.5%27%20stroke-width%3D%272.2%27%20stroke%3D%27%2316191b%27/%3E%0A%3C/g%3E%0A%3Cpath%20d%3D%27M30%2011.2h4v4.6h-4z%27%20fill%3D%27%23d9423a%27/%3E%0A%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%276.2%27%20fill%3D%27%2316191b%27/%3E%0A%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%273.6%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%27.9%27%20stroke-opacity%3D%27.7%27/%3E%0A%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%271.2%27%20fill%3D%27%23fff%27/%3E%0A%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Rajdhani:wght@400;500;600&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Orbitron:wght@400;500;700&family=Rajdhani:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:#000;
-    font-family:"Inter","Segoe UI","Helvetica Neue",system-ui,-apple-system,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight:400;color:#fff;user-select:none;-webkit-user-select:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .glass{background:rgba(16,22,30,.38);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
     border:1px solid rgba(255,255,255,.14);border-radius:14px}
@@ -72,6 +78,14 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:26px
 #roadWarn{position:absolute;left:50%;top:14px;transform:translate(-50%,-14px);z-index:30;display:flex;flex-direction:column;align-items:center;gap:7px;
   padding:11px 30px 12px;border-radius:14px;background:rgba(190,24,24,.92);color:#fff;border:1px solid rgba(255,255,255,.3);
   box-shadow:0 6px 24px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#stuckWarn{position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:40;box-sizing:border-box;width:min(400px,92vw);padding:14px 18px;text-align:center;border-radius:12px;
+  background:rgba(38,30,16,.92);border:1px solid #e8a33d;color:#fff;font:14px/1.45 system-ui,sans-serif;box-shadow:0 4px 20px rgba(0,0,0,.35);display:none}
+#stuckWarn.show{display:block}
+#stuckWarn b{display:block;font-size:17px;color:#ffc56b;margin-bottom:4px}
+#stuckWarn p{margin:0 0 10px}
+#stuckWarn button{font:inherit;cursor:pointer;margin:0 4px;padding:6px 12px;border-radius:7px;border:1px solid #e8a33d;background:#e8a33d;color:#1d1608}
+#stuckWarn button+button{background:transparent;color:#fff}
+#stuckWarn button:disabled{opacity:.4;cursor:default}
 #roadWarn.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;animation:rwPulse 1s ease-in-out infinite}
 #roadWarn b{font-size:19px;font-weight:700;letter-spacing:.04em;white-space:nowrap}
 #roadWarn kbd{min-width:32px;width:32px;height:32px;padding:0;font-size:15px;font-weight:700;border-radius:7px;cursor:pointer}
@@ -164,7 +178,7 @@ kbd{border-color:rgba(95,242,255,.4);color:#e6fdff;box-shadow:0 0 6px rgba(95,24
 /* ===================== v5.0 · Tesla-style centre display ===================== */
 :root{--ts:1;--tsh:626px;--tsw:1028px}
 #tesla{position:absolute;right:12px;bottom:8px;width:488px;height:928px;display:flex;flex-direction:column;gap:12px;transform:scale(var(--ts));transform-origin:100% 100%;pointer-events:none;
-  font-family:"Montserrat","Gotham SSM","Gotham","Inter","Segoe UI",system-ui,-apple-system,sans-serif;letter-spacing:0;text-shadow:none;
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:0;text-shadow:none;
   --sbg:#f6f6f8;--vbg:#eeeef2;--tx:#171a20;--sub:#6e7178;--card:rgba(255,255,255,.96);--chip:rgba(255,255,255,.6);--ln:rgba(23,26,32,.16);--acc:#3e6ae1;--ico:#2a2d33;--gface:rgba(255,255,255,.55)}
 #tesla.dark{--sbg:#131417;--vbg:#1a1b1f;--tx:#f2f3f5;--sub:#9b9ea6;--card:rgba(66,68,77,.97);--chip:rgba(255,255,255,.07);--ln:rgba(255,255,255,.2);--acc:#4f7dff;--ico:#e9eaee;--gface:rgba(255,255,255,.06)}
 #tesla *{box-sizing:border-box}
@@ -219,11 +233,6 @@ kbd{border-color:rgba(95,242,255,.4);color:#e6fdff;box-shadow:0 0 6px rgba(95,24
 #tesla.drive .plbl .lt{pointer-events:none}
 .plbl small{display:block;font-size:9px;color:var(--sub);font-weight:500}
 .plbl b{font-size:12px;font-weight:600;color:var(--tx)}
-#lblLock{height:64px;padding:0;transform:translate(-0.5px,-100%)}
-#lblLock svg{position:absolute;left:-8px;top:-24px;width:17px;height:21px;color:var(--tx)}
-#bolt{position:absolute;z-index:4;width:34px;height:20px;pointer-events:none;will-change:left,top}
-#bolt::before{content:"";position:absolute;left:0;top:10px;width:16px;border-top:1px solid var(--ln)}
-#bolt svg{position:absolute;left:16px;top:0;width:18px;height:20px;color:var(--tx)}
 .card{position:absolute;background:var(--card);border-radius:9px;box-shadow:0 1px 4px rgba(0,0,0,.14);color:var(--tx);overflow:hidden}
 .mArt{width:42px;height:42px;border-radius:4px;flex:none;background:#2a2d3a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%233e6ae1'/%3E%3Cstop offset='1' stop-color='%23171a2e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' fill='url(%23g)'/%3E%3Ccircle cx='47' cy='17' r='7' fill='%23ffd27a'/%3E%3Cpath d='M0 64 28 26h8l28 38z' fill='%23232634'/%3E%3Cpath d='M32 28v34' stroke='%23fff' stroke-width='2.4' stroke-dasharray='5 4'/%3E%3C/svg%3E") center/cover}
 .mTxt{display:flex;flex-direction:column;justify-content:center;min-width:0;line-height:1.25}
@@ -274,8 +283,8 @@ kbd{border-color:rgba(95,242,255,.4);color:#e6fdff;box-shadow:0 0 6px rgba(95,24
 #tesla .tk{stroke:var(--sub);stroke-opacity:.55;stroke-width:1}
 #tesla .tkM{stroke:var(--tx);stroke-opacity:.75;stroke-width:1.6}
 #tesla .tk.red,#tesla .tkM.red{stroke:#e82127;stroke-opacity:1}
-#tesla .gNum{fill:var(--tx);font:500 13px Montserrat,"Segoe UI",sans-serif}
-#tesla .gLbl{fill:var(--sub);font:600 9.5px Montserrat,"Segoe UI",sans-serif;letter-spacing:1.4px}
+#tesla .gNum{fill:var(--tx);font:500 10px 'Inter',-apple-system,BlinkMacSystemFont,sans-serif}
+#tesla .gLbl{fill:var(--sub);font:500 9.5px 'Inter',-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:1.4px}
 #tesla .gNeedle polygon{fill:var(--tx)}
 #tesla .gHub{fill:var(--sbg);stroke:var(--tx);stroke-width:1.6}
 /* ---- map ---- */
@@ -305,7 +314,7 @@ kbd{border-color:rgba(95,242,255,.4);color:#e6fdff;box-shadow:0 0 6px rgba(95,24
 #volRange{flex:1;accent-color:#fff;height:18px}
 /* ---- panels opened from the screen (Tesla look) ---- */
 #kbPanel,#carPanel,#tunePanel,#gfxPanel,#panel{background:rgba(26,27,30,.95);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.1);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.5);
-  font-family:"Montserrat","Gotham SSM","Inter","Segoe UI",system-ui,sans-serif;font-size:13px;letter-spacing:0;color:#f2f3f5}
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:13px;letter-spacing:0;color:#f2f3f5}
 #kbPanel .kbTitle,#carPanel .kbTitle,#tunePanel .kbTitle,#gfxPanel .kbTitle{border-bottom-color:rgba(255,255,255,.12);font-weight:600;letter-spacing:.16em}
 #kbPanel h4,#carPanel h4,#tunePanel h4,#gfxPanel h4,#panel h3{color:#8fb0ff;opacity:1;font-weight:600;letter-spacing:.16em}
 #tunePanel .lbl span:last-child{color:#8fb0ff;font-family:inherit}
@@ -332,6 +341,23 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
 #tesla.drive #tsProfile,#tesla.drive #tsHome{opacity:0;pointer-events:none}
 #lightStack{position:absolute;left:14px;top:88px;display:flex;flex-direction:column;gap:10px;z-index:4}
 #cardMedia{left:16px;top:588px;width:428px;height:92px;z-index:4}
+/* v7.9.1 (from v8.0): FSD status pill, wheel-icon states + pop animation, brake in the throttle bar */
+#fsdPill{position:absolute;left:50%;top:48px;z-index:6;display:inline-flex;align-items:center;gap:7px;height:26px;max-width:270px;padding:0 12px 0 8px;border-radius:13px;
+  background:color-mix(in srgb,var(--card) 88%,transparent);box-shadow:0 1px 6px rgba(0,0,0,.22),inset 0 0 0 1px color-mix(in srgb,var(--pc,var(--acc)) 38%,transparent);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--tx);font-size:11.5px;font-weight:600;letter-spacing:.01em;white-space:nowrap;pointer-events:none;
+  opacity:0;transform:translate(-50%,-8px) scale(.96);transition:opacity .35s ease,transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+#fsdPill.show{opacity:1;transform:translate(-50%,0) scale(1)}
+#tesla.park #fsdPill{opacity:0}
+#fsdPill svg{width:16px;height:16px;flex:none;color:var(--pc,var(--acc));transition:color .35s}
+#fsdPill span{overflow:hidden;text-overflow:ellipsis}
+#fsdPill.s0{--pc:var(--acc)}#fsdPill.s1{--pc:#e8a33d}#fsdPill.s2{--pc:#ee7a3b}#fsdPill.s3{--pc:#e8454b}
+#fsdPill.s3{animation:fsdNudge 1.6s ease-in-out infinite}
+@keyframes fsdNudge{0%,100%{box-shadow:0 1px 6px rgba(0,0,0,.22),inset 0 0 0 1px rgba(232,69,75,.45)}50%{box-shadow:0 1px 10px rgba(232,69,75,.35),inset 0 0 0 1.5px rgba(232,69,75,.9)}}
+.apI{position:relative}
+.apI.on.warn{color:#e8a33d}.apI.on.take{color:#e8454b}.apI.na{opacity:.45;color:var(--sub)}
+.apI.pulse::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--acc);opacity:0;animation:apPulse .9s ease-out 1}
+@keyframes apPulse{0%{transform:scale(.7);opacity:.85}100%{transform:scale(1.5);opacity:0}}
+#thr{position:relative}#brkF{position:absolute;right:0;top:0;bottom:0;width:0;background:#e8454b;border-radius:2px}
 #spdBlk{position:absolute;left:18px;top:76px;z-index:3}
 #setBox{position:absolute;right:18px;top:80px;z-index:3}
 #tesla.park #chips{left:230px;top:84px;transform:translateX(-50%);justify-content:center;width:360px}
@@ -391,10 +417,325 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
 
 #gearL{display:none!important}
 .prnd b[data-g]{cursor:pointer}
-#gC{font-size:10px;letter-spacing:.06em;margin-left:2px}
+#gC{font-size:inherit;letter-spacing:inherit;margin-left:2px}
 #tesla .prnd #gC.on{color:#27b26a}
 #tsBat{left:236px!important}
 #tsClock{left:306px!important}
+
+/* =====================================================================
+   v8.0 · full-screen HUD
+   ===================================================================== */
+:root{--ms:.6}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight:400;letter-spacing:0}
+#toast{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:13px;font-weight:500;letter-spacing:0;text-transform:none}
+#loading{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.2em;font-weight:500}
+
+/* ---- title: modern pill, version beside it ---- */
+#hud #brand{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:31;display:flex;align-items:center;gap:9px;height:42px;padding:0 8px 0 14px;border-radius:21px;
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:16px;font-weight:600;letter-spacing:-.02em;text-transform:none;opacity:1;text-shadow:none;color:#fff;white-space:nowrap;
+  background:rgba(18,19,23,.42);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 6px 20px rgba(0,0,0,.22);pointer-events:none}
+#brand .bMark{width:18px;height:18px;flex:none;color:#fff}
+#brand .bName em{font-style:normal;font-weight:400;opacity:.76}
+#brand .bVer{font-size:11px;font-weight:500;letter-spacing:0;line-height:1;padding:6px 9px;border-radius:14px;background:rgba(255,255,255,.14);color:rgba(255,255,255,.88);font-variant-numeric:tabular-nums}
+
+/* ---- top-right controls: same neutral glass as the rest of the HUD ---- */
+#menuBtn,#zoomCtl,#fpsCtl{z-index:30;border:0;border-radius:14px;background:rgba(18,19,23,.42);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight:500;letter-spacing:0}
+#menuBtn:hover,#fpsCtl:hover,#zoomCtl .zb:hover{background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+#zoomCtl .zb:active{background:rgba(255,255,255,.26)}
+#zVal{border-left:1px solid rgba(255,255,255,.12);border-right:1px solid rgba(255,255,255,.12);font-size:13px;letter-spacing:0}
+#fpsCtl{font-size:13px;letter-spacing:0}#fpsCtl small{letter-spacing:.04em}
+
+/* ---- the old top screen now fills the whole viewport ---- */
+#tesla{position:absolute;inset:0;width:auto;height:auto;display:block;gap:0;transform:none;font-weight:400}
+#tesla .tsFrame{display:contents}
+#tesla.drive,#tesla.park{--tx:#f5f6f8;--sub:#bcc0ca;--card:rgba(22,23,27,.66);--chip:rgba(255,255,255,.1);--ln:rgba(255,255,255,.22);--ico:#f5f6f8;--gface:rgba(255,255,255,.06)}
+#tesla.drive .card,#tesla.park .card{-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 8px 24px rgba(0,0,0,.28)}
+#tesla #tsScreen{position:absolute;inset:0;width:auto;height:auto;border-radius:0;background:transparent;overflow:hidden;pointer-events:none}
+#tesla button,#tesla [data-act],#tesla .tb,#tesla .clim i,#tesla #chips>span,#tesla input,#tesla #unit{pointer-events:auto}
+#tsScreen::before,#tsScreen::after{content:"";position:absolute;left:0;right:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .6s}
+#tsScreen::before{top:0;height:210px;background:linear-gradient(180deg,rgba(6,8,12,.55),rgba(6,8,12,0))}
+#tsScreen::after{bottom:0;height:280px;background:linear-gradient(0deg,rgba(6,8,12,.62),rgba(6,8,12,0))}
+#tesla #tsScreen::before,#tesla #tsScreen::after{opacity:1}
+#tesla #tsBgPark{position:absolute;inset:0;width:auto;height:auto}
+#tesla #tsBgDrive{position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:none;border-radius:20px;z-index:3}
+#tesla #tsBgPark{display:none}
+#tesla #vizCv{left:0;top:0;width:100%;height:100%;-webkit-mask-image:none;mask-image:none;z-index:1;transition:none}
+#tesla #vizCv.vzOff{pointer-events:none}
+#tesla #vizWarn{width:100%;height:100%;z-index:20}
+
+/* ---- status bar ---- */
+#tesla #tsTop{width:100%;height:100px;font-size:14px}
+#tesla #tsTop>*{top:12px}
+#tesla #tsGear{left:28px}
+#tesla #tsLock,#tesla #tsProfile{top:62px;height:28px}
+#tesla #tsLock{left:28px}
+#tesla #tsProfile{left:58px;font-size:13px}
+#tesla #tsTemp{left:auto!important;right:310px;font-size:14px}
+#tesla #tsClock{left:auto!important;right:378px;font-size:14px}
+#tesla #tsBat{left:auto!important;right:468px;font-size:13px}
+#tesla .prnd{font-size:13.5px;letter-spacing:.16em}
+
+/* ---- left column: digital speed + vehicle controls ---- */
+#tesla #leftCol{position:absolute;left:28px;top:98px;width:320px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:14px;pointer-events:none}
+#tesla #spdBlk{position:static;left:auto;top:auto}
+#tesla #spd{font-size:clamp(68px,13.5vh,124px);font-weight:500;letter-spacing:-.03em;line-height:.95;text-shadow:0 2px 20px rgba(0,0,0,.32)}
+#tesla #unit{font-size:12px;font-weight:500;letter-spacing:.1em;margin-top:6px}
+#tesla #thr{margin-top:12px;width:150px;height:4px}
+#tesla.drive #chips{position:static;left:auto;top:auto;transform:none;justify-content:flex-start;width:auto;max-width:320px}
+#tesla.park #chips{position:fixed;left:50%;top:68px;transform:translateX(-50%);width:auto;justify-content:center;z-index:6}
+#tesla #chips>span{font-weight:500;letter-spacing:.06em}
+#tesla.drive #chips>span{background:rgba(22,23,27,.52);color:#e3e5ea;border-color:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#tesla.drive #chips>span.on{color:#fff;background:var(--acc);border-color:var(--acc)}
+#tesla.drive #chips>span#chipBoost.on{background:#f0952a;border-color:#f0952a}
+#tesla #setBox{position:static;right:auto;top:auto}
+#tesla #sigBar{position:static;left:auto;top:auto;width:auto;height:46px;display:flex;align-items:center;gap:2px;padding:0 6px;border-radius:14px}
+#tesla #sigBar button{width:38px;height:38px;flex:none;border-radius:10px}
+#tesla #sigBar button svg{width:24px;height:20px}
+#tesla #sigBar #beltDr{position:static;width:38px;height:38px;border-radius:10px;background:none;box-shadow:none}
+#tesla #sigBar #beltDr svg{width:22px;height:20px}
+#tesla #lightStack{left:28px;top:112px}
+
+/* ---- RPM / power ring, bottom-left, above the app dock ---- */
+#tesla #gTach{position:absolute;left:28px;top:auto;bottom:88px;width:148px;height:148px;z-index:3;border-radius:50%;overflow:visible;
+  background:radial-gradient(circle at 50% 38%,rgba(46,48,57,.52),rgba(13,14,18,.66));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 10px 28px rgba(0,0,0,.32)}
+#tesla .gTrack{fill:none;stroke:rgba(255,255,255,.15);stroke-width:5;stroke-linecap:round}
+#tesla .gRed{fill:none;stroke:rgba(255,84,90,.5);stroke-width:5;stroke-linecap:round}
+#tesla .gProg{fill:none;stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 5px rgba(100,140,255,.6))}
+#tesla .gProg.redline{stroke:#ff4d52;filter:drop-shadow(0 0 6px rgba(255,77,82,.75))}
+#tesla .tk{stroke:rgba(255,255,255,.34);stroke-opacity:1;stroke-width:1}
+#tesla .tkM{stroke:rgba(255,255,255,.72);stroke-opacity:1;stroke-width:1.4}
+#tesla .tk.red,#tesla .tkM.red{stroke:#ff5a5f}
+#tesla .gDot{fill:#fff;stroke:rgba(0,0,0,.35);stroke-width:1}
+#tesla .gNdl{fill:#e5262d;stroke:rgba(0,0,0,.35);stroke-width:.6;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}
+#tesla .gHub2{fill:#1b1c20;stroke:#e5262d;stroke-width:2.2}
+#tesla .gGear{fill:var(--tx);font:700 28px 'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums}
+#tesla .gNum{fill:var(--sub)}
+#tesla .gVal{fill:var(--tx);font:500 36px 'Inter',-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#tesla .gLbl{fill:var(--sub);font:500 9.5px 'Inter',-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.1em}
+
+/* ---- bottom cards, right column (map + trip) and the app dock ---- */
+#tesla .mStrip{position:absolute;left:192px;right:auto;bottom:88px;width:380px;height:56px;z-index:3;border:0;border-radius:16px;overflow:hidden}
+#tesla #rightCol{position:absolute;right:24px;bottom:88px;width:calc(460px*var(--ms));z-index:2;display:flex;flex-direction:column;gap:12px;pointer-events:none}
+#tesla #tsScreen2{position:relative;width:100%;height:calc(396px*var(--ms));border-radius:20px;overflow:hidden;background:var(--sbg);pointer-events:auto;
+  box-shadow:0 10px 30px rgba(0,0,0,.34),0 0 0 1px rgba(255,255,255,.16)}
+#tesla #tsScreen2 #tsMap{position:absolute;left:0;top:0;width:460px;height:396px;opacity:1;transform:scale(var(--ms));transform-origin:0 0;pointer-events:auto;box-shadow:none}
+#tesla #mapPill{bottom:12px}
+/* v8.1: in park the left light/signal stack is gone; only the seatbelt lives on, in the card under the screen */
+#tesla #lightStack{display:none}
+/* v8.1: the left-hand drive HUD (speed, speed limit, chips, tach, strip) stays put in park */
+#tesla.park .dr{opacity:1;pointer-events:auto}
+/* v8.1: the control bar (turn signals, hazards, headlights, auto / high beams, seatbelt) now stays visible and clickable in park too */
+#tesla.park #sigBar{opacity:1;pointer-events:auto}
+#tesla.park #fsdPill{opacity:0;pointer-events:none}
+#tesla.park #cardMedia{display:none}
+#tesla.park #chips{position:static;left:auto;top:auto;transform:none;justify-content:flex-start;width:auto;max-width:320px}
+#tesla.park #chips>span{background:rgba(22,23,27,.52);color:#e3e5ea;border-color:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#tesla.park #chips>span.on{color:#fff;background:var(--acc);border-color:var(--acc)}
+/* v8.1: clearer park labels */
+.plbl .lt{background:rgba(14,15,18,.92);padding:7px 13px 7px 11px;box-shadow:0 2px 10px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.18)}
+.plbl small{font-size:11.5px;color:#c9ccd4;font-weight:600;letter-spacing:.02em}
+.plbl b{font-size:15px;font-weight:700;color:#fff}
+.plbl{border-left:1.5px solid rgba(255,255,255,.55)}
+#tesla.park #navCard{opacity:1;pointer-events:auto}
+#navCard .nBtns .nBelt{width:34px;color:#e82127}#navCard .nBtns .nBelt.on{color:var(--sub)}
+#navCard .nBtns .nBelt svg{width:20px;height:18px}
+#tesla #navCard{position:relative;left:auto;top:auto;width:100%;border-radius:16px}
+#tesla #cardMedia{left:28px;top:auto;bottom:88px;width:380px;height:92px;z-index:4;border-radius:16px}
+#tesla #fsdPill{top:64px}
+#tesla #tsTask{position:absolute;left:0;right:0;bottom:0;width:auto;height:64px;z-index:6;display:grid;grid-template-columns:1fr auto 1fr;padding:0 20px;pointer-events:auto;
+  background:linear-gradient(180deg,rgba(24,25,28,.74),rgba(10,10,12,.9));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid rgba(255,255,255,.1)}
+#tesla #tsTask .grp:first-child{justify-self:start}
+#tesla #tsTask .grp:nth-child(2){justify-self:center;gap:8px}
+#tesla #tsTask .grp:last-child{justify-self:end}
+#tesla .tb{width:44px;height:44px}
+#tesla #volPop{right:24px;bottom:76px}
+#kbPanel,#carPanel,#tunePanel,#gfxPanel,#panel{z-index:40}
+
+@media (max-height:660px){#tesla #gTach{width:120px;height:120px}#tesla #leftCol{top:88px;gap:8px}}
+
+/* =====================================================================
+   v8.2 · redesign pass
+   ===================================================================== */
+/* ---- brand pill is a link to the GitHub repo ---- */
+#hud #brand{pointer-events:auto;cursor:pointer;transition:background .2s,transform .2s,box-shadow .2s}
+#hud #brand:hover{background:rgba(40,42,50,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.24),0 8px 24px rgba(0,0,0,.28)}
+#hud #brand:active{transform:translateX(-50%) scale(.98)}
+#hud #brand:focus-visible{outline:2px solid rgba(255,255,255,.7);outline-offset:2px}
+
+/* ---- ONE popup design: the pill. Toasts, FSD status, road warnings and the FSD-stuck dialog all stack right under the title pill ---- */
+#popStack{position:absolute;left:50%;top:66px;transform:translateX(-50%);z-index:35;display:flex;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:94vw;pointer-events:none}
+#toast,#roadWarn,#stuckWarn{position:static;left:auto;top:auto;right:auto;transform:none;box-sizing:border-box;border:0;color:#fff;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;text-transform:none;letter-spacing:0;text-shadow:none;
+  background:rgba(18,19,23,.5);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.15),0 8px 24px rgba(0,0,0,.26)}
+#toast{--pc:#7b9dff;display:none;align-items:center;gap:9px;height:38px;padding:0 18px 0 14px;border-radius:19px;font-size:13px;font-weight:500;white-space:nowrap;opacity:1;pointer-events:none}
+#toast.show{display:inline-flex;animation:popIn .32s cubic-bezier(.2,.8,.2,1)}
+#toast::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--pc);box-shadow:0 0 10px var(--pc);flex:none}
+#toast .pIc{display:none;width:17px;height:17px;flex:none;color:var(--pc)}
+#toast.fsd::before{display:none}#toast.fsd .pIc{display:block}
+#toast.s1{--pc:#e8a33d}#toast.s2{--pc:#ee7a3b}#toast.s3{--pc:#e8454b;animation:popIn .32s cubic-bezier(.2,.8,.2,1),popNudge 1.6s ease-in-out .32s infinite}
+#toastTxt{overflow:hidden;text-overflow:ellipsis;max-width:min(520px,80vw)}
+@keyframes popIn{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes popNudge{0%,100%{box-shadow:inset 0 0 0 1px rgba(232,69,75,.45),0 8px 24px rgba(0,0,0,.26)}50%{box-shadow:inset 0 0 0 1.5px rgba(232,69,75,.95),0 8px 28px rgba(232,69,75,.35)}}
+#roadWarn{display:none;flex-direction:row;align-items:center;gap:12px;height:42px;padding:0 7px 0 20px;border-radius:21px;opacity:1;pointer-events:none;background:rgba(190,24,24,.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 8px 24px rgba(0,0,0,.3)}
+#popStack #roadWarn.show{display:flex;opacity:1;transform:none;pointer-events:auto;animation:popIn .32s cubic-bezier(.2,.8,.2,1),rwPulse2 1s ease-in-out .32s infinite}
+#roadWarn b{font-size:14px;font-weight:600;letter-spacing:0}
+#roadWarn kbd{min-width:28px;width:28px;height:28px;padding:0;font-size:13px;font-weight:600;border-radius:50%;background:rgba(255,255,255,.2);border:0;box-shadow:none}
+@keyframes rwPulse2{0%,100%{background:rgba(190,24,24,.62)}50%{background:rgba(120,12,12,.72)}}
+#popStack #stuckWarn{display:none;width:min(380px,92vw);padding:16px 18px 14px;border-radius:24px;text-align:center;font-size:13px;line-height:1.45;pointer-events:auto;background:rgba(28,22,12,.58);box-shadow:inset 0 0 0 1px rgba(232,163,61,.5),0 10px 30px rgba(0,0,0,.32)}
+#popStack #stuckWarn.show{display:block;animation:popIn .32s cubic-bezier(.2,.8,.2,1)}
+#stuckWarn b{display:block;font-size:15px;font-weight:600;color:#ffc56b;margin-bottom:4px}
+#stuckWarn p{margin:0 0 12px;opacity:.88}
+#stuckWarn button{font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;margin:0 3px;padding:8px 16px;border-radius:18px;border:0;background:#e8a33d;color:#1d1608;transition:filter .2s}
+#stuckWarn button:hover{filter:brightness(1.1)}
+#stuckWarn button+button{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+#stuckWarn button:disabled{opacity:.4;cursor:default}
+#stopTxtG{position:fixed;left:0;top:0;z-index:6;transform:translate(-50%,-50%);font-size:13px;font-weight:700;letter-spacing:.14em;color:#fff;padding:5px 12px;border-radius:14px;background:rgba(210,30,30,.78);box-shadow:0 4px 16px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .15s}
+#stopTxtG.show{opacity:1}
+
+/* ---- menus / vehicle options: translucent rounded glass that matches the HUD, clear of the bottom taskbar ---- */
+#kbPanel,#carPanel,#tunePanel,#gfxPanel,#panel{background:rgba(18,19,23,.5);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);border:0;border-radius:26px;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.15),0 20px 50px rgba(0,0,0,.34);padding:18px 18px 16px;width:318px;color:#f4f5f8;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.28) transparent}
+#kbPanel,#carPanel,#tunePanel,#gfxPanel{left:24px;right:auto;bottom:80px;max-height:calc(100vh - 80px - 24px);transform-origin:bottom left}
+#panel{left:24px;right:auto;top:68px;max-height:calc(100vh - 68px - 80px);transform-origin:top left}
+#kbPanel.hidden,#carPanel.hidden,#tunePanel.hidden,#gfxPanel.hidden{transform:translateY(10px) scale(.96)}
+#panel.hidden{transform:translateY(-10px) scale(.96)}
+#kbPanel::-webkit-scrollbar,#carPanel::-webkit-scrollbar,#tunePanel::-webkit-scrollbar,#gfxPanel::-webkit-scrollbar,#panel::-webkit-scrollbar{width:6px}
+#kbPanel::-webkit-scrollbar-thumb,#carPanel::-webkit-scrollbar-thumb,#tunePanel::-webkit-scrollbar-thumb,#gfxPanel::-webkit-scrollbar-thumb,#panel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.26);border-radius:3px}
+#kbPanel .kbTitle,#carPanel .kbTitle,#tunePanel .kbTitle,#gfxPanel .kbTitle{font-size:15px;font-weight:600;letter-spacing:-.01em;text-transform:none;opacity:1;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.12)}
+#kbPanel h4,#carPanel h4,#tunePanel h4,#gfxPanel h4,#panel h3{color:rgba(255,255,255,.56);font-size:10.5px;font-weight:600;letter-spacing:.14em;opacity:1;margin:18px 0 9px}
+#panel h3:first-child{margin-top:2px}
+#kbPanel kbd,#carPanel kbd,#tunePanel kbd,#gfxPanel kbd{min-width:24px;height:24px;border-radius:12px;padding:0 9px;font-size:11px;font-weight:600;background:rgba(255,255,255,.12);border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);color:#fff}
+#kbPanel .kbRow{padding:6px 0}
+.seg button,.btn{border:0;border-radius:14px;padding:9px 8px;background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);color:#f4f5f8;font-weight:500;transition:background .2s,box-shadow .2s}
+.seg button:hover,.btn:hover{background:rgba(255,255,255,.17)}
+.seg button.on{background:rgba(255,255,255,.26);box-shadow:inset 0 0 0 1px rgba(255,255,255,.42)}
+.vtypes button{border:0;border-radius:16px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.vtypes button:hover{background:rgba(255,255,255,.16)}
+.vtypes button.on{background:rgba(255,255,255,.25);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}
+#gfxPanel .gq button{border:0;border-radius:16px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+#gfxPanel .gq button:hover{background:rgba(255,255,255,.16)}
+#gfxPanel .gq button.on{background:rgba(255,255,255,.26);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);color:#fff}
+.sw button{border-width:2px}
+.chk input,input[type=range]{accent-color:#9db8ff}
+#carPanel input[type=color]{border:0;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+
+/* ---- right column: map, ETA card, music card (same width) ---- */
+#tesla #rightCol{bottom:88px}   /* taskbar 64px + 24px = same gap as the 24px to the right edge */
+#tesla #musicCard{position:relative;left:auto;right:auto;bottom:auto;top:auto;width:100%;height:auto;display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:10px 12px 8px;border:0;border-radius:16px;overflow:hidden;pointer-events:auto}
+#tesla #musicCard .mHead{display:flex;align-items:center;gap:10px}
+#tesla #musicCard .mArt{width:40px;height:40px;margin:0}
+#tesla #musicCard .mTxt{width:auto;flex:1;min-width:0}
+#tesla #musicCard .mTitle{font-size:12.5px}
+#tesla #musicCard .mCtl2{display:flex;align-items:center;justify-content:space-between;padding:0 2px}
+#tesla #musicCard .mCtl2 button{width:34px;height:30px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:8px;color:var(--tx);transition:background .2s}
+#tesla #musicCard .mCtl2 button:hover{background:rgba(255,255,255,.14)}
+#tesla #musicCard .mCtl2 .dim{color:var(--sub)}
+#tesla #musicCard .mCtl2 svg{width:17px;height:17px}
+
+/* ---- v8.3: park preview card (same size as the drive card, never expands) ---- */
+#tesla #tsScreen2 #tsMap{transition:opacity .2s,transform .55s cubic-bezier(.4,0,.2,1)}
+#tesla.park #tsScreen2 #tsMap{opacity:0;pointer-events:none}   /* the map (and its road) is gone the moment the car parks */
+#tesla.park #tsBgDrive{border-radius:26px!important;overflow:hidden;
+  background:radial-gradient(70% 55% at 50% 62%,rgba(255,255,255,.95) 0%,rgba(255,255,255,0) 100%),linear-gradient(160deg,#f6f7fb 0%,#dfe2ec 100%);
+  box-shadow:0 18px 44px rgba(10,14,30,.38),0 0 0 1px rgba(255,255,255,.55),inset 0 1px 0 rgba(255,255,255,.9)}
+#tesla.park.dark #tsBgDrive{background:radial-gradient(60% 45% at 50% 64%,rgba(79,125,255,.30) 0%,rgba(79,125,255,0) 100%),linear-gradient(160deg,#242838 0%,#12141c 100%);
+  box-shadow:0 18px 44px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.14)}
+#tesla.park #tsBgDrive::before{content:"";position:absolute;inset:0;opacity:.5;
+  background-image:linear-gradient(rgba(30,36,60,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(30,36,60,.07) 1px,transparent 1px);background-size:26px 26px;
+  -webkit-mask-image:radial-gradient(75% 65% at 50% 55%,#000 20%,transparent 100%);mask-image:radial-gradient(75% 65% at 50% 55%,#000 20%,transparent 100%)}
+#tesla.park.dark #tsBgDrive::before{background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px)}
+
+/* ---- v8.5: park labels float beside the car, joined to it by a leader line + anchor dot ---- */
+.plbl{height:auto;width:max-content;border-left:0;padding:0;transform:none;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))}
+.plbl::after{display:none}
+.plbl .lt{position:relative;display:flex;flex-direction:row;align-items:center;gap:9px;padding:7px 8px 7px 13px;border-radius:13px;white-space:nowrap;
+  background:rgba(14,16,22,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.plbl .lt:hover{filter:brightness(1.18)}
+.plbl b{order:1;font-size:13px;font-weight:600;letter-spacing:.01em;color:#fff;line-height:1}
+.plbl small{order:2;display:block;font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;line-height:1;color:#fff;background:var(--acc);padding:4px 7px;border-radius:8px}
+
+#lblPwr .pw{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:13px;background:rgba(14,16,22,.88);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);color:#fff;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#lblPwr svg{width:19px;height:19px}
+#lblPwr .pwEv{display:none;color:#ffd84a}
+#lblPwr.ev .pwEv{display:block}#lblPwr.ev .pwGas{display:none}
+
+/* ---- v8.3: close (X) button, top right of every popup ---- */
+.pClose{position:sticky;float:right;top:-4px;margin:-18px -4px 0 8px;width:28px;height:28px;border-radius:50%;z-index:5;cursor:pointer;border:0;padding:0;
+  background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);color:#fff;transition:background .2s,transform .15s;
+  background-image:linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor);background-size:12px 1.8px,1.8px 12px;background-position:center;background-repeat:no-repeat;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.pClose{background-color:rgba(255,255,255,.14);transform:rotate(45deg)}
+.pClose:hover{background-color:rgba(255,255,255,.28)}
+.pClose:active{transform:rotate(45deg) scale(.9)}
+#panel .pClose+h3{margin-top:2px}
+
+/* ---- taskbar info pill: battery, clock, weather ---- */
+#infoPill{display:flex;align-items:center;gap:12px;height:34px;padding:0 15px;margin-right:10px;border-radius:17px;white-space:nowrap;font-size:13.5px;font-weight:500;color:#ececf0;
+  background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.13);font-variant-numeric:tabular-nums}
+#tesla #infoPill>span{position:static;left:auto;right:auto;top:auto;height:auto;display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:500}
+#infoPill #tsBat svg{width:24px;height:12px}
+
+/* ---- modern, minimal RPM / power gauge ---- */
+#tesla #gTach{bottom:92px;width:156px;height:156px;background:rgba(18,19,23,.4);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.26)}
+#tesla .gTrack{stroke:rgba(255,255,255,.13);stroke-width:6}
+#tesla .gRed{stroke:rgba(255,84,90,.4);stroke-width:6}
+#tesla .gProg{stroke-width:6;filter:drop-shadow(0 0 4px rgba(120,160,255,.45))}
+#tesla .gProg.redline{stroke:#ff4d52;filter:drop-shadow(0 0 5px rgba(255,77,82,.6))}
+#tesla .gMark{fill:rgba(255,255,255,.4)}
+#tesla .gMark.red{fill:rgba(255,100,104,.8)}
+#tesla .gKnob{fill:#fff;filter:drop-shadow(0 0 5px rgba(255,255,255,.7))}
+#tesla .gBig{fill:#fff;font:600 44px 'Inter',-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#tesla .gLbl{fill:rgba(255,255,255,.55);font:500 9.5px 'Inter',-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.12em}
+#tesla .gGear{fill:#fff;font:600 17px 'Inter',-apple-system,BlinkMacSystemFont,sans-serif}
+#tesla .gGearBg{fill:rgba(255,255,255,.12)}
+
+/* ---- start page: Inter like the title pill, see-through background ---- */
+#start{background:rgba(243,241,236,.52);-webkit-backdrop-filter:blur(22px) saturate(1.25);backdrop-filter:blur(22px) saturate(1.25)}
+#start h1{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight:600;letter-spacing:-.04em;margin:0}
+#start h1 span{width:.28em}
+#start p,#start .by{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight:500;letter-spacing:-.01em;color:#6d7073}
+#start .by{font-size:clamp(12px,1.6vw,14px)}
+#start button{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif}
+#start #goDrive{font-weight:600;letter-spacing:-.01em;font-size:14px;text-transform:none;color:#fff;background:rgba(32,36,38,.86)}
+#start #goRelax{font-weight:500;letter-spacing:0;font-size:12.5px;text-transform:none;color:#6d7073}
+#ghLink{position:absolute;right:22px;bottom:20px;width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:50%;color:#343a3d;background:rgba(255,255,255,.4);box-shadow:inset 0 0 0 1px rgba(52,58,61,.14);transition:background .25s,transform .25s}
+#ghLink:hover{background:rgba(255,255,255,.75);transform:translateY(-2px)}
+#ghLink svg{width:22px;height:22px}
+#tesla #tsBgDrive{box-shadow:0 10px 30px rgba(0,0,0,.34),0 0 0 1px rgba(255,255,255,.16)}
+
+#start h1#bigPill{display:inline-flex;align-items:center;gap:.36em;font-size:clamp(34px,7.4vw,92px);line-height:1;height:1.9em;padding:0 .3em 0 .5em;border-radius:1em;text-transform:none;letter-spacing:-.02em;font-weight:600;color:#fff;white-space:nowrap;
+  background:rgba(18,19,23,.74);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 18px 50px rgba(0,0,0,.28);margin:0 0 clamp(8px,2vmin,18px)}
+#bigPill .bMark{width:.95em;height:.95em;flex:none;color:#fff}
+#bigPill .bName em{font-style:normal;font-weight:400;opacity:.76}
+#bigPill .bVer{font-size:.34em;font-weight:500;letter-spacing:0;line-height:1;padding:.55em .8em;border-radius:1em;background:rgba(255,255,255,.14);color:rgba(255,255,255,.88);margin-left:.2em}
+
+#start h1#bigPill span{display:inline-block;width:auto;margin:0}
+#start h1#bigPill{height:1.7em;padding:0 .42em 0 .62em;gap:.3em;font-size:clamp(30px,6.2vw,80px);max-width:94vw}
+#bigPill .bName{display:inline-block;line-height:1;padding-bottom:.06em}
+#bigPill .bMark{width:.8em;height:.8em;margin-right:.04em}
+#bigPill .bVer{font-size:.3em;padding:.6em .85em;margin-left:.35em}
+
+#start h1#bigPill{background:rgba(18,19,23,.22);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 12px 36px rgba(0,0,0,.12);color:#2b2f31;text-shadow:none}
+#bigPill .bMark{color:#2b2f31}
+#bigPill .bVer{background:rgba(255,255,255,.35);color:#2b2f31}
+
+/* dark translucent start page */
+#start{background:rgba(8,10,14,.42);-webkit-backdrop-filter:blur(20px) saturate(1.2);backdrop-filter:blur(20px) saturate(1.2);color:#fff}
+#start p,#start .by{color:rgba(255,255,255,.62)}
+#start #goDrive{color:#14161a;background:rgba(255,255,255,.92);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#start #goDrive:hover{background:#fff;box-shadow:0 10px 26px rgba(0,0,0,.32)}
+#start #goRelax{color:rgba(255,255,255,.65)}
+#start #goRelax:hover{color:#fff}
+#ghLink{color:#fff;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+#ghLink:hover{background:rgba(255,255,255,.26)}
+#start h1#bigPill{background:rgba(255,255,255,.07);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 14px 40px rgba(0,0,0,.18);color:#fff}
+#bigPill .bMark{color:#fff}
+#bigPill .bVer{background:rgba(255,255,255,.14);color:rgba(255,255,255,.9)}
+
+#tesla #musicCard .mHead{padding-bottom:9px;margin-bottom:5px;border-bottom:1px solid var(--ln)}
 </style>
 </head>
 <body>
@@ -403,8 +744,8 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
 
 <div id="hud">
   <div id="vig"></div>
-  <div id="brand">slow roads</div>
-  <div id="menuBtn" class="glass" title="Settings (Esc)">
+  <div id="brand" role="link" tabindex="0" title="Open the SlowRoads GitHub repository"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v.8.1</span></div>
+  <div id="menuBtn" class="glass" title="Settings">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
   </div>
   <div id="fpsCtl" class="glass"><span id="fpsVal">--</span><small>FPS</small></div>
@@ -419,10 +760,9 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
   <canvas id="vizCv"></canvas><div id="vizWarn"></div><div id="stopTxt">STOP</div>
 
   <!-- park: car labels, light icons -->
+  <div class="plbl pk" id="lblPwr"><span class="pw" title="Powertrain"><svg class="pwGas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 14 5v16"/><path d="M3 21h12"/><path d="M14 9h2.2A1.8 1.8 0 0 1 18 10.8V16a1.5 1.5 0 0 0 3 0V8l-2.6-2.6"/><path d="M6.5 7h5"/></svg><svg class="pwEv" viewBox="0 0 24 24" fill="currentColor"><path d="M13.2 2 5 13.2h5.4L9.6 22 19 9.8h-5.7z"/></svg></span></div>
   <div class="plbl pk" id="lblFrunk"><span class="lt" data-act="frunk" title="Open / close the frunk"><small id="frunkAct">Open</small><b>Frunk</b></span></div>
   <div class="plbl pk" id="lblTrunk"><span class="lt" data-act="trunk" title="Open / close the trunk"><small id="trunkAct">Open</small><b>Trunk</b></span></div>
-  <div class="plbl pk" id="lblLock"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 8h-1V6a4 4 0 0 0-7.9-.9h2.1A2 2 0 0 1 14 6v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2z"/></svg></div>
-  <div id="bolt" class="pk"><svg viewBox="0 0 18 22" fill="currentColor"><path d="M10.5 0 1.5 12.5h5.6L6 22l10.5-13.5H10.6z"/></svg></div>
   <div id="lightStack" class="pk">
     <button id="lsLow" data-act="lights" title="Headlights (L)"><svg viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h3a8 8 0 0 1 0 16h-3z" fill="currentColor" stroke="none"/><path d="M2 6l9 2.5M2 11l9 2.5M2 16l9 2.5"/></svg></button>
     <button id="lsAuto" data-act="autolights" title="Auto headlights"><svg viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 6h8M2 11h8M2 16h8"/><circle cx="18" cy="11" r="7"/><path d="M15.5 14.5 18 7.5l2.5 7M16.4 12.5h3.2"/></svg></button>
@@ -430,7 +770,6 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
     <button id="lsSigL" class="sg" data-act="sigL" title="Left turn signal (,)"><svg viewBox="0 0 28 24" fill="currentColor"><path d="M2 12 12 3v5.5h14v7H12V21z"/></svg></button>
     <button id="lsSigR" class="sg" data-act="sigR" title="Right turn signal (.)"><svg viewBox="0 0 28 24" fill="currentColor"><path d="M26 12 16 3v5.5H2v7h14V21z"/></svg></button>
     <button id="lsHaz" data-act="haz" title="Hazard lights (X)"><svg viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M14 2.5 26 21.5H2z"/><path d="M14 9 20 18.5H8z"/></svg></button>
-    <button id="lsBelt" class="belt" data-act="belt" title="Seatbelt (click to fasten / release)"><svg viewBox="0 0 28 24" fill="currentColor"><circle cx="14" cy="5" r="2.6"/><path d="M11 9.5 8 20l3 .8 1.2-5.2h3.6L17 20.8l3-.8-3-10.5-2 5-.1 0zM8.5 8.5l11 9" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
   </div>
 
   <!-- status bar -->
@@ -438,94 +777,117 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
     <div id="tsGear"><span class="prnd"><b id="gP" data-act="gear" data-g="P">P</b><b id="gR" data-act="gear" data-g="R">R</b><b id="gN" data-act="gear" data-g="N">N</b><b id="gD" data-act="gear" data-g="D">D</b><b id="gC" data-act="gear" data-g="C" title="CHILL gear (G): tight spaces, proximity sensors on, max 20 mph">CHILL</b></span>
       <span id="tsApI" class="apI" data-act="ap" title="FSD (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M3 11.2c3.4.9 5.8 1.9 7 3.1M21 11.2c-3.4.9-5.8 1.9-7 3.1M12 14.6V21"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></span>
       <span id="gearBox"><em id="gearL">GEAR</em><i id="gearV">N</i></span></div>
-    <div id="tsBat"><span id="batPct">90%</span><svg id="batIco" viewBox="0 0 28 14"><rect x=".6" y=".6" width="23" height="12.8" rx="2.4" fill="none" stroke="currentColor"/><rect x="25" y="4" width="2.4" height="6" rx="1" fill="currentColor"/><rect id="batFill" x="2.4" y="2.4" width="19.4" height="9.2" rx="1.2" fill="currentColor"/></svg></div>
     <div id="tsLock"><svg viewBox="0 0 24 24" fill="currentColor"><path class="lkC" d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zM10 7a2 2 0 0 1 4 0v2h-4z"/><path class="lkO" d="M17 8h-1V6a4 4 0 0 0-7.9-.9h2.1A2 2 0 0 1 14 6v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2z"/></svg></div>
     <div id="tsProfile"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.2"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg><span id="profTxt">Car · Gas</span></div>
-    <div id="tsClock">3:30 pm</div><div id="tsTemp">72°F</div>
   </div>
 
   <!-- drive: speed, set speed, chips, dials -->
-  <div id="spdBlk" class="dr"><div id="spd">0</div><div id="unit" data-act="unit" title="Tap to switch km/h ⇄ mph">KM/H</div><div id="thr"><div id="thrF"></div></div></div>
-  <div id="setBox" class="dr"><div id="chips2">
-    <span id="chipCruise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.64 17.25A8.5 8.5 0 1 1 19.36 17.25"/><path d="M12 13l4.6-4.6"/><circle cx="12" cy="13" r="1.1" fill="currentColor"/></svg><b id="cruiseNum">100</b><small>CRUISE</small></span>
-    <span id="chipMax"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.64 17.25A8.5 8.5 0 1 1 19.36 17.25"/><path d="M12 13l5.2-2.6"/><path d="M19.6 7.2 17.4 9"/><circle cx="12" cy="13" r="1.1" fill="currentColor"/></svg><b id="maxNum">100</b><small>MAX</small></span></div></div>
+  
+
+  
+  
+  
+  
+
+  
+  <div id="leftCol">
+  <div id="spdBlk" class="dr"><div id="spd">0</div><div id="unit" data-act="unit" title="Tap to switch km/h ⇄ mph">KM/H</div><div id="thr"><div id="thrF"></div><div id="brkF"></div></div></div>
   <div id="chips">
     <span id="chipAuto" data-act="ap" title="FSD (F)">FSD</span><span id="chipBoost" data-act="boost" title="Sport boost (Shift)">SPORT</span><span id="chipCam" data-act="cam" title="Camera view (C)">CHASE</span><span id="chipPwr">GAS</span><span id="regen" class="hidden" title="Power / regeneration"><i id="rgReg"></i><i id="rgPwr"></i><u></u><b id="rgThumb"></b></span>
   </div>
-  <svg class="gauge dr" id="gTach" viewBox="0 0 200 200"></svg>
-  <svg class="gauge dr" id="gSpd" viewBox="0 0 200 200"></svg>
-
-  </div></div>
- <div class="tsFrame"><div id="tsScreen2">
-  <!-- map + menus -->
-  <div id="tsMap">
-    <canvas id="mapCv"></canvas>
-    <div id="navCard" class="card dr">
-      <div class="nTurn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path id="navArrow" d="M12 21V5M5.5 11.5 12 5l6.5 6.5"/></svg><div><b id="navDist">1.6 km</b><span id="navRoad">Slow Road</span></div></div>
-      <div class="nEta"><span id="navClock">3:30 pm</span><span id="navMin">0 min</span><span id="navDst">0.0 km</span></div>
-      <div class="nLbl">Endless road</div>
-      <div class="nBtns"><button class="nAp" id="navAp" data-act="ap" title="FSD (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M3 11.2c3.4.9 5.8 1.9 7 3.1M21 11.2c-3.4.9-5.8 1.9-7 3.1M12 14.6V21"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></button><button class="nCancel" data-act="cancel" title="Turn off autopilot &amp; cruise">Cancel</button><button class="nMore" data-act="menu" title="Settings (Esc)"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
-    </div>
-    <div id="mapPill" class="dr"><b>Slow Road</b><span id="mapRoad">European Hills</span></div>
-    <div id="sigBar" class="card dr">
+  <div id="sigBar" class="card dr">
       <button id="tbSigL" data-act="sigL" title="Left turn signal (,)"><svg viewBox="0 0 28 24" fill="currentColor"><path d="M2 12 12 3v5.5h14v7H12V21z"/></svg></button>
       <button id="tbSigR" data-act="sigR" title="Right turn signal (.)"><svg viewBox="0 0 28 24" fill="currentColor"><path d="M26 12 16 3v5.5H2v7h14V21z"/></svg></button>
       <button id="tbHaz" data-act="haz" title="Hazard lights (X)"><svg viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M14 2.5 26 21.5H2z"/><path d="M14 9 20 18.5H8z"/></svg></button>
       <button id="tbLow" data-act="lights" title="Headlights (L)"><svg viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h3a8 8 0 0 1 0 16h-3z" fill="currentColor" stroke="none"/><path d="M2 6l9 2.5M2 11l9 2.5M2 16l9 2.5"/></svg></button>
       <button id="tbAuto" data-act="autolights" title="Auto headlights"><svg viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 6h8M2 11h8M2 16h8"/><circle cx="18" cy="11" r="7"/><path d="M15.5 14.5 18 7.5l2.5 7M16.4 12.5h3.2"/></svg></button>
       <button id="tbHigh" data-act="highbeam" title="High beams"><svg viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h3a8 8 0 0 1 0 16h-3z" fill="currentColor" stroke="none"/><path d="M2 6h9M2 12h9M2 18h9"/></svg></button>
+      <button id="beltDr" class="belt" data-act="belt" title="Seatbelt (click to fasten / release)"><svg viewBox="0 0 28 24" fill="currentColor"><circle cx="14" cy="5" r="2.6"/><path d="M11 9.5 8 20l3 .8 1.2-5.2h3.6L17 20.8l3-.8-3-10.5-2 5-.1 0zM8.5 8.5l11 9" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
     </div>
-    <button id="beltDr" class="dr" data-act="belt" title="Seatbelt (click to fasten / release)"><svg viewBox="0 0 28 24" fill="currentColor"><circle cx="14" cy="5" r="2.6"/><path d="M11 9.5 8 20l3 .8 1.2-5.2h3.6L17 20.8l3-.8-3-10.5-2 5-.1 0zM8.5 8.5l11 9" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
-    <div class="mStrip dr">
-      <div class="mArt"></div>
-      <div class="mTxt"><b class="mTitle">Slow Roads</b><span class="mSub">Car · Gas</span><span class="mSrc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 11a8 8 0 0 1 8 8M4 5a14 14 0 0 1 14 14"/><circle cx="5" cy="19" r="1.5" fill="currentColor"/></svg><em class="mScene" style="font-style:normal">Hills</em></span></div>
-      <div class="gap"></div>
-      <button data-act="voldn" title="Volume down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h3.5l4.5 3.8V5.2L6.5 9z" fill="currentColor"/><path d="M15 12h6"/></svg></button>
-      <button class="mUp" data-act="volup" title="Volume up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h3.5l4.5 3.8V5.2L6.5 9z" fill="currentColor"/><path d="M15 12h6M18 9v6"/></svg></button>
-      <div class="sep"></div>
-      <button class="mPlay" data-act="mute" title="Sound on / mute (M)"></button>
-      <button data-act="next" title="Next biome"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5l9 7-9 7zM17 5h2.4v14H17z"/></svg></button>
-      <div class="sep"></div>
-      <button class="dim" data-act="search" title="Environment &amp; settings (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 19.5 9 8.5l4 6.5 2.5-3.5 6 8z"/><path d="M7.4 11.4 9 13l1.6-1.2"/></svg></button>
-    </div>
+  <div id="setBox" class="dr"><div id="chips2">
+    <span id="chipCruise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.64 17.25A8.5 8.5 0 1 1 19.36 17.25"/><path d="M12 13l4.6-4.6"/><circle cx="12" cy="13" r="1.1" fill="currentColor"/></svg><b id="cruiseNum">100</b><small>CRUISE</small></span>
+    <span id="chipMax"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.64 17.25A8.5 8.5 0 1 1 19.36 17.25"/><path d="M12 13l5.2-2.6"/><path d="M19.6 7.2 17.4 9"/><circle cx="12" cy="13" r="1.1" fill="currentColor"/></svg><b id="maxNum">100</b><small>MAX</small></span></div></div>
+  </div>
+  <svg class="gauge dr" id="gTach" viewBox="0 0 200 200"></svg>
+ </div></div>
+ <div id="rightCol">
+ <div class="tsFrame"><div id="tsScreen2">
+  <!-- map + menus -->
+  <div id="tsMap">
+    <canvas id="mapCv"></canvas>
+    
+    <div id="mapPill" class="dr"><b>Slow Road</b><span id="mapRoad">European Hills</span></div>
+    
+    
+    
   </div>
 
   <!-- park: media + navigate cards -->
-  <div id="cardMedia" class="card pk">
+  
+  
+
+  <!-- taskbar -->
+  
+ </div></div>
+  <div id="navCard" class="card dr">
+      <div class="nTurn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path id="navArrow" d="M12 21V5M5.5 11.5 12 5l6.5 6.5"/></svg><div><b id="navDist">1.6 km</b><span id="navRoad">Slow Road</span></div></div>
+      <div class="nEta"><span id="navClock">3:30 pm</span><span id="navMin">0 min</span><span id="navDst">0.0 km</span></div>
+      <div class="nLbl">Endless road</div>
+      <div class="nBtns"><button id="lsBelt" class="belt nBelt" data-act="belt" title="Seatbelt (click to fasten / release)"><svg viewBox="0 0 28 24" fill="currentColor"><circle cx="14" cy="5" r="2.6"/><path d="M11 9.5 8 20l3 .8 1.2-5.2h3.6L17 20.8l3-.8-3-10.5-2 5-.1 0zM8.5 8.5l11 9" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button><button class="nAp" id="navAp" data-act="ap" title="FSD (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M3 11.2c3.4.9 5.8 1.9 7 3.1M21 11.2c-3.4.9-5.8 1.9-7 3.1M12 14.6V21"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></button><button class="nCancel" data-act="cancel" title="Turn off autopilot &amp; cruise">Cancel</button><button class="nMore" data-act="menu" title="Settings"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
+    </div>
+  <div id="musicCard" class="card mStrip dr">
+      <div class="mHead"><div class="mArt"></div><div class="mTxt"><b class="mTitle">Slow Roads</b><span class="mSub">Car · Gas</span><span class="mSrc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 11a8 8 0 0 1 8 8M4 5a14 14 0 0 1 14 14"/><circle cx="5" cy="19" r="1.5" fill="currentColor"/></svg><em class="mScene" style="font-style:normal">Hills</em></span></div></div>
+      <div class="mCtl2">
+        <button data-act="voldn" title="Volume down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h3.5l4.5 3.8V5.2L6.5 9z" fill="currentColor"/><path d="M15 12h6"/></svg></button>
+        <button class="mUp" data-act="volup" title="Volume up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h3.5l4.5 3.8V5.2L6.5 9z" fill="currentColor"/><path d="M15 12h6M18 9v6"/></svg></button>
+        <button class="mPlay" data-act="mute" title="Sound on / mute (M)"></button>
+        <button data-act="next" title="Next biome"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5l9 7-9 7zM17 5h2.4v14H17z"/></svg></button>
+        <button class="dim" data-act="search" title="Environment &amp; settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 19.5 9 8.5l4 6.5 2.5-3.5 6 8z"/><path d="M7.4 11.4 9 13l1.6-1.2"/></svg></button>
+      </div>
+  </div>
+ </div>
+ <div id="cardMedia" class="card pk">
     <div class="mHead"><div class="mArt"></div><div class="mTxt"><b class="mTitle">Slow Roads</b><span class="mSub">Car · Gas</span></div></div>
     <div class="mBar"><i class="mProg"></i></div>
     <div class="mCtl">
       <button data-act="prev" title="Previous biome"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 5 9 12l9 7zM4.6 5H7v14H4.6z"/></svg></button>
       <button class="mPlay" data-act="mute" title="Sound on / mute (M)"></button>
       <button data-act="next" title="Next biome"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5l9 7-9 7zM17 5h2.4v14H17z"/></svg></button>
-      <button class="dim" data-act="eq" title="Engine tuning (T)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 3v18M12 3v18M18 3v18"/><circle cx="6" cy="14" r="2" fill="var(--card)"/><circle cx="12" cy="8" r="2" fill="var(--card)"/><circle cx="18" cy="16" r="2" fill="var(--card)"/></svg></button>
-      <button class="dim" data-act="search" title="Settings (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
+      <button class="dim" data-act="eq" title="Engine tuning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 3v18M12 3v18M18 3v18"/><circle cx="6" cy="14" r="2" fill="var(--card)"/><circle cx="12" cy="8" r="2" fill="var(--card)"/><circle cx="18" cy="16" r="2" fill="var(--card)"/></svg></button>
+      <button class="dim" data-act="search" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
     </div>
   </div>
-  <div id="volPop"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9z"/></svg><input type="range" id="volRange" min="0" max="1" step="0.01" value="0.6"></div>
-
-  <!-- taskbar -->
-  <div id="tsTask">
+ <div id="tsTask">
     <div class="grp">
-      <div class="tb" id="carBtn" title="Customize car (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16v-3.2l1.7-4.1A2 2 0 0 1 6.5 7.4h11a2 2 0 0 1 1.8 1.3L21 12.8V16a1 1 0 0 1-1 1h-1.2a1 1 0 0 1-1-1v-.8H6.2v.8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3.2 12.6h17.6"/><circle cx="7.2" cy="14.2" r=".7" fill="currentColor"/><circle cx="16.8" cy="14.2" r=".7" fill="currentColor"/></svg></div>
+      <div class="tb" id="carBtn" title="Customize car"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16v-3.2l1.7-4.1A2 2 0 0 1 6.5 7.4h11a2 2 0 0 1 1.8 1.3L21 12.8V16a1 1 0 0 1-1 1h-1.2a1 1 0 0 1-1-1v-.8H6.2v.8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3.2 12.6h17.6"/><circle cx="7.2" cy="14.2" r=".7" fill="currentColor"/><circle cx="16.8" cy="14.2" r=".7" fill="currentColor"/></svg></div>
       <div class="clim"><i data-act="clim" data-s="l" data-d="-1">‹</i><span id="climL">72</span><i data-act="clim" data-s="l" data-d="1">›</i></div>
     </div>
     <div class="grp">
       <div class="tb" id="cruiseBtn" title="Cruise control (Q)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.64 17.25A8.5 8.5 0 1 1 19.36 17.25"/><path d="M12 5.7V7M6.8 10l1.1.7M4.7 13H6"/><path d="M12 13l4.6-4.6M16.6 8.4h-3.3M16.6 8.4v3.3"/><circle cx="12" cy="13" r="1.1" fill="currentColor"/></svg></div>
-      <div class="tb" id="engBtn" title="Tune car (T)"><div class="tile" style="background:#e8742c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9h9.5v8H7z"/><path d="M9.5 9V6.5h5V9"/><path d="M7 12H4.5M4.5 10v6"/><path d="M16.5 11H19l1.5 1.5V17"/><path d="M10 17v1.8M13.5 17v1.8"/></svg></div></div>
-      <div class="tb" id="kbBtn" title="Keyboard shortcuts (K)"><div class="tile" style="background:#2c6bed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></div></div>
-      <div class="tb" id="tbMenu" data-act="menu" title="Settings (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></div>
+      <div class="tb" id="engBtn" title="Tune car"><div class="tile" style="background:#e8742c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9h9.5v8H7z"/><path d="M9.5 9V6.5h5V9"/><path d="M7 12H4.5M4.5 10v6"/><path d="M16.5 11H19l1.5 1.5V17"/><path d="M10 17v1.8M13.5 17v1.8"/></svg></div></div>
+      <div class="tb" id="kbBtn" title="Keyboard shortcuts"><div class="tile" style="background:#2c6bed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></div></div>
+      <div class="tb" id="tbMenu" data-act="menu" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></div>
     </div>
     <div class="grp">
+      <div id="infoPill"><span id="tsBat"><span id="batPct">90%</span><svg id="batIco" viewBox="0 0 28 14"><rect x=".6" y=".6" width="23" height="12.8" rx="2.4" fill="none" stroke="currentColor"/><rect x="25" y="4" width="2.4" height="6" rx="1" fill="currentColor"/><rect id="batFill" x="2.4" y="2.4" width="19.4" height="9.2" rx="1.2" fill="currentColor"/></svg></span><span id="tsClock">3:30 pm</span><span id="tsTemp">72°F</span></div>
       <div class="clim"><i data-act="clim" data-s="r" data-d="-1">‹</i><span id="climR">72</span><i data-act="clim" data-s="r" data-d="1">›</i></div>
       <div class="tb" id="tbGfx" title="Graphics quality"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 13l3-3.5 2.5 2.5 2-2 2.5 3"/></svg></div>
       <div class="tb" id="tbVol" data-act="vol" title="Volume"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9z"/><path id="volWaves" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
     </div>
   </div>
- </div></div>
+ <div id="volPop"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9z"/></svg><input type="range" id="volRange" min="0" max="1" step="0.01" value="0.6"></div>
+
+ 
+ 
 </div>
+  <div id="popStack">
+    <div id="toast"><svg class="pIc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M3 11.2c3.4.9 5.8 1.9 7 3.1M21 11.2c-3.4.9-5.8 1.9-7 3.1M12 14.6V21"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg><span id="toastTxt"></span></div>
+    <div id="roadWarn"><b id="rwTxt">Turn back around</b><kbd id="rwKey" title="Reset car to road (R)">R</kbd></div>
+    <div id="stuckWarn" role="alertdialog" aria-live="assertive"><b>FSD seems to be stuck</b><p id="swTxt"></p><button id="swGo">Continue FSD (Enter)</button><button id="swOff">Turn FSD off (F)</button></div>
+  </div>
+  <div id="stopTxtG">STOP</div>
   <div id="kbPanel" class="glass hidden">
-    <div class="kbTitle"><span>Shortcuts</span><kbd>K</kbd></div>
+    <button class="pClose" data-close="kbPanel" aria-label="Close" title="Close"></button><div class="kbTitle"><span>Shortcuts</span></div>
     <h4>Driving</h4>
     <div class="kbRow"><span>Accelerate</span><div class="keys"><kbd>W</kbd><i>or</i><kbd>↑</kbd></div></div>
     <div class="kbRow"><span>Brake / reverse</span><div class="keys"><kbd>S</kbd><i>or</i><kbd>↓</kbd></div></div>
@@ -544,15 +906,12 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
     <div class="kbRow"><span>Hazard lights</span><div class="keys"><kbd>X</kbd></div></div>
     <div class="kbRow"><span>Turn signal left / right</span><div class="keys"><kbd>,</kbd><kbd>.</kbd></div></div>
     <h4>Interface</h4>
-    <div class="kbRow"><span>Customize car</span><div class="keys"><kbd>V</kbd></div></div>
-    <div class="kbRow"><span>Tune car</span><div class="keys"><kbd>T</kbd></div></div>
-    <div class="kbRow"><span>Settings menu</span><div class="keys"><kbd>Esc</kbd></div></div>
     <div class="kbRow"><span>Hide HUD</span><div class="keys"><kbd>H</kbd></div></div>
     <div class="kbRow"><span>Units (km/h ⇄ mph)</span><div class="keys"><kbd>U</kbd></div></div>
     <div class="kbRow"><span>Mute sound</span><div class="keys"><kbd>M</kbd></div></div>
   </div>
   <div id="carPanel" class="glass hidden">
-    <div class="kbTitle"><span>Vehicle</span><kbd>V</kbd></div>
+    <button class="pClose" data-close="carPanel" aria-label="Close" title="Close"></button><div class="kbTitle"><span>Vehicle</span></div>
     <h4>Vehicle type</h4>
     <div class="vtypes" id="vtypes">
       <button data-v="car" title="Car" aria-label="Car">
@@ -573,14 +932,14 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
     <h4>Body color</h4>
     <div class="sw" id="bodySw"></div>
     <h4>Roof &amp; trim</h4>
-    <div class="sw" id="roofSw"></div>
+    <div class="seg" id="roofSeg"><button data-r="body">Match body</button><button data-r="black">Black</button></div>
     <h4>Underglow</h4>
     <label class="chk"><input type="checkbox" id="glowOn"> Neon underglow</label>
     <div class="kbRow"><span>Glow color</span><input type="color" id="glowCol" value="#5ff2ff"></div>
     <button class="btn" id="carReset">Reset to default</button>
   </div>
   <div id="tunePanel" class="glass hidden">
-    <div class="kbTitle"><span>Engine tuning</span><kbd>T</kbd></div>
+    <button class="pClose" data-close="tunePanel" aria-label="Close" title="Close"></button><div class="kbTitle"><span>Engine tuning</span></div>
     <h4>Performance</h4>
     <div class="lbl"><span>Steering force</span><span id="tuneSteerV">100%</span></div>
     <input type="range" id="tuneSteer" min="50" max="150" step="5" value="100">
@@ -594,7 +953,7 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
     <button class="btn" id="tuneReset">Reset to stock</button>
   </div>
   <div id="gfxPanel" class="glass hidden">
-    <div class="kbTitle"><span>Graphics</span><kbd id="gfxFps">--</kbd></div>
+    <button class="pClose" data-close="gfxPanel" aria-label="Close" title="Close"></button><div class="kbTitle"><span>Graphics</span><kbd id="gfxFps" style="margin-right:34px">--</kbd></div>
     <h4>Quality</h4>
     <div class="gq">
       <button data-q="low">Low<small>Fastest</small></button>
@@ -603,11 +962,10 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
       <button data-q="ultra">Ultra<small>Full resolution</small></button>
     </div>
   </div>
-  <div id="toast" class="glass"></div>
-  <div id="roadWarn"><b id="rwTxt">Turn back around</b><kbd id="rwKey" title="Reset car to road (R)">R</kbd></div>
 </div>
 
 <div id="panel" class="glass hidden">
+  <button class="pClose" data-close="panel" aria-label="Close" title="Close"></button>
   <h3>Environment</h3>
   <div class="lbl"><span>Biome</span></div>
   <div class="seg" id="biomeSeg">
@@ -648,6 +1006,11 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
   <label class="chk"><input type="checkbox" id="shadows" checked> Shadows</label>
   <button class="btn" id="resetBtn">Reset car to road</button>
 
+  <h3>Interface theme</h3>
+  <div class="seg" id="themeSeg">
+    <button data-th="dark">Dark</button><button data-th="auto">Auto</button><button data-th="light">Light</button>
+  </div>
+
   <h3>Units</h3>
   <div class="seg" id="unitSeg">
     <button data-u="kmh">km/h · °C</button><button data-u="mph">mph · °F</button>
@@ -660,17 +1023,14 @@ kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gra
 </div>
 
 <div id="start">
-  <svg class="logo" viewBox="0 0 120 120" aria-hidden="true">
-    <circle cx="60" cy="60" r="52" fill="none" stroke="#343a3d" stroke-width="9"/>
-    <path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="#343a3d"/>
-  </svg>
-  <h1>slow<span></span>roads</h1>
+  <h1 id="bigPill"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v.8.1</span></h1>
   <p>endless driving zen</p>
   <div class="by">By: Cyrus Ibrahim</div>
   <div class="row">
     <button id="goDrive">begin</button>
     <button id="goRelax">or relax on FSD</button>
   </div>
+  <a id="ghLink" href="https://github.com/cyrusibrahim13-rgb/SlowRoads" target="_blank" rel="noopener noreferrer" aria-label="SlowRoads on GitHub" title="SlowRoads on GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.38 7.86 10.9.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg></a>
 </div>
 <div id="loading">GENERATING ROAD…</div>
 
@@ -1862,9 +2222,22 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
     const shadow=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shc),transparent:true,depthWrite:false}));
     shadow.rotation.x=-Math.PI/2;shadow.position.y=0.04;shadow.renderOrder=5;sc.add(shadow);
     // v7.9: park view = the car on a simple flat ground pad with its shadow (nothing else)
-    const gdc=document.createElement('canvas');gdc.width=gdc.height=128;
-    {const gx=gdc.getContext('2d'),gg=gx.createRadialGradient(64,64,0,64,64,64);gg.addColorStop(0,'rgba(255,255,255,1)');gg.addColorStop(.62,'rgba(255,255,255,.9)');gg.addColorStop(1,'rgba(255,255,255,0)');gx.fillStyle=gg;gx.fillRect(0,0,128,128);}
-    const groundPad=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(gdc),transparent:true,depthWrite:false,opacity:0}));
+    function padTex(dark){
+      const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),R=256;
+      const g=x.createRadialGradient(R,R,0,R,R,R*0.9);
+      if(dark){g.addColorStop(0,'#3b4052');g.addColorStop(1,'#1f222c');}else{g.addColorStop(0,'#ffffff');g.addColorStop(1,'#d3d6e0');}
+      x.fillStyle=g;x.beginPath();x.arc(R,R,R*0.9,0,Math.PI*2);x.fill();
+      const line=dark?'rgba(255,255,255,.16)':'rgba(30,36,52,.16)',acc=dark?'#7fa0ff':'#3e6ae1';
+      x.lineWidth=2;x.strokeStyle=line;
+      for(const f of [0.3,0.5,0.7]){x.beginPath();x.arc(R,R,R*f,0,Math.PI*2);x.stroke();}
+      for(let i=0;i<72;i++){const a=i/72*Math.PI*2,l=(i%6===0)?0.07:0.035;x.lineWidth=(i%6===0)?2.5:1.5;
+        x.beginPath();x.moveTo(R+Math.cos(a)*R*(0.9-l),R+Math.sin(a)*R*(0.9-l));x.lineTo(R+Math.cos(a)*R*0.9,R+Math.sin(a)*R*0.9);x.stroke();}
+      x.lineWidth=6;x.strokeStyle=acc;x.globalAlpha=0.95;x.beginPath();x.arc(R,R,R*0.9,0,Math.PI*2);x.stroke();x.globalAlpha=1;
+      x.lineWidth=14;x.strokeStyle=acc;x.globalAlpha=0.18;x.beginPath();x.arc(R,R,R*0.93,0,Math.PI*2);x.stroke();x.globalAlpha=1;
+      const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;
+    }
+    const padL=padTex(false),padD=padTex(true);
+    const groundPad=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:padL,transparent:true,depthWrite:false,opacity:0}));
     groundPad.rotation.x=-Math.PI/2;groundPad.position.y=0.02;groundPad.renderOrder=0;groundPad.visible=false;sc.add(groundPad);
     const glow=new THREE.Mesh(car.glow.geometry,car.glow.material);glow.rotation.x=-Math.PI/2;glow.position.y=0.07;glow.renderOrder=6;glow.visible=false;sc.add(glow);
 
@@ -1934,7 +2307,7 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
       const R={m:m,g:g,pos:pos,col:col};ribbons.push(R);return R;
     }
     const rRoad=ribbon(M_ROAD,1),rEdgeL=ribbon(M_LINE,2),rEdgeR=ribbon(M_LINE,2),rCen=ribbon(M_LINE,2),
-          rRailL=ribbon(M_RAIL,3),rRailR=ribbon(M_RAIL,3),rPathL=ribbon(M_PATH,4),rPathR=ribbon(M_PATH,4);
+          rRailL=ribbon(M_RAIL,3),rRailR=ribbon(M_RAIL,3),rPathL=ribbon(M_PATH,4),rPathR=ribbon(M_PATH,4),rPathC=ribbon(M_PATH,3);
     function quadAt(R,i,a,b,c,d,y0,y1){ // a,b at y0 ; c,d at y1 (a-b-c-d going round)
       const p=R.pos,o=i*18;
       p[o]=a[0];p[o+1]=y0;p[o+2]=a[1];p[o+3]=b[0];p[o+4]=y0;p[o+5]=b[1];p[o+6]=c[0];p[o+7]=y1;p[o+8]=c[1];
@@ -1977,7 +2350,7 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
       at(A,j,d1);at(B,j,d2);at(C,j+1,d2);at(D,j+1,d1);quadAt(R,i,A,B,C,D,y+LY[j],y+LY[j+1]);
     }
     // v7.5: clipped strip - a band between two fixed distances ahead of the car (clip interpolated inside the segment), so the FSD lines have a steady start and end and never pop segment by segment
-    function bandClip(R,i,j,d1,d2,y,zs,ze){
+    function bandClip(R,i,j,d1,d2,y,zs,ze,am){
       const z0=LZ[j],z1=LZ[j+1];if(Math.max(z0,z1)<=zs||Math.min(z0,z1)>=ze||Math.abs(z1-z0)<1e-5){NIL(R,i);return;}
       let t0=clamp((zs-z0)/(z1-z0),0,1),t1=clamp((ze-z0)/(z1-z0),0,1);if(t0>t1){const t=t0;t0=t1;t1=t;}
       const ax=LX[j]+NX[j]*d1,az=LZ[j]+NZ[j]*d1,bx=LX[j]+NX[j]*d2,bz=LZ[j]+NZ[j]*d2,cx=LX[j+1]+NX[j+1]*d2,cz=LZ[j+1]+NZ[j+1]*d2,dx=LX[j+1]+NX[j+1]*d1,dz=LZ[j+1]+NZ[j+1]*d1;
@@ -1985,7 +2358,7 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
       C[0]=bx+(cx-bx)*t1;C[1]=bz+(cz-bz)*t1;D[0]=ax+(dx-ax)*t1;D[1]=az+(dz-az)*t1;
       quadAt(R,i,A,B,C,D,y+LY[j]+(LY[j+1]-LY[j])*t0,y+LY[j]+(LY[j+1]-LY[j])*t1);
       const al=z=>z<0?Math.pow(clamp(1+z/PATH_BACK,0,1),1.3):clamp((PATH_LEN-z)/25,0,1),q=R.col,o=i*24,zz=[A[1],B[1],C[1],A[1],C[1],D[1]];
-      for(let k=0;k<6;k++)q[o+k*4+3]=al(zz[k]);
+      for(let k=0;k<6;k++)q[o+k*4+3]=al(zz[k])*(am||1);
     }
     function wall(R,i,j,d,h){at(A,j,d);at(B,j+1,d);const p=R.pos,o=i*18,y0=LY[j],y1=LY[j+1];
       p[o]=A[0];p[o+1]=y0;p[o+2]=A[1];p[o+3]=B[0];p[o+4]=y1;p[o+5]=B[1];p[o+6]=B[0];p[o+7]=y1+h;p[o+8]=B[1];
@@ -2025,15 +2398,16 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
       if(Math.abs(dcar)>0.35||!VZ.pSide)VZ.pSide=dcar>=0?1:-1;   // v7.3: hysteresis so the corridor never flips side near the centre line
       const side=VZ.pSide,lc=1.63*side;
       let jp=cj;while(jp<NS-1&&LZ[jp]<0)jp++;   // v7.3: start at the car, never behind it
-      const pathOn=auto||cruiseOn;
+      const pathOn=false;
       for(let j=0;j<NS;j++){
         const gi=i0+j;
         band(rRoad,j,j,-3.6,3.6,0.01);
         band(rEdgeL,j,j,-3.38,-3.2,0.03);band(rEdgeR,j,j,3.2,3.38,0.03);
         if((gi&3)<2)band(rCen,j,j,-0.07,0.07,0.03);else NIL(rCen,j);
         if(railOn(gi&~1)){wall(rRailL,j,j,-PD,0.55);wall(rRailR,j,j,PD,0.55);}else{NIL(rRailL,j);NIL(rRailR,j);}
-        if(pathOn&&j<NS-1){bandClip(rPathL,j,j,lc-1.4,lc-1.12,0.05,-PATH_BACK,PATH_LEN);bandClip(rPathR,j,j,lc+1.12,lc+1.4,0.05,-PATH_BACK,PATH_LEN);}
-        else{NIL(rPathL,j);NIL(rPathR,j);}
+        if(pathOn&&j<NS-1){bandClip(rPathL,j,j,lc-1.4,lc-1.12,0.05,-PATH_BACK,PATH_LEN);bandClip(rPathR,j,j,lc+1.12,lc+1.4,0.05,-PATH_BACK,PATH_LEN);
+          if(auto)bandClip(rPathC,j,j,lc-1.12,lc+1.12,0.045,0,PATH_LEN*0.8,0.22);else NIL(rPathC,j);}   // soft translucent fill between the path lines
+        else{NIL(rPathL,j);NIL(rPathR,j);NIL(rPathC,j);}
       }
       for(const R of ribbons){R.g.attributes.position.needsUpdate=true;if(R.col)R.g.attributes.color.needsUpdate=true;}
       updateGround(i0);
@@ -2087,9 +2461,12 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
       const p=LP[shownVeh][key];_v.set(p[0],p[1],p[2]).project(cam);
       return [VZ.rect.x+(_v.x*0.5+0.5)*VZ.rect.w,VZ.rect.y+(1-(_v.y*0.5+0.5))*VZ.rect.h];
     };
-    VZ.resize=function(w,h,k){VZ.k=k;VZ.CW=w/k;VZ.CH=h/k;rd.setSize(w,h,false);};
+    VZ.resize=function(w,h,k){VZ.k=k;VZ.CW=w/k;VZ.CH=h/k;rd.setSize(w,h,false);layoutRects();};
 
-    const RD={x:0,y:0,w:460,h:400},RP={x:0,y:96,w:460,h:330};   // parked: car sits lower so its labels clear the top bar
+    const RD={x:0,y:0,w:460,h:400},RP={x:0,y:96,w:460,h:330};   // v8.0: RD = the map card (proximity / bird's-eye card while driving), RP = the whole viewport (park)
+    function readDriveRect(){const m=document.getElementById('tsScreen2');if(!m)return;const b=m.getBoundingClientRect();if(b.width>20){RD.x=b.left;RD.y=b.top;RD.w=b.width;RD.h=b.height;const x2=RD.x+RD.w,y2=RD.y+RD.h;RP.x=RD.x;RP.y=RD.y;RP.w=RD.w;RP.h=RD.h;}}   // v8.3: the park preview keeps the drive card's size   // v8.2: the park preview grows up and to the left of the map card so the whole car fits   // v8.1: park car view uses the exact same card as the drive view
+    function layoutRects(){readDriveRect();}
+    function parkDist(asp){const rr=Math.hypot(VC.cl,VC.cw)+0.6,fv=28*Math.PI/180,half=Math.min(fv/2,Math.atan(Math.tan(fv/2)*asp));return rr/Math.sin(half)*0.97;}   // v8.2: camera distance that keeps the whole vehicle (and open lids) in frame
     const carPt=new THREE.Vector3(0,0.9,0);
     const lerp3=(a,b,e,o)=>{o.set(a.x+(b.x-a.x)*e,a.y+(b.y-a.y)*e,a.z+(b.z-a.z)*e);return o;};
     let topE=0;const tPos=new THREE.Vector3(),tTgt=new THREE.Vector3();
@@ -2117,12 +2494,12 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
       carG.position.y=(car.sp||0)*pkF;   // road heights are relative to the car, so a jump simply lets the road drop away
       hgG.rotation.copy(carG.rotation);hgG.position.y=carG.position.y;   // (v7.8: this line had been swallowed by the comment above, so the beams never followed the body)
       // road
-      const showRoad=pk<0.98;
+      const showRoad=VZ.tgt===0&&(VZ.topK||0)>0.01&&pk<0.98;   // v8.2: the road only exists in the bird's-eye (sensor) view, never in the park transition
       for(const R of ribbons)R.m.visible=showRoad;
       M_ROAD.opacity=M_LINE.opacity=M_RAIL.opacity=M_PATH.opacity=1-e;
       M_PATH.color.setHex(auto?VZ.pathBlue:VZ.pathGrey);
       if(showRoad)updateRoad();
-      if(pk>0.3)hideObs();
+      if(pk>0.3||!showRoad)hideObs();
       // camera
       const lenK=clamp(VC.cl/2.05,0.85,1.85);
       dPos.set(0,3.6*lenK+0.7,-(7.4*lenK+1.0));dTgt.set(0,0.5,6+3*lenK);
@@ -2131,26 +2508,35 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
        dPos.set(r0*Math.cos(e1)*Math.sin(a1),r0*Math.sin(e1),r0*Math.cos(e1)*Math.cos(a1));   // orbit the drive camera around the car
        dTgt.lerp(carPt,clamp(Math.hypot(VZ.yaw,VZ.pitch)*3+VZ.rvA*1.5,0,1));}                            // ...and look at the car once orbited
       {  // v6.9: sensors active -> swing up to a bird's-eye view of the car, and back down a moment after everything is clear
-        const want=VZ.tgt===0&&PX.list.length>0;VZ.pxT=want?(VZ.pxT||0)+dt:0;VZ.topHold=VZ.pxT>=1.0?1.4:Math.max(0,(VZ.topHold||0)-dt);if(chillOn&&VZ.tgt===0)VZ.topHold=1.4;   // CHILL: always the bird's-eye view   // only swing up after the sensors have been active for at least 1.5 s
+        const want=VZ.tgt===0&&PX.list.length>0;VZ.pxT=want?(VZ.pxT||0)+dt:0;VZ.topHold=VZ.pxT>=1.0?1.4:Math.max(0,(VZ.topHold||0)-dt);if(chillOn&&VZ.tgt===0)VZ.topHold=1.4;if(VZ.tgt!==0){VZ.topHold=0;VZ.pxT=0;}   // CHILL: always the bird's-eye view   // only swing up after the sensors have been active for at least 1.5 s
         VZ.topK=(VZ.topK||0)+clamp((VZ.topHold>0?1:0)-(VZ.topK||0),-dt/0.55,dt/0.55);
         topE=VZ.topK*VZ.topK*(3-2*VZ.topK);
         if(topE>0){tPos.set(0,10.5*lenK+1,-0.9);tTgt.set(0,0,0.5);dPos.lerp(tPos,topE);dTgt.lerp(tTgt,topE);}
       }
-      const az=0.65-VZ.yaw,el=clamp(0.2+VZ.pitch,0.1,0.45),Dd=7.4*lenK*1.4;
-      pPos.set(Dd*Math.sin(az)*Math.cos(el),Dd*Math.sin(el)+0.6,Dd*Math.cos(az)*Math.cos(el));pTgt.set(0,0.75,0);
+      const az=0.65-VZ.yaw,el=clamp(0.2+VZ.pitch,0.1,0.45),Dd=parkDist(RP.w/RP.h);
+      pPos.set(Dd*Math.sin(az)*Math.cos(el),Dd*Math.sin(el)+0.6,Dd*Math.cos(az)*Math.cos(el));pTgt.set(0,1.25,0);
       cam.position.copy(lerp3(dPos,pPos,e,tmpP));cam.lookAt(lerp3(dTgt,pTgt,e,tmpT));
       cam.fov=55+(28-55)*e+topE*8;
       const r=VZ.rect;r.x=RD.x+(RP.x-RD.x)*e;r.y=RD.y+(RP.y-RD.y)*e;r.w=RD.w+(RP.w-RD.w)*e;r.h=RD.h+(RP.h-RD.h)*e;
-      cam.aspect=r.w/r.h;cam.zoom=zoomT;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
+      cam.aspect=r.w/r.h;cam.zoom=zoomT+(1-zoomT)*e;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
       // v7.9: park = car + flat ground pad + shadow; road / terrain / underglow fade out
       shadow.visible=true;
-      {const gp=groundPad.material;gp.color.setHex(VZ.dark?0x30323a:0xd6d7dd);gp.opacity=e*0.95;groundPad.visible=e>0.01;groundPad.scale.setScalar(9.5*lenK);}
+      {const gp=groundPad.material,tx=VZ.dark?padD:padL;if(gp.map!==tx){gp.map=tx;gp.needsUpdate=true;}gp.opacity=e;groundPad.visible=e>0.01;groundPad.scale.setScalar(2.05*(Math.hypot(VC.cl,VC.cw)+0.5));}
       glow.visible=!!car.glow.visible&&e<0.5;
-      {const tr=pk>0.001;if(M_GRD.transparent!==tr){M_GRD.transparent=tr;M_GRD.needsUpdate=true;}M_GRD.opacity=1-e;gMesh.visible=pk<0.98;}
+      {const tr=pk>0.001;if(M_GRD.transparent!==tr){M_GRD.transparent=tr;M_GRD.needsUpdate=true;}M_GRD.opacity=1-e;gMesh.visible=showRoad;}
       updateProxViz();updateHeadGlow();
       const k=VZ.k;
-      rd.setViewport(Math.round(r.x*k),Math.round((VZ.CH-r.y-r.h)*k),Math.round(r.w*k),Math.round(r.h*k));
-      rd.render(sc,cam);
+      VZ._rt=(VZ._rt||0)+dt;if(VZ._rt>0.3){VZ._rt=0;readDriveRect();}
+      // v8.0: park = full-screen car view; drive = the 3D view only appears (as a card over the map) while the sensors / CHILL bird's-eye view is up
+      const vis=pk>0.02||(VZ.topK||0)>0.01;
+      if(vis!==VZ._vis){VZ._vis=vis;cv.classList.toggle('vzOff',!vis);}
+      if(cv._z!=='4'){cv._z='4';cv.style.zIndex='4';}
+      const ca=Math.max(clamp(pk*2.5,0,1),clamp((VZ.topK||0)*4,0,1));{const o=ca.toFixed(2);if(cv._o!==o){cv._o=o;cv.style.opacity=o;}}   // fade out instead of morphing across the screen
+      {const bg=VZ.bgEl||(VZ.bgEl=document.getElementById('tsBgDrive')),rad='26px';
+       {const k2=r.x.toFixed(1)+'|'+r.y.toFixed(1)+'|'+r.w.toFixed(1)+'|'+r.h.toFixed(1)+'|'+(vis?(VZ.tgt===1?clamp(pk*6,0,1):ca):0).toFixed(2);if(bg._k!==k2){bg._k=k2;bg.style.left=r.x.toFixed(1)+'px';bg.style.top=r.y.toFixed(1)+'px';bg.style.width=r.w.toFixed(1)+'px';bg.style.height=r.h.toFixed(1)+'px';bg.style.opacity=(vis?(VZ.tgt===1?clamp(pk*6,0,1):ca):0).toFixed(2);bg.style.borderRadius=rad;}}
+       {const cp='inset('+r.y.toFixed(1)+'px '+(VZ.CW-r.x-r.w).toFixed(1)+'px '+(VZ.CH-r.y-r.h).toFixed(1)+'px '+r.x.toFixed(1)+'px round '+rad+')';if(cv._cp!==cp){cv._cp=cp;cv.style.clipPath=cp;}}}
+      if(vis){rd.setViewport(Math.round(r.x*k),Math.round((VZ.CH-r.y-r.h)*k),Math.round(r.w*k),Math.round(r.h*k));
+        rd.render(sc,cam);}
     };
     // drag to turn the car on the park screen
     let lx0=0,ly0=0;
@@ -2177,6 +2563,7 @@ window.addEventListener('keydown',e=>{
   if(e.repeat)return;
   switch(e.code){
     case 'KeyF':setAuto(!auto);break;
+    case 'Enter':case 'NumpadEnter':if(AP.wait){e.preventDefault();apResume();}break;
     case 'KeyG':setChill(!chillOn);break;
     case 'KeyQ':setCruise(!cruiseOn);break;
     case 'Equal':case 'NumpadAdd':nudgeCruise(5);break;
@@ -2191,12 +2578,8 @@ window.addEventListener('keydown',e=>{
     case 'Comma':setSignal(1);break;
     case 'Period':setSignal(2);break;
     case 'KeyU':toggleUnit();break;
-    case 'KeyT':toggleTune();break;
     case 'ShiftLeft':case 'ShiftRight':if(started)setBoost(!boostOn);break;
-    case 'KeyK':toggleKb();break;
-    case 'KeyV':toggleCar();break;
     case 'KeyM':{const m=document.getElementById('mute');m.checked=!m.checked;applyVol();toast(m.checked?'Muted':'Sound on');break;}
-    case 'Escape':document.getElementById('panel').classList.toggle('hidden');break;
   }
 });
 window.addEventListener('keyup',e=>{if(KEYMAP[e.code]){keys[KEYMAP[e.code]]=false;e.preventDefault();}});
@@ -2207,13 +2590,20 @@ window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
    ===================================================================== */
 let chillOn=false,manualGears=false,selGear='P';const CHILL_MAX=20*0.44704;   // CHILL top speed: 20 mph
 let auto=false,camMode=0,tod=15.5,todAuto=false,rainTarget=0,rainAmt=0,cruiseOn=false,cruiseSet=100,cruiseI=0,maxOn=true,maxKmh=100,time=0;
+const FSD={msg:'',sev:0,msgT:-9,mw:'',mwT:0,sw:0,flash:'',flashSev:0,flashT:-9};   // v7.9.1: status shown in the FSD pill (same fields as v8.0)
+function fsdFlash(t,sev){FSD.flash=t;FSD.flashSev=sev;FSD.flashT=time;toast(t,sev,2200,true);}
 const camNames=['CHASE','HOOD','INTERIOR','DRONE'];
-const $=id=>document.getElementById(id);
+const _dc=new Map();const $=id=>{let e=_dc.get(id);if(!e||!e.isConnected){e=document.getElementById(id);if(e)_dc.set(id,e);}return e;};   // v8.1: cached lookups
 let useMph=false;try{useMph=localStorage.getItem('slowroads.unit')==='mph';}catch(e){}
 let UF=useMph?0.621371:1,UL=useMph?'mph':'km/h';
 const su=k=>Math.round(k*UF)+' '+UL;
-let toastT=0;
-function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1800);}
+let toastT=0,toastUntil=0,popStatus=false;
+/* v8.2: one popup design for the whole game (pill under the title). Short notices (toast / FSD events) and standing FSD / cruise status share it. */
+function showPop(msg,sev,fsd){const t=$('toast'),x=$('toastTxt');if(x.textContent!==msg)x.textContent=msg;const k='show s'+(sev||0)+(fsd?' fsd':'');if(t.className!==k)t.className=k;}
+function hidePop(){const t=$('toast');if(t.className!=='')t.className='';}
+function toast(msg,sev,ms,fsd){showPop(msg,sev,fsd);toastUntil=performance.now()+(ms||1800);clearTimeout(toastT);toastT=setTimeout(()=>{toastUntil=0;if(!popStatus)hidePop();},ms||1800);}
+(function(){const b=$('brand'),go=()=>window.open('https://github.com/cyrusibrahim13-rgb/SlowRoads','_blank','noopener');
+  b.addEventListener('click',go);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();go();}});})();
 /* v6.9: turn signals (0 off, 1 left, 2 right) */
 let sig=0,haz=false,sigT0=0,sigOn=false,sigPeak=0,sigPrev=false;
 function setHaz(on){haz=on;sigT0=time;sigPrev=false;toast(on?'Hazard lights on':'Hazard lights off');}
@@ -2222,13 +2612,29 @@ function setSignal(n,silent){
   sig=n;sigPeak=0;sigT0=time;sigPrev=false;
   if(!silent)toast(n===1?'Left turn signal':n===2?'Right turn signal':'Turn signal off');
 }
-function setAuto(on,silent){
-  if(on&&chillOn){toast('FSD is not available in CHILL');$('auto').checked=false;return;}
+/* v7.11: FSD stuck -> stop, warn, wait for the driver */
+function apClear(){   // forget any manoeuvre and progress history, close the warning
+  AP.wait=false;AP.ready=false;AP.ps=null;AP.pt=0;AP.mv=0;AP.mvN=0;AP.mvD=0;AP.mvStop=false;AP.stuck=0;AP.wd=0;AP.hold=0;AP.zero=0;AP.dec=0;AP.thr=0;AP.braking=false;AP.msg='';AP.st=AP.mst=car.steer;
+  $('stuckWarn').classList.remove('show');
+}
+function apResume(){
+  if(!auto||!AP.wait||!AP.ready)return;
+  apClear();FSD.msg='';FSD.mw='';FSD.sev=0;fsdFlash('FSD continuing',0);
+}
+function apWaitUpdate(g){   // keeps the warning text and Continue button in step with where the car is
+  const near=Math.abs(g.d)<=2.5;
+  AP.ready=near&&!keys.w&&!keys.s&&Math.abs(car.vf)<0.5;
+  const t=near?'The car is near the center. Release the controls, then press Continue.':'Please move the car near the center of the road to keep going (W A S D or arrow keys), then press Continue.';
+  if($('swTxt').textContent!==t)$('swTxt').textContent=t;
+  $('swGo').disabled=!AP.ready;
+}
+function setAuto(on,silent,why){
+  if(on&&chillOn){fsdFlash('FSD unavailable in CHILL',2);$('auto').checked=false;return;}
   if(!on&&auto&&manualGears)syncSelGear();
-  if(on!==auto){if(on)playApOn();else playApOff();}
-  if(on&&!auto){AP.st=car.steer;AP.dec=0;AP.thr=0;AP.braking=false;}
+  if(on!==auto){if(on)playApOn();else playApOff();apClear();}
+  if(on&&!auto){AP.msg='';AP.st=car.steer;AP.dec=0;AP.thr=0;AP.braking=false;FSD.msg='';FSD.mw='';FSD.sev=0;fsdFlash('FSD engaged',0);}
+  if(!on&&auto){FSD.msg='';FSD.mw='';FSD.sev=0;fsdFlash(why?'FSD disengaged \u00b7 '+why:'FSD disengaged',why?1:0);}
   auto=on;$('auto').checked=on;$('chipAuto').classList.toggle('on',on);$('maxBox').classList.toggle('dis',!on);
-  if(!silent)toast(on?'FSD on':'FSD off');
 }
 function syncSelGear(){selGear=car.vf<-0.5?'R':(Math.abs(car.vf)<1.5?'P':'D');}
 function gearManual(){return manualGears&&!chillOn&&!auto;}
@@ -2331,6 +2737,8 @@ $('maxSpd').addEventListener('input',e=>{maxKmh=parseFloat(e.target.value);$('ma
 $('camBtn').onclick=cycleCam;
 $('shadows').addEventListener('change',e=>{dirLight.castShadow=e.target.checked;});
 $('resetBtn').onclick=()=>resetCar();
+$('swGo').onclick=()=>apResume();
+$('swOff').onclick=()=>setAuto(false);
 $('vol').addEventListener('input',applyVol);
 $('mute').addEventListener('change',applyVol);
 $('menuBtn').onclick=()=>$('panel').classList.toggle('hidden');
@@ -2345,6 +2753,8 @@ function setTune(open){$('tunePanel').classList.toggle('hidden',!open);$('engBtn
 function toggleTune(){clearTimeout(kbAuto);const o=$('tunePanel').classList.contains('hidden');setTune(o);if(o){setKb(false);setCar(false);setGfx(false);}}
 function setGfx(open){$('gfxPanel').classList.toggle('hidden',!open);$('tbGfx').classList.toggle('active',open);}
 function toggleGfx(){clearTimeout(kbAuto);const o=$('gfxPanel').classList.contains('hidden');setGfx(o);if(o){setKb(false);setCar(false);setTune(false);}}
+document.querySelectorAll('.pClose').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();clearTimeout(kbAuto);const id=b.dataset.close;
+  if(id==='panel')$('panel').classList.add('hidden');else if(id==='kbPanel')setKb(false);else if(id==='carPanel')setCar(false);else if(id==='tunePanel')setTune(false);else if(id==='gfxPanel')setGfx(false);}));
 $('tbGfx').onclick=toggleGfx;$('fpsCtl').onclick=toggleGfx;
 $('engBtn').onclick=toggleTune;
 /* tuning sliders (saved in localStorage) */
@@ -2412,10 +2822,10 @@ $('carBtn').onclick=toggleCar;
 
 /* ---- car customization (saved in localStorage) ---- */
 const SW=['#d8432f','#ff8a2a','#f2c230','#4cc46a','#16b5a6','#2f7bff','#7a5cff','#e24fb1','#f2f2ee','#2a2e35'];
-const CDEF={body:'#d8432f',roof:'#e8e4da',glowOn:false,glow:'#5ff2ff',veh:'car',pt:'gas'};
+const CDEF={body:'#d8432f',roof:'body',glowOn:false,glow:'#5ff2ff',veh:'car',pt:'gas'};
 const cust=Object.assign({},CDEF);
 try{const s=JSON.parse(localStorage.getItem('slowroads.car')||'null');if(s)Object.assign(cust,s);}catch(e){}
-if(!VEH[cust.veh])cust.veh='car';if(cust.pt!=='ev'&&cust.pt!=='gas')cust.pt='gas';
+if(cust.roof!=='black')cust.roof='body';if(!VEH[cust.veh])cust.veh='car';if(cust.pt!=='ev'&&cust.pt!=='gas')cust.pt='gas';
 const vehLabel=()=>VEH[cust.veh].name+' \u00b7 '+(cust.pt==='ev'?'Electric':'Gas');
 let shownVeh=null,shownPt=null,dashDirty=true;
 function applyVehicle(){
@@ -2434,9 +2844,10 @@ function applyVehicle(){
   dashDirty=true;
 }
 function applyCust(save){
-  car.bodyMat.color.set(cust.body);car.roofMat.color.set(cust.roof);
+  car.bodyMat.color.set(cust.body);car.roofMat.color.set(cust.roof==='black'?'#111315':cust.body);
   car.glow.visible=!!cust.glowOn;car.glow.material.color.set(cust.glow);
-  ['body','roof'].forEach(k=>{
+  document.querySelectorAll('#roofSeg button').forEach(b=>b.classList.toggle('on',b.dataset.r===cust.roof));
+  ['body'].forEach(k=>{
     document.querySelectorAll('#'+k+'Sw button').forEach(b=>b.classList.toggle('on',b.dataset.c.toLowerCase()===String(cust[k]).toLowerCase()));
     $(k+'Col').value=cust[k];
   });
@@ -2446,7 +2857,8 @@ function applyCust(save){
   applyVehicle();vizApply();
   if(save){try{localStorage.setItem('slowroads.car',JSON.stringify(cust));}catch(e){}}
 }
-['body','roof'].forEach(k=>{
+document.querySelectorAll('#roofSeg button').forEach(b=>b.onclick=()=>{cust.roof=b.dataset.r;applyCust(true);});
+['body'].forEach(k=>{
   const box=$(k+'Sw');
   SW.forEach(c=>{
     const b=document.createElement('button');b.dataset.c=c;b.title=c;b.style.setProperty('--c',c);
@@ -2467,7 +2879,6 @@ function startGame(relax){
   $('start').classList.add('gone');
   initAudio();
   if(relax)setAuto(true);
-  setKb(true);kbAuto=setTimeout(()=>setKb(false),10000);
 }
 window.addEventListener('resize',()=>{
   renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
@@ -2496,7 +2907,7 @@ function updateRoadWarn(dt,g){
   else if(RW.wrongT>0.5||(RW.mode===1&&wrongNow))m=1;
   if(m!==RW.mode)setRoadWarn(m);
   if(!m){stopWarnSound('danger','road');return;}
-  RW.t+=dt;RW.beep-=dt;
+  RW.t=(auto&&AP.wait)?0:RW.t+dt;RW.beep-=dt;
   if(RW.beep<=0){playWarnSound('danger',0.25,'road');RW.beep=0.25;}
   if(RW.t>=10){resetCar();return true;}
 }
@@ -2528,6 +2939,7 @@ function updateProx(dt,g){
 }
 function resetCar(){
   setRoadWarn(0);RW.offT=RW.wrongT=0;
+  AP.ps=null;AP.mv=0;
   const i=nearestIdx(car.x,car.z,car.idx),p=pts[i],q=pts[i+1];
   car.x=p.x;car.z=p.z;car.h=Math.atan2(q.x-p.x,q.z-p.z);car.vx=car.vz=0;car.vf=0;car.steer=0;car.yawRate=0;car.idx=i;car.pkX=undefined;car.gearLatch=false;car.gearRamp=1;
   car.gear=0;car.shiftT=0;car.lean=0;car.drift=car.skid=0;skLast[0]=skLast[1]=null;
@@ -2538,7 +2950,7 @@ function resetCar(){
      same gains work at 20 or 250 km/h (no weaving at speed, no lazy turn-in when slow)
    - the speed profile looks ~250 m ahead and brakes early enough to take every bend inside the grip limit */
 const LANE_C=1.64,FSD_MAX=100*1.609344/3.6;   // v7.5: FSD speed ceiling, 100 mph in m/s
-const AP={sI:0.3,st:0,dec:0,thr:0,braking:false,rev:0,revD:0,stuck:0,hold:0,zero:0,wd:0,mv:0,mvD:0,mvN:0,mvStop:false,sF:1,legT:0,mst:0,Lp:0};
+const AP={wait:false,ready:false,ps:null,pt:0,msg:'',sI:0.3,st:0,dec:0,thr:0,braking:false,rev:0,revD:0,stuck:0,hold:0,zero:0,wd:0,mv:0,mvD:0,mvN:0,mvStop:false,sF:1,legT:0,mst:0,Lp:0};
 function apLanePt(u){            // point on the lane centre line at fractional point index u
   const i=Math.floor(u),f=u-i,p=pts[i],q=pts[i+1],h=lerp(p.h,q.h,f);
   return {x:lerp(p.x,q.x,f)-Math.cos(h)*LANE_C,z:lerp(p.z,q.z,f)+Math.sin(h)*LANE_C};
@@ -2617,6 +3029,14 @@ function autopilot(dt){
   const v=Math.max(car.vf,0);
   ensurePoints(car.idx+80);
   const gg=groundAt(car.x,car.z,car.idx),xte=gg.d-LANE_C;
+  // v7.11: stuck = no 6 m of new road covered in 10 s, or a turn-around that keeps shuffling back and forth
+  const prog=(gg.i+gg.t)*STEP;
+  if(AP.ps===null||prog>AP.ps+6||prog<AP.ps-30){AP.ps=prog;AP.pt=0;}else AP.pt+=dt;
+  if(AP.pt>10||(AP.mv&&AP.mvN>=7)){
+    apClear();AP.wait=true;AP.msg='Waiting for you';
+    $('stuckWarn').classList.add('show');apWaitUpdate(gg);playWarnSound('danger',0.25,'stuck');
+    return {thr:car.vf<-0.3?1:0,brk:car.vf>0.3?1:0,st:0};
+  }
   // --- steering: pure pursuit towards the lane centre, a little ahead
   const Ld=clamp(4.5+0.55*v,5.5,32),T=apLanePt(gg.i+gg.t+Ld/STEP);
   const dx=T.x-car.x,dz=T.z-car.z,dist=Math.max(Math.hypot(dx,dz),1);
@@ -2626,6 +3046,7 @@ function autopilot(dt){
   let cmd=-Math.atan(kappa*VC.wb)/ms;
   cmd=clamp(cmd,-1,1);
   AP.st+=(cmd-AP.st)*(1-Math.exp(-dt*12));                              // soften tiny jitters
+  AP.msg=AP.braking?'Slowing for curve':(Math.abs(gg.d)>3.4?'Returning to road':(Math.abs(xte)>1.2?'Returning to lane':''));   // status text only (display)
   // --- speed (v6.8): look ahead, brake only as hard as the next bend really needs, ease in and out
   const aBrkMax=VC.brake*(tune.brake/100)*(1-0.3*wetFactor()),aLat=1.0*VC.lat*(car.gripMul||1);   // v7.1: keep a wider grip margin in bends
   let cap=maxOn?maxKmh/3.6:FSD_MAX;
@@ -2685,7 +3106,7 @@ function autopilot(dt){
     // v7.2.1: while turning around the whole road width is usable (either lane); success = pointing along the road, not at the lane centre
     const hrA=lerp(pts[gg.i].h,pts[gg.i+1].h,gg.t),alRoad=()=>wrapPi(hrA-car.h);
     if(AP.mv){
-      AP.legT+=dt;
+      AP.legT+=dt;AP.msg='Turning around';
       const al=alRoad(),gF=Math.min(clr,edgeGap(1.2)),gR=Math.min(clrB,edgeGap(-1.2));
       const sp=Math.abs(car.vf);
       if(AP.Lp>0?apEnv().aligned(car.x,car.z,car.h):(Math.abs(al)<0.6&&clr>8&&edgeGap(6)>0.8&&edgeGap(12)>0.5&&(sp<9||AP.mv>0)||(AP.mv>0&&Math.abs(al)<1.0&&gF>4&&clr>6&&edgeGap(4)>0.6))||AP.mvN>30){AP.mv=0;AP.hold=1.0;AP.mvN=0;AP.mvStop=false;}
@@ -2720,7 +3141,7 @@ function autopilot(dt){
     const wrongWay=Math.abs(alRoad())>1.9||Math.abs(wrapPi(Math.atan2(T.x-car.x,T.z-car.z)-car.h))>2.0;
     if(wrongWay&&!AP.hold&&v>=0.8){thr=0;brk=1;AP.thr=0;AP.dec=Math.max(AP.dec,aBrkMax*0.8);}
     if(clr<stopD&&v>0.5&&!(clr>stopD*0.9&&brk>0.9)){const k=clamp((stopD-clr)/Math.max(stopD*0.6,1),0.35,1);
-      thr=0;brk=Math.max(brk,k);AP.thr=0;AP.dec=Math.max(AP.dec,aBrkMax*k*0.6);}
+      thr=0;brk=Math.max(brk,k);AP.thr=0;AP.dec=Math.max(AP.dec,aBrkMax*k*0.6);AP.msg='Slowing for obstacle';}
     if(railOn(gg.i&~1)){
       if(rvo>0.3&&rgap/rvo<0.9&&rgap<3){thr=0;brk=1;AP.thr=0;AP.dec=Math.max(AP.dec,aBrkMax*0.8);}
       railBlk=rgap<0.45&&v<2.5;
@@ -2772,6 +3193,71 @@ skGeo.setAttribute('position',new THREE.BufferAttribute(skPos,3));
 const skMesh=new THREE.Mesh(skGeo,new THREE.MeshBasicMaterial({color:0x0b0b0d,transparent:true,opacity:0.5,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-8}));
 skMesh.frustumCulled=false;skMesh.renderOrder=1;scene.add(skMesh);
 let skI=0,skWas=false;const skLast=[null,null];
+/* v8.1: FSD / cruise lane lines drawn on the real road */
+const FP_NP=40,FP_BACK=8;
+const fpPos=new Float32Array(3*FP_NP*2*3),fpCol=new Float32Array(3*FP_NP*2*4),fpIdx=[];
+for(let st=0;st<3;st++)for(let j=0;j<FP_NP-1;j++){const a=(st*FP_NP+j)*2;fpIdx.push(a,a+1,a+3,a,a+3,a+2);}
+const fpGeo=new THREE.BufferGeometry();
+fpGeo.setAttribute('position',new THREE.BufferAttribute(fpPos,3));
+fpGeo.setAttribute('color',new THREE.BufferAttribute(fpCol,4));
+fpGeo.setIndex(fpIdx);
+const fpMesh=new THREE.Mesh(fpGeo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-10,polygonOffsetUnits:-10}));
+fpMesh.frustumCulled=false;fpMesh.renderOrder=2;fpMesh.visible=false;scene.add(fpMesh);
+let fpSide=1;
+function updateFsdPath(){
+  const on=auto||cruiseOn;fpMesh.visible=on;if(!on)return;
+  const g=groundAt(car.x,car.z,car.idx);
+  if(Math.abs(g.d)>0.35)fpSide=g.d>=0?1:-1;
+  const lc=1.63*fpSide,fr=g.i+g.t,i0=Math.max(0,g.i-FP_BACK);
+  const bands=[[lc-1.4,lc-1.12,1],[lc+1.12,lc+1.4,1],[lc-1.12,lc+1.12,0.2]];
+  const cr=auto?0.30:0.72,cg=auto?0.50:0.73,cb=auto?1.0:0.78;
+  for(let st=0;st<3;st++){
+    const b=bands[st],am=(st===2&&!auto)?0:b[2];
+    for(let j=0;j<FP_NP;j++){
+      const p=pts[Math.min(pts.length-1,i0+j)],rx=-Math.cos(p.h),rz=Math.sin(p.h),d=(i0+j-fr)*STEP;
+      const al=(d<0?Math.pow(Math.max(0,1+d/30),1.3):Math.min(1,Math.max(0,(110-d)/30)))*am;
+      for(let k=0;k<2;k++){
+        const o=b[k],v=(st*FP_NP+j)*2+k;
+        fpPos[v*3]=p.x+rx*o;fpPos[v*3+1]=p.y+0.06;fpPos[v*3+2]=p.z+rz*o;
+        fpCol[v*4]=cr;fpCol[v*4+1]=cg;fpCol[v*4+2]=cb;fpCol[v*4+3]=al;
+      }
+    }
+  }
+  fpGeo.attributes.position.needsUpdate=true;fpGeo.attributes.color.needsUpdate=true;
+}
+/* v8.2: parking-sensor arcs drawn on the real road around the car (same arcs as the bird's-eye view) */
+const PXG=[],pgRing=new THREE.RingGeometry(0.86,1,24,1,-0.62,1.24);
+const pgTex=(function(){const cv=document.createElement('canvas');cv.width=cv.height=64;const x=cv.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(cv);})();
+const pgMat=o=>new THREE.MeshBasicMaterial(Object.assign({transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-12,polygonOffsetUnits:-12},o));
+for(let i=0;i<5;i++){
+  const grp=new THREE.Group();grp.visible=false;scene.add(grp);const arcs=[];
+  for(let k=0;k<3;k++){const m=new THREE.Mesh(pgRing,pgMat({color:0xffffff}));m.rotation.x=-Math.PI/2;m.renderOrder=3;m.frustumCulled=false;grp.add(m);arcs.push(m);}
+  const gl=new THREE.Mesh(new THREE.PlaneGeometry(1,1),pgMat({map:pgTex}));gl.rotation.x=-Math.PI/2;gl.renderOrder=3;gl.frustumCulled=false;gl.visible=false;scene.add(gl);
+  PXG.push({g:grp,arcs:arcs,gl:gl});
+}
+function pgColor(d){return d>1.8?0xe9ebf0:d>1.1?0xffd84a:d>0.65?0xff9a1c:d>0.4?0xff5a14:0xff2020;}
+const stopG=document.getElementById('stopTxtG'),pgV=new THREE.Vector3();
+function updateProxGame(){
+  const L=PX.list,on=L.length>0&&scrMode==='drive',c=Math.cos(car.h),sn=Math.sin(car.h);
+  let stopShown=false;
+  for(let i=0;i<PXG.length;i++){
+    const V=PXG[i],h=on?L[i]:null;
+    if(!h){V.g.visible=false;V.gl.visible=false;continue;}
+    const wx=car.x+h.px*c+h.pz*sn,wz=car.z-h.px*sn+h.pz*c,gy=groundAt(wx,wz,car.idx).y+0.14,dxw=h.dx*c+h.dz*sn,dzw=-h.dx*sn+h.dz*c;
+    V.g.visible=true;V.g.position.set(wx,gy,wz);V.g.rotation.y=car.h-Math.atan2(h.dz,h.dx);
+    const col=pgColor(h.d);
+    for(let k=0;k<3;k++){
+      const lit=h.d<(k===2?2.5:k===1?1.6:0.85),m=V.arcs[k];
+      m.visible=lit;m.scale.setScalar((0.5+0.4*k)*1.25);m.material.color.setHex(col);m.material.opacity=h.d>1.8?0.7:0.95;
+    }
+    const go=clamp((1.3-h.d)/0.9,0,1);
+    V.gl.visible=go>0.02;
+    if(V.gl.visible){V.gl.position.set(wx+dxw*0.35,gy+0.02,wz+dzw*0.35);V.gl.scale.setScalar(1.4+go*1.6);V.gl.material.color.setHex(h.d<0.4?0xff2a18:0xff8a18);V.gl.material.opacity=0.85*go;}
+    if(i===0&&PX.stop){pgV.set(wx+dxw*0.35,gy+0.9,wz+dzw*0.35).project(camera);
+      if(pgV.z<1){stopG.style.left=((pgV.x*0.5+0.5)*innerWidth).toFixed(1)+'px';stopG.style.top=((1-(pgV.y*0.5+0.5))*innerHeight-34).toFixed(1)+'px';stopShown=true;}}
+  }
+  stopG.classList.toggle('show',stopShown);
+}
 function skidClear(){skPos.fill(0);skGeo.attributes.position.needsUpdate=true;skI=0;skLast[0]=skLast[1]=null;}
 const SMN=70,smoke=[];
 const smTex=(function(){const cv=document.createElement('canvas');cv.width=cv.height=64;const x=cv.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,31);
@@ -2914,9 +3400,16 @@ function updateCar(dt){
   car.gripMul=Math.max(0.4,1-0.33*wetK);              // wet asphalt: less lateral grip
   const brakeMul=(tune.brake/100)*(1-0.36*wetK);          // ...and longer braking distances
   const kUp=keys.w,kDn=keys.s,kL=keys.a,kR=keys.d,hb=!!keys.space;
-  if((kL||kR||kUp||kDn)&&auto)setAuto(false);   // v7.3: gas / brake / steering hands control back
+  if((kL||kR||kUp||kDn)&&auto&&!AP.wait)setAuto(false,false,kUp?'accelerator':kDn?'brake':'steering');   // v7.3: gas / brake / steering hands control back
   let thr=kUp?1:0,brk=kDn?1:0,st=(kR?1:0)-(kL?1:0);
-  if(auto){const a=autopilot(dt);thr=a.thr;brk=a.brk;st=a.st;}
+  if(auto&&AP.wait){   // v7.11: the driver has the controls; with no pedal pressed the car stops and stays put
+    if(!kUp&&!kDn){
+      if(Math.abs(car.vf)<0.35){thr=0;brk=0;car.vx=car.vz=0;car.vf=0;}
+      else{thr=car.vf<0?1:0;brk=car.vf>0?1:0;}
+    }
+    apWaitUpdate(groundAt(car.x,car.z,car.idx));
+  }
+  else if(auto){const a=autopilot(dt);thr=a.thr;brk=a.brk;st=a.st;}
   else if(cruiseOn){
     if(kDn||hb)setCruise(false,'Cruise off (brake)');
     else if(!kUp){const c=cruiseCtl(Math.max(car.vf,0),cruiseSet/3.6,dt);thr=c.thr;brk=c.brk;}
@@ -2930,7 +3423,8 @@ function updateCar(dt){
       else if(s){if(car.vf<-0.5)thr=1;else if(car.vf>0.8)brk=1;}
     }else{
       if(g==='P'||g==='N'){if(thr>0)hintGear('In '+g+': select D to drive');thr=0;}
-      if(brk>0&&car.vf<=0.8){brk=0;if(car.vf<-0.5)thr=1;else if(g==='D')hintGear('Select R to reverse');}
+      if(!(brk>0&&car.vf<=0.8)||g!=='D')car.revHinted=false;
+      if(brk>0&&car.vf<=0.8){brk=0;if(car.vf<-0.5)thr=1;else if(g==='D'&&!car.revHinted){car.revHinted=true;toast('Select R to reverse');}}
     }
     if(g==='P'){thr=0;brk=0;}
     // v7.8: no surprise acceleration after a shift. Real braking (pedal against the motion) always works;
@@ -2945,7 +3439,7 @@ function updateCar(dt){
       if(car.vf>=-0.5)thr*=k;if(car.vf<=0.8)brk*=k;
     }
   }else{car.gearLatch=false;car.gearRamp=1;}
-  car.thr=thr;
+  car.thr=thr;car.brk=brk;
   car.brakeOn=!!kDn||hb||(!manR&&brk>0&&car.vf>-0.3);   // brake lights: whenever the back pedal is held, in any gear
   car.drift+=clamp(((hb&&Math.abs(car.vf)>6&&!car.air)?1:0)-car.drift,-dt*1.8,dt*1.9);   // v7.8: slower, symmetric blend into / out of the drift
   const dK=car.drift*car.drift*(3-2*car.drift);   // smoothstep so grip eases away instead of falling off a cliff   // v7.6: handbrake drift amount
@@ -3082,7 +3576,7 @@ function updateCar(dt){
    Camera
    ===================================================================== */
 const camState={h:0,y:0,look:new THREE.Vector3(),off:new THREE.Vector3(20,8,0),droneA:0,init:false};
-const camVel=new THREE.Vector3(),prevCam=new THREE.Vector3(),Q_FLIP=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
+const _sv1=new THREE.Vector3(),_sv2=new THREE.Vector3(),camVel=new THREE.Vector3(),prevCam=new THREE.Vector3(),Q_FLIP=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
 let fovT=66;
 const orb={yaw:0,pitch:0,drag:false,idle:0,ret:false,lx:0,ly:0};
 window.addEventListener('contextmenu',e=>e.preventDefault());
@@ -3124,13 +3618,15 @@ function updateCamera(dt){
   if(camMode===0){
     if(!camState.init){camState.h=car.h;camState.y=car.y+3;camState.look.set(car.x,car.y+1.2,car.z);}
     camState.h+=wrapPi(car.h-camState.h)*Math.min(1,dt*3);
+    {if(car.vf<-0.12)camState.rev=true;else if(car.vf>0.3)camState.rev=false;const want=camState.rev?Math.PI:0;camState.rv=(camState.rv||0);camState.rt=clamp((camState.rt||0)+(camState.rev?1:-1)*dt/0.6,0,1);const tt=camState.rt;camState.rv=Math.PI*tt*tt*(3-2*tt);}   // reversing: the chase camera swings round to the front of the car so you see backwards
+    const rvA=camState.rv,hh=camState.h+rvA;
     const dist=5.8+VC.camD+sp*0.05,hgt=2.4+VC.camH+sp*0.015;
-    const tx=car.x-Math.sin(camState.h)*dist,tz=car.z-Math.cos(camState.h)*dist,ty=car.y+hgt;
+    const tx=car.x-Math.sin(hh)*dist,tz=car.z-Math.cos(hh)*dist,ty=car.y+hgt;
     camState.y=camState.init?lerp(camState.y,ty,1-Math.exp(-dt*6)):ty;
     camera.position.set(tx,camState.y,tz);
     const gy=groundAt(tx,tz,car.idx).y+1.3;
     if(camera.position.y<gy){camera.position.y=gy;camState.y=gy;}
-    const lt=new THREE.Vector3(car.x+Math.sin(car.h)*9,car.y+1.2+VC.lookY,car.z+Math.cos(car.h)*9);
+    const lt=new THREE.Vector3(car.x+Math.sin(car.h+rvA)*9,car.y+1.2+VC.lookY,car.z+Math.cos(car.h+rvA)*9);
     if(camState.init)camState.look.lerp(lt,1-Math.exp(-dt*8));else camState.look.copy(lt);
     camera.lookAt(camState.look);
     fovT=66+sp*0.35;
@@ -3143,7 +3639,7 @@ function updateCamera(dt){
   }else{
     camState.droneA+=dt*0.10;
     const a=camState.droneA,R=20+8*Math.sin(a*0.6),H=7+5*Math.sin(a*0.43+1);
-    camState.off.lerp(new THREE.Vector3(Math.cos(a)*R,H,Math.sin(a)*R),camState.init?1-Math.exp(-dt*1.5):1);
+    camState.off.lerp(_sv1.set(Math.cos(a)*R,H,Math.sin(a)*R),camState.init?1-Math.exp(-dt*1.5):1);
     const cx=car.x+Math.sin(car.h)*10+camState.off.x,cz=car.z+Math.cos(car.h)*10+camState.off.z;
     const gy=groundAt(cx,cz,car.idx).y+2;
     camera.position.set(cx,Math.max(car.y+camState.off.y,gy),cz);
@@ -3158,7 +3654,7 @@ function updateCamera(dt){
     camera.zoom=Math.abs(camera.zoom-zoomT)<0.002?zoomT:lerp(camera.zoom,zoomT,Math.min(1,dt*9));
     camera.updateProjectionMatrix();
   }
-  const cv=new THREE.Vector3().copy(camera.position).sub(prevCam).divideScalar(Math.max(dt,1e-3));
+  const cv=_sv2.copy(camera.position).sub(prevCam).divideScalar(Math.max(dt,1e-3));
   camVel.lerp(cv,0.2);
 }
 
@@ -3529,16 +4025,23 @@ function buildGauge(svg,o){
   return {prog:document.getElementById(o.id+'Prog'),needle:document.getElementById(o.id+'Needle')};
 }
 const GE={tach:null,spd:null,spdMax:280};
-function buildSpeedGauge(){
-  const mph=UF!==1,max=mph?180:280,major=mph?30:40;
-  GE.spdMax=max;
-  GE.spd=buildGauge($('gSpd'),{id:'gspd',max:max,major:major,minor:10,redFrom:null,fmt:v=>v,label:mph?'MPH':'KM/H',c1:'#3e6ae1',c2:'#8fb0ff'});
-  $('gSpd').insertAdjacentHTML('beforeend','<g id="mkCruise" style="display:none"><polygon points="100,20 105.5,7 94.5,7" fill="#27b26a"/></g><g id="mkMax" style="display:none"><polygon points="100,20 105.5,7 94.5,7" fill="#3e6ae1"/></g>');
-}
+function buildSpeedGauge(){GE.spdMax=(UF!==1)?180:280;}   // v8.0: no analog speed dial any more (digital readout on the left)
 buildSpeedGauge();
 function buildTach(){
-  const c=VC.tach[PW.isEV?'ev':'gas'];
-  GE.tach=buildGauge($('gTach'),Object.assign({id:'gtach',fmt:v=>Math.round(v*10)/10,c1:PW.isEV?'#27b26a':'#3e6ae1',c2:'#8fb0ff'},c));
+  const c=VC.tach[PW.isEV?'ev':'gas'],svg=$('gTach'),R=82,id='gtach',c1=PW.isEV?'#2fd27a':'#5b86ff',c2=PW.isEV?'#8ff0bd':'#b8ccff';
+  let s='<defs><linearGradient id="'+id+'Grad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="'+c1+'"/><stop offset="1" stop-color="'+c2+'"/></linearGradient></defs>';
+  s+='<path d="'+garc(GA0,GA1,R)+'" class="gTrack"/>';
+  if(c.redFrom!=null)s+='<path d="'+garc(GA0+(GA1-GA0)*c.redFrom/c.max,GA1,R)+'" class="gRed"/>';
+  s+='<path id="'+id+'Prog" d="'+garc(GA0,GA1,R)+'" pathLength="100" stroke="url(#'+id+'Grad)" class="gProg" stroke-dasharray="0 100"/>';
+  // v8.2: minimalist dial: no needle or numbers, one dot per major step, the value in the middle, a knob riding the arc
+  for(let v=0;v<=c.max+1e-6;v+=c.major){const a=GA0+(GA1-GA0)*v/c.max,q=gpt(a,67),red=c.redFrom!=null&&v>=c.redFrom-1e-6;
+    s+='<circle cx="'+q[0].toFixed(2)+'" cy="'+q[1].toFixed(2)+'" r="1.6" class="gMark'+(red?' red':'')+'"/>';}
+  s+='<text id="'+id+'Val" x="100" y="100" class="gBig" text-anchor="middle" dominant-baseline="central">0</text>';
+  s+='<text x="100" y="131" class="gLbl" text-anchor="middle">'+(PW.isEV?'KW':'RPM \u00d7 1000')+'</text>';
+  if(!PW.isEV)s+='<rect x="80" y="141" width="40" height="26" rx="13" class="gGearBg"/><text id="'+id+'Gear" x="100" y="154.5" class="gGear" text-anchor="middle" dominant-baseline="central">N</text>';
+  s+='<g id="'+id+'Needle" transform="rotate(-120 100 100)"><circle cx="100" cy="'+(100-R)+'" r="5.5" class="gKnob"/></g>';
+  svg.innerHTML=s;
+  GE.tach={prog:document.getElementById(id+'Prog'),needle:document.getElementById(id+'Needle'),gear:document.getElementById(id+'Gear'),val:document.getElementById(id+'Val'),max:c.max,ev:PW.isEV,gs:'',vs:''};
 }
 function setGauge(g,f){
   f=clamp(f,0,1);
@@ -3549,13 +4052,12 @@ function setGauge(g,f){
 /* ---------------- Tesla screen: scaling, canvases, theme ---------------- */
 let TSK=1;
 function fitTesla(){
-  const s=Math.min(1,(innerHeight-80)/928,innerWidth*0.42/488);
-  $('tesla').style.setProperty('--ts',s.toFixed(4));
-  const r=document.documentElement.style;
-  r.setProperty('--tsw',Math.round(488*s+12)+'px');
-  TSK=s*Math.min(devicePixelRatio||1,2);
+  const W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
+  const ms=clamp(Math.min(W*0.26/460,H*0.4/460,(H-440)/396),0.36,0.95);   // map card scale (460 x 396 design px)
+  document.documentElement.style.setProperty('--ms',ms.toFixed(4));
+  TSK=ms*dpr;
   const mc=$('mapCv');mc.width=Math.round(460*TSK);mc.height=Math.round(396*TSK);
-  if(VZ.ok)VZ.resize(Math.round(460*TSK),Math.round(400*TSK),TSK);
+  if(VZ.ok)VZ.resize(Math.round(W*dpr),Math.round(H*dpr),dpr);   // the 3D view spans the whole viewport
 }
 window.addEventListener('resize',fitTesla);
 
@@ -3580,6 +4082,20 @@ const mctx=$('mapCv').getContext('2d');
   mc.addEventListener('pointerup',end);mc.addEventListener('pointercancel',end);
   mc.addEventListener('dblclick',()=>{MP.px=MP.py=0;});
 })();
+const FARO=new Map();let farBiome='';
+/* v8.2: map scenery beyond the loaded 3D chunks (the map reaches ~2.6 km ahead / 1 km behind, the 3D world only ~1.6 km / 0.5 km), so it is never cut off */
+function farObs(q){
+  if(farBiome!==biome.id){FARO.clear();farBiome=biome.id;}
+  let a=FARO.get(q);if(a)return a;
+  ensurePoints(q*N+N+4);
+  const rnd=mulberry32(q*77003+(biome.id==='hills'?11:biome.id==='desert'?23:37)),n=biome.id==='desert'?20:26;a=[];
+  for(let k=0;k<n;k++){
+    const rr=rnd()*N,ri=Math.floor(rr),fr=rr-ri,p=pts[q*N+ri],qq=pts[q*N+ri+1],side=rnd()<0.5?-1:1,d=side*(8+Math.pow(rnd(),1.6)*95),hh=lerp(p.h,qq.h,fr);
+    a.push({x:lerp(p.x,qq.x,fr)+(-Math.cos(hh))*d,z:lerp(p.z,qq.z,fr)+Math.sin(hh)*d,r:0.4*(0.8+rnd()*1.1)});
+  }
+  if(FARO.size>500)FARO.delete(FARO.keys().next().value);
+  FARO.set(q,a);return a;
+}
 function drawMap(dt){
   const k=TSK,W=460*k,H=396*k,C=MCOL[VZ.dark?'dark':'light'],c=mctx;
   const kmh=Math.abs(car.vf)*3.6;
@@ -3598,9 +4114,9 @@ function drawMap(dt){
     const cci=Math.floor(car.idx/N),oc=MCOL[VZ.dark?'dark':'light'].obs[biome.id]||'#8c93a0';
     const rr=(H-cy)/Sk+80;
     for(let q=cci-Math.ceil(rr/(STEP*N))-1;q<=cci+Math.ceil(cy/Sk/(STEP*N))+2;q++){
-      const chk=chunks.get(q);if(!chk)continue;
-      for(const o of chk.obs){
-        const p=px(o.x,o.z);if(p[0]<-6*k||p[0]>W+6*k||p[1]<-6*k||p[1]>H-60*k)continue;
+      const chk=chunks.get(q),list=chk?chk.obs:(q>=0?farObs(q):null);if(!list)continue;
+      for(const o of list){
+        const p=px(o.x,o.z);if(p[0]<-6*k||p[0]>W+6*k||p[1]<-6*k||p[1]>H+6*k)continue;
         c.fillStyle=oc;c.beginPath();c.arc(p[0],p[1],Math.max(1.3*k,o.r*Sk*1.3),0,6.283);c.fill();
       }
     }
@@ -3628,7 +4144,12 @@ function drawMap(dt){
 }
 
 /* ---------------- HUD state + helpers ---------------- */
-let hudT=0,dSpd=0,dRpm=0.11,dThr=0,dReg=0,dPw=0,parkT=0,scrMode='park',energy=90,tripT=0,tripM=0,hudForce=true,darkUI=false,navT=0;
+let hudT=0,dSpd=0,dRpm=0.11,dThr=0,dReg=0,dPw=0,parkT=0,scrMode='park',energy=90,tripT=0,tripM=0,hudForce=true,darkUI=false,navT=0,apKey='',pillTxt='',pillKey='';
+let themeMode='auto';try{const t=localStorage.getItem('slowroads.theme');if(t==='auto'||t==='light'||t==='dark')themeMode=t;}catch(e){}   // v7.9.1: Auto (follows the time of day) is the default
+let dBrk=0;
+function syncThemeSeg(){document.querySelectorAll('#themeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.th===themeMode));}
+function setTheme(m){themeMode=m;try{localStorage.setItem('slowroads.theme',m);}catch(e){}syncThemeSeg();hudForce=true;toast('Theme: '+m);}
+document.querySelectorAll('#themeSeg button').forEach(b=>b.addEventListener('click',()=>setTheme(b.dataset.th)));syncThemeSeg();
 const clim={l:22,r:22};
 const R_=id=>$(id);
 const mediaTitle=document.querySelectorAll('.mTitle'),mediaSub=document.querySelectorAll('.mSub'),mediaScene=document.querySelectorAll('.mScene'),mediaProg=document.querySelectorAll('.mProg'),mediaPlay=document.querySelectorAll('.mPlay');
@@ -3686,7 +4207,7 @@ function updateHUD(dt){
   let tr;
   if(PW.isEV)tr=car.thr*(0.3+0.7*(1-clamp(v/PW.V,0,1)));
   else{const rpm=gasRpm(v);tr=(0.9+rpm*5.6+car.thr*rpm*0.9+car.thr*0.3)/8;}
-  dSpd+=(kmh-dSpd)*Math.min(1,dt*10);dRpm+=(tr-dRpm)*Math.min(1,dt*9);dThr+=(car.thr-dThr)*Math.min(1,dt*8);
+  dSpd+=(kmh-dSpd)*Math.min(1,dt*10);dRpm+=(tr-dRpm)*Math.min(1,dt*9);dThr+=(car.thr-dThr)*Math.min(1,dt*8);dBrk+=((car.brk||0)-dBrk)*Math.min(1,dt*10);
   dReg+=(car.regenF-dReg)*Math.min(1,dt*8);dPw+=(car.pwrF-dPw)*Math.min(1,dt*8);
   const rev=car.vf<-0.5,stopped=kmh<1.5&&car.thr===0&&!rev;
   // park / drive screen
@@ -3696,10 +4217,12 @@ function updateHUD(dt){
   if(started){tripT+=dt;tripM+=v*dt;}
   energy=clamp(energy-dt*(v*0.00012+car.thr*0.002)+(PW.isEV?car.regenF*0.003*dt:0),5,100);
   // theme follows the time of day
-  if(!darkUI&&nightK>0.62)darkUI=true;else if(darkUI&&nightK<0.4)darkUI=false;
+  if(themeMode==='auto'){if(!darkUI&&nightK>0.62)darkUI=true;else if(darkUI&&nightK<0.4)darkUI=false;}else darkUI=themeMode==='dark';
   if(darkUI!==VZ.dark){VZ.setTheme(darkUI);$('tesla').classList.toggle('dark',darkUI);}
   // dials
-  if(GE.tach){setGauge(GE.spd,dSpd*UF/GE.spdMax);setGauge(GE.tach,dRpm);GE.tach.prog.classList.toggle('redline',dRpm>(PW.isEV?0.8:0.75));}
+  if(GE.tach){const T=GE.tach;setGauge(T,dRpm);T.prog.classList.toggle('redline',dRpm>(PW.isEV?0.8:0.75));
+    const vt=T.ev?String(Math.round(dRpm*T.max)):(dRpm*T.max).toFixed(1);if(vt!==T.vs){T.vs=vt;T.val.textContent=vt;}
+  }
   if(PW.isEV){
     $('rgReg').style.width=(dReg*50).toFixed(1)+'%';$('rgPwr').style.width=(dPw*50).toFixed(1)+'%';
     $('rgThumb').style.left=(50+(dPw-dReg)*50).toFixed(1)+'%';$('regen').classList.toggle('isReg',dReg>dPw+0.01);
@@ -3712,7 +4235,10 @@ function updateHUD(dt){
     if(VZ.ok&&VZ.pk>0.02){
       const f=VZ.labels('f'),t=VZ.labels('t'),r=VZ.labels('r'),c=VZ.labels('c');
       const put=(id,p,dx,dy)=>{const el=$(id);el.style.left=(p[0]+dx).toFixed(1)+'px';el.style.top=(p[1]+dy).toFixed(1)+'px';};
-      put('lblFrunk',f,0,0);put('lblTrunk',t,0,0);put('lblLock',r,0,-8);put('bolt',c,6,-10);
+      {const R=VZ.rect,pw=$('lblPwr'),fr=$('lblFrunk'),tr=$('lblTrunk'),w0=pw.offsetWidth||34,w1=fr.offsetWidth||90,w2=tr.offsetWidth||90,g=8,x0=R.x+R.w/2-(w0+w1+w2+2*g)/2,y=R.y+16;   // static row at the top of the card: powertrain icon, Frunk, Trunk
+        pw.classList.toggle('ev',!!PW.isEV);pw.firstElementChild.title=PW.isEV?'Electric':'Gas';
+        pw.style.left=x0.toFixed(1)+'px';pw.style.top=y.toFixed(1)+'px';
+        fr.style.left=(x0+w0+g).toFixed(1)+'px';fr.style.top=y.toFixed(1)+'px';tr.style.left=(x0+w0+w1+2*g).toFixed(1)+'px';tr.style.top=y.toFixed(1)+'px';}
     }
   }
   {  // v6.7: the autopilot icon turns exactly like the steering wheel
@@ -3724,9 +4250,10 @@ function updateHUD(dt){
   $('spd').textContent=Math.round(kmh*UF);$('unit').textContent=useMph?'MPH':'KM/H';
   const man=gearManual(),gl=man?selGear:(rev?'R':(stopped?(PW.isEV?'P':'N'):'D'));
   ['P','R','N','D'].forEach(x=>$('g'+x).classList.toggle('on',x===gl));$('gC').classList.toggle('on',chillOn);
-  $('gearV').textContent=man?(selGear==='D'&&!PW.isEV?String(car.gear+1):selGear):(rev?'R':(PW.isEV?(stopped?'P':'D'):(stopped?'N':String(car.gear+1))));
-  $('gearBox').style.display=PW.isEV?'none':'';
-  $('tsApI').classList.toggle('on',auto);$('tsApI').classList.toggle('tacc',!auto&&cruiseOn);
+  const gTxt=man?(selGear==='D'&&!PW.isEV?String(car.gear+1):selGear):(rev?'R':(PW.isEV?(stopped?'P':'D'):(stopped?'N':String(car.gear+1))));
+  $('gearV').textContent=gTxt;
+  $('gearBox').style.display='none';   // v8.1: the gear number lives at the bottom of the RPM gauge now
+  if(GE.tach&&GE.tach.gear&&GE.tach.gs!==gTxt){GE.tach.gs=gTxt;GE.tach.gear.textContent=gTxt;}
   $('navAp').classList.toggle('on',auto);
   $('chipAuto').classList.toggle('on',auto);
   $('chipPwr').style.display=PW.isEV?'none':'';$('regen').classList.toggle('hidden',!PW.isEV);
@@ -3738,13 +4265,27 @@ function updateHUD(dt){
   if(mc){mc.style.display=cruiseOn?'':'none';mx.style.display=maxAct?'':'none';
     mc.setAttribute('transform','rotate('+(GA0+(GA1-GA0)*clamp(cruiseSet*UF/GE.spdMax,0,1)).toFixed(1)+' 100 100)');
     mx.setAttribute('transform','rotate('+(GA0+(GA1-GA0)*clamp(maxKmh*UF/GE.spdMax,0,1)).toFixed(1)+' 100 100)');}
-  $('thrF').style.width=(dThr*100).toFixed(0)+'%';
+  {  // v7.9.1 (from v8.0): FSD indicator: blue = active, amber = working on it, red = needs the driver, grey = unavailable. Pill: only when there is something to say.
+    // status text from the 7.9 autopilot, debounced so it never flickers (a notice must hold 0.35 s to appear and 1.3 s apart)
+    {const m=auto?(AP.msg||''):'',sv=/waiting/i.test(m)?3:/obstacle/i.test(m)?2:/road|lane|turning/i.test(m)?1:0;
+      if(m!==FSD.mw){FSD.mw=m;FSD.mwT=0;FSD.sw=sv;}else FSD.mwT+=dt;
+      if(FSD.mw!==FSD.msg&&FSD.mwT>(FSD.mw?0.35:1.2)&&time-FSD.msgT>1.3){FSD.msg=FSD.mw;FSD.sev=FSD.sw;FSD.msgT=time;}
+      if(!auto)FSD.msg='';}
+    const ap=$('tsApI'),sv=auto?FSD.sev:0,key=(auto?'on':'')+(auto&&sv>=3?' take':auto&&sv>=1?' warn':'')+(!auto&&cruiseOn?' tacc':'')+(chillOn?' na':'');
+    if(key!==apKey){const was=apKey.indexOf('on')>=0;apKey=key;ap.classList.remove('on','warn','take','tacc','na');key.split(' ').forEach(c=>c&&ap.classList.add(c));
+      if(auto&&!was){ap.classList.remove('pulse');void ap.offsetWidth;ap.classList.add('pulse');}}   // the little pop when FSD engages
+    let txt='',cls=0;
+    if(auto&&FSD.msg&&(FSD.sev>=2||time-FSD.msgT<6)){txt=FSD.msg;cls=FSD.sev;}   // calm notices fade after 6 s, warnings stay
+    else if(!auto&&cruiseOn){txt='Cruise control';cls=0;}
+    popStatus=!!txt;
+    if(performance.now()>=toastUntil){if(txt)showPop(txt,cls,true);else hidePop();}   // standing status uses the same pill; short notices (toast / FSD events) take it over for ~2 s
+  }
+  $('thrF').style.width=(dThr*100).toFixed(0)+'%';$('brkF').style.width=(dBrk*100).toFixed(0)+'%';
   $('vig').style.opacity=(0.3+Math.min(kmh/180,1)*0.5).toFixed(2);
   $('lsLow').classList.toggle('on',lightsEff);$('lsAuto').classList.toggle('on',autoLights);$('lsHigh').classList.toggle('on',highBeam&&lightsEff);
   $('lsBelt').classList.toggle('on',beltOn);$('beltDr').classList.toggle('on',beltOn);
   $('tbLow').classList.toggle('on',lightsEff);$('tbAuto').classList.toggle('on',autoLights);$('tbHigh').classList.toggle('on',highBeam&&lightsEff);
   {const a=haz?3:sig,l=sigOn&&(a&1)>0,r=sigOn&&(a&2)>0;$('lsSigL').classList.toggle('on',l);$('tbSigL').classList.toggle('on',l);$('lsSigR').classList.toggle('on',r);$('tbSigR').classList.toggle('on',r);$('tbHaz').classList.toggle('on',haz&&sigOn);$('lsHaz').classList.toggle('on',haz&&sigOn);}
-  {const nc=$('navCard');if(nc&&nc.offsetHeight>40&&$('sigBar').offsetHeight!==nc.offsetHeight)$('sigBar').style.height=nc.offsetHeight+'px';}   // toolbar always matches the ETA card
   // battery / fuel
   $('batPct').textContent=Math.round(energy)+'%';$('batFill').setAttribute('width',(19.4*energy/100).toFixed(1));
   $('batFill').setAttribute('fill',energy<15?'#e82127':'currentColor');
@@ -3855,6 +4396,7 @@ fitTesla();
 
   /* ---------- planar reflection for the wet road ---------- */
   const vcam=new THREE.PerspectiveCamera(),Nv=new THREE.Vector3(0,1,0),RPv=new THREE.Vector3(),CPv=new THREE.Vector3(),LKv=new THREE.Vector3(),TGv=new THREE.Vector3(),VWv=new THREE.Vector3(),ROT=new THREE.Matrix4(),clipP=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+  const _spv=new THREE.Vector3();
   function reflPass(){
     if(GFX.uWet.value<0.07){GFX.uReflOn.value=0;return;}
     GFX.uReflOn.value=1;
@@ -3873,7 +4415,7 @@ fitTesla();
     const hid=[];
     chunks.forEach(ch=>{for(let i=1;i<=2;i++){const m=ch.meshes[i];if(m&&m.visible){m.visible=false;hid.push(m);}}});
     const rv=rain.visible,bv=bolt.visible;rain.visible=false;bolt.visible=false;
-    const sp=skyGroup.position.clone();skyGroup.position.copy(vcam.position);
+    const sp=_spv.copy(skyGroup.position);skyGroup.position.copy(vcam.position);
     renderer.clippingPlanes=[clipP];renderer.shadowMap.autoUpdate=false;
     renderer.setRenderTarget(reflRT);renderer.render(scene,vcam);
     renderer.setRenderTarget(null);renderer.clippingPlanes=[];renderer.shadowMap.autoUpdate=true;
@@ -3947,6 +4489,8 @@ function frame(now){
   if(dt<=0)return;
   time+=dt;
   updateCar(dt);
+  updateFsdPath();
+  updateProxGame();
   updateDebris(dt);
   updateDrift(dt);
   updateChunks();
