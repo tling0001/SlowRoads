@@ -3557,10 +3557,10 @@ fitTesla();
     });
   }
   function gbRenderPass(kind,target){
-    const saved=[],unsupported=[];
+    const saved=[],temporary=[],unsupported=[];
     const oldBg=scene.background,oldTarget=renderer.getRenderTarget();
     const oldTone=renderer.toneMapping,oldColorSpace=renderer.outputColorSpace;
-    const oldAuto=renderer.autoClear;
+    const oldAuto=renderer.autoClear,oldClear=renderer.getClearColor(new THREE.Color()).clone(),oldClearAlpha=renderer.getClearAlpha();
     try{
       scene.traverse(object=>{
         if(!object.isMesh)return;
@@ -3570,7 +3570,9 @@ fitTesla();
           saved.push([object,original,object.visible]);object.visible=false;unsupported.push(object.type);return;
         }
         saved.push([object,original,object.visible]);
-        object.material=Array.isArray(original)?original.map(m=>gbMaterialFor(m,kind,object.geometry)):gbMaterialFor(original,kind,object.geometry);
+        const replacements=Array.isArray(original)?original.map(m=>gbMaterialFor(m,kind,object.geometry)):gbMaterialFor(original,kind,object.geometry);
+        if(Array.isArray(replacements))temporary.push(...replacements);else temporary.push(replacements);
+        object.material=replacements;
       });
       renderer.toneMapping=THREE.NoToneMapping;
       renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -3588,9 +3590,10 @@ fitTesla();
       return rgb;
     }finally{
       for(const [object,material,visible] of saved){object.material=material;object.visible=visible;}
+      temporary.forEach(material=>material.dispose());
       scene.background=oldBg;renderer.setRenderTarget(oldTarget);renderer.autoClear=oldAuto;
       renderer.toneMapping=oldTone;renderer.outputColorSpace=oldColorSpace;
-      if(target!==oldTarget)renderer.setClearColor(0x000000,0);
+      renderer.setClearColor(oldClear,oldClearAlpha);
     }
   }
   function gbCaptureFrame(){
@@ -3608,7 +3611,7 @@ fitTesla();
   function gbNpy(data,shape){
     const shapeText=shape.length===1?'('+shape[0]+',)':'('+shape.join(', ')+')';
     let header="{'descr': '|u1', 'fortran_order': False, 'shape': "+shapeText+", }";
-    const pad=(16-((10+header.length+1)%16))%16;header+=' '.repeat(pad)+'\\n';
+    const pad=(16-((10+header.length+1)%16))%16;header+=' '.repeat(pad)+'\n';
     const h=new TextEncoder().encode(header),out=new Uint8Array(10+h.length+data.length);
     out.set([0x93,0x4e,0x55,0x4d,0x50,0x59,1,0,h.length&255,(h.length>>8)&255]);
     out.set(h,10);out.set(data,10+h.length);return out;
