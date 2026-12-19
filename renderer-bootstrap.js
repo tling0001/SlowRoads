@@ -2,6 +2,7 @@ import * as THREEGPU from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { ssr } from 'three/addons/tsl/display/SSRNode.js';
+import { smaa } from 'three/addons/tsl/display/SMAANode.js';
 import { createSlowRoadsTSL } from './webgpu-tsl.js';
 
 const STORAGE_KEY = 'slowroads.renderer';
@@ -87,7 +88,8 @@ async function start() {
   window.__SLOWROADS_TSL = TSL;
   window.__SLOWROADS_BLOOM = bloom;
   window.__SLOWROADS_SSR = ssr;
-  window.__SLOWROADS_TSL_HELPERS = createSlowRoadsTSL(THREEGPU, TSL, bloom, ssr);
+  window.__SLOWROADS_SMAA = smaa;
+  window.__SLOWROADS_TSL_HELPERS = createSlowRoadsTSL(THREEGPU, TSL, bloom, ssr, smaa);
   window.__SLOWROADS_RENDERER = renderer;
   window.__SLOWROADS_WEBGPU_ACTIVE = activeMode === 'webgpu';
   window.__SLOWROADS_RENDERER_MODE = activeMode;
