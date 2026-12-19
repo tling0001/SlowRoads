@@ -712,3 +712,15 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight
 #bigPill .bVer{background:rgba(255,255,255,.14);color:rgba(255,255,255,.9)}
 
 #tesla #musicCard .mHead{padding-bottom:9px;margin-bottom:5px;border-bottom:1px solid var(--ln)}
+
+/* EdenLive generated frame layer; hidden until a live stream is verified. */
+#edenLiveVideo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;display:none;pointer-events:none;background:#000}
+#hud{z-index:2}
+#flash{z-index:3}
+#gfxPanel{z-index:40}
+#edenLiveStatus{font-size:11px;line-height:1.45;opacity:.68;margin:7px 2px 2px}
+.eden-toggle{display:flex;align-items:flex-start;gap:10px;padding:10px 11px;border:1px solid rgba(95,242,255,.2);border-radius:10px;background:rgba(95,242,255,.06);cursor:pointer}
+.eden-toggle input{accent-color:#5ff2ff;width:16px;height:16px;margin-top:2px}
+.eden-toggle span{display:flex;flex-direction:column;gap:3px}
+.eden-toggle b{font-size:12px;font-weight:600}
+.eden-toggle small{font-size:10.5px;opacity:.65;line-height:1.35}
