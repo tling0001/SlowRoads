@@ -6,24 +6,63 @@ The heading version must exactly match package.json.
 GitHub Actions extracts only the matching section and uses it as the release body.
 -->
 
-## [8.0.0] - 2026-12-19
+## [9.0.0] - 2026-12-19
 
-### Generative rendering
-- Add an opt-in EdenLive · City setting in Graphics. It captures the live reference canvas and displays a connected renderer's WebRTC MediaStream without changing the authoritative driving simulation.
-- Keep standard rendering as the default and fall back when the generative service is unavailable. The setting is ready for a secured EdenLive session connector; provider credentials stay out of the browser.
+### Rendering and graphics
+- Introduce Three.js r187 WebGPU rendering as the preferred game renderer.
+- Keep the original Three.js r128 WebGL renderer available as a selectable compatibility backend. WebGL remains the fallback if WebGPU modules cannot load, the browser lacks a usable WebGPU device, or renderer initialization fails.
+- Load WebGPU-only modules lazily so the classic WebGL path does not depend on WebGPU or TSL modules.
+- Port the custom road, lane-line, terrain, foliage, and water surface effects to Three.js Shading Language (TSL) node materials for WebGPU.
+- Port rounded vehicle-panel normals to TSL node materials while retaining the existing vehicle paint, glass, clearcoat, and material properties.
+- Add a native WebGPU post-processing pipeline with screen-space reflections, SMAA anti-aliasing, bloom, the filmic tone curve, vignette, and animated film grain.
+- Restore dynamic image-based lighting for vehicle paint, glass, and chrome using a time-, weather-, and biome-sensitive environment map.
+- Connect WebGPU reflection and bloom quality to the graphics quality presets.
+- Keep the separate vehicle preview renderer working in WebGPU mode with its own asynchronous initialization.
+- Retain the original WebGL reflection and bloom pipeline when WebGL is selected.
 
-### Graphics quality
-- Make graphics presets control camera draw distance, the number of streamed world chunks, fog falloff, shadow-map resolution, render scale, reflections, bloom, and multisampling—not just output resolution.
-- Expand the available world draw-ahead at higher quality levels while keeping lower presets more suitable for constrained GPUs.
+### Road, terrain, water, and weather
+- Improve procedural road surfaces with wet-asphalt stains, patches, tire-polished tracks, cracks, surface variation, and rain ripples.
+- Reduce excessive road and terrain grain, especially on brighter surfaces, and soften road bump detail.
+- Reduce fine texture contrast on bright terrain and sand so sunny areas look smoother and less noisy.
+- Separate coastal beach sand from the asphalt material so the beach uses the smoother terrain surface.
+- Add directional coastal swells and smaller moving ripples, with wave crests and multiple foam bands approaching the shoreline.
+- Keep the coastal water body beneath the animated wave surface and improve the visibility of shallow turquoise water, surf, and beach transitions.
 
 ### Driving environments
-- Add a City biome with level urban streets, sidewalks, curbs, low-rise storefronts and homes, streetlights, parked vehicles, traffic signals, and crosswalks.
-- Keep City buildings and street furniture grounded to the local road elevation, including when switching from a hilly biome.
+- Expand the selectable procedural environments to six biomes: Hills, Forest, Desert, Snow, Coastal, and City.
+- Build denser mixed Forest scenery with taller broadleaf and conifer trees, exposed roots, tapered trunks, primary and secondary branches, irregular low-poly foliage clusters, bushes, and richer ground cover.
+- Rework conifers with irregular drooping branch whorls, clustered needles, and snow accumulation in snowy conditions.
+- Develop the Coastal biome into a recognizable shoreline with blue-to-turquoise water, sandy beach, foam-colored surf, rocks, trees, and landward vegetation.
+- Expand City with varied low- and mid-rise buildings, residential roof forms, multi-floor facades, recessed glazing, window surrounds and mullions, floor bands, pilasters, balconies, shopfronts, doors, fascia, awnings, parapets, rooftop HVAC equipment, ducts, and fire escapes.
+- Add planted street trees and retain urban street details such as sidewalks, curbs, streetlights, parked vehicles, traffic signals, and crosswalks.
+- Improve biome-specific map colors and distant scenery for Forest, Coastal, and City.
+- Fix the City biome's building-generation exception and improve the placement of urban buildings and roadside vegetation.
+- Replace full-world synchronous biome rebuilds with incremental chunk generation to reduce browser hangs when switching environments.
 
-### Driving visualization
-- Bring the sensor view closer to Tesla Reality View with a full-colour urban scene and a blue FSD planned-path corridor.
-- Add recognizable city details while preserving the existing driving physics, vehicle controls, HUD, and settings.
+### Generative rendering experiments
+- Keep photorealistic generative rendering opt-in and off by default; the normal procedural Three.js game remains the default experience.
+- Allow the selected biome to supply its own generative-rendering prompt, with the procedural renderer retained as the fallback.
+- Add the EdenLive integration point for displaying a connected renderer's WebRTC stream without replacing the authoritative driving simulation.
+- Keep provider credentials out of the browser; a secured provider/session configuration is required before live generation can run. Provider usage may incur third-party charges.
+- Add a manual 16-frame, 832×448 G-buffer NPZ exporter for AlayaRenderer-Flash experiments and document conversion to the model's NPY window format.
+- Keep G-buffer export experimental and WebGL-only for this release; the custom export/readback path is not yet ported to WebGPU.
 
-### Project structure
-- Separate the web game into `index.html`, `style.css`, and `app.js`.
-- Ensure the Tauri build copies all three frontend assets into its distribution directory.
+### WebGPU renderer laboratory
+- Add a standalone WebGPU renderer laboratory built with pinned Three.js r187.
+- Include a representative procedural driving scene with road, rolling terrain, deterministic instanced forest, water, and a moving vehicle.
+- Report the active backend, rolling FPS and frame time, draw calls, triangles, and geometry count.
+- Support `?backend=webgl` to force the WebGL 2 backend for side-by-side renderer comparisons.
+- Copy the renderer bootstrap, TSL helpers, and WebGPU laboratory assets into the static distribution output so the lab is available in deployed builds.
+
+### Build and release workflow
+- Add a manual workflow-dispatch checkbox to control whether a manually started build also creates or updates a GitHub release. Manual builds no longer publish a release unless that checkbox is selected.
+- Preserve automatic release creation for qualifying pushes to `main` and published GitHub release events.
+- Keep build concurrency enabled so a newer run for the same ref cancels an older in-progress run.
+- Align the npm package, Tauri application configuration, Rust package manifest, and Cargo lockfile at version 9.0.0.
+- Generate release assets and release notes from the version declared in `package.json`.
+
+### Compatibility and known limitations
+- WebGPU is the preferred renderer, but browser/GPU support and visual parity should still be checked on target devices; WebGL remains available as a fallback.
+- WebGPU reflections use screen-space reflections rather than the previous WebGL planar reflection render target, so the two renderers are not expected to be pixel-identical.
+- G-buffer export remains WebGL-only. High-resolution authored terrain textures, facade decal atlases, and imported photogrammetry assets are not part of this release.
+- The generative-rendering and AlayaRenderer workflows remain experiments and do not replace the standard procedural game.
