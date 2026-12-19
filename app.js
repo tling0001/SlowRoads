@@ -1916,8 +1916,15 @@ const placeTouchPadAt=(x,y)=>{
   touchPad.style.setProperty('transform','translate(-50%,-50%)','important');
 };
 window.addEventListener('pointerdown',e=>{
-  // Only the actual driving canvas starts a floating joystick; dashboard controls and other widgets keep their own gestures.
-  if(e.pointerType!=='touch'||e.target!==canvas)return;
+  if(e.pointerType!=='touch')return;
+  const target=e.target;
+  // Allow any unobstructed game-surface touch, but never steal gestures from dashboard controls or widgets.
+  if(target!==canvas){
+    if(target===touchPad||touchPad?.contains(target))return;
+    if(target?.closest?.('button,input,select,textarea,a,[role="button"],[data-act],#tesla,#menuBtn,#gfxPanel,#welcome,#intro'))return;
+    // HUD decoration is transparent to input; if it is the target, it is not a gameplay surface.
+    if(target!==document.body&&target!==document.documentElement)return;
+  }
   if(!started)startGame(false);
   activateTouchControls();
   if(touchPointer!==null)return;
