@@ -15,12 +15,14 @@ function freshCanvas(previous) {
   return replacement;
 }
 
-function configureRenderer(renderer, pixelRatio = 2) {
+function configureRenderer(renderer, pixelRatio = 2, modernLook = false) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatio));
   renderer.setSize(innerWidth, innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  if (modernLook) {
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+  }
   if (renderer.shadowMap) {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -44,7 +46,7 @@ async function start() {
   if (requestedMode === 'webgpu' && 'gpu' in navigator) {
     try {
       renderer = new WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-      configureRenderer(renderer, 1.75);
+      configureRenderer(renderer, 1.75, true);
       await renderer.init();
       if (!renderer.backend?.isWebGPUBackend) throw new Error('Native WebGPU backend was not selected');
       activeMode = 'webgpu';
