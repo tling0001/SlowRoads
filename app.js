@@ -1739,11 +1739,14 @@ function cycleCam(){
 function setBiome(id){
   if(biome.id===id)return;
   biome=BIOMES[id];
-  if(id!=='city'&&window.SlowRoadsEdenLive&&window.SlowRoadsEdenLive.isActive())window.SlowRoadsEdenLive.disable();
+  const generative=window.SlowRoadsEdenLive,genToggle=$('edenLiveToggle');
+  if(generative&&generative.isActive()){
+    generative.disable().then(()=>{if(genToggle?.checked)generative.enable();});
+  }else if(genToggle?.checked&&generative){generative.enable();}
   const keep=Math.max(car.idx+2,2);if(pts.length>keep)pts.length=keep;ensurePoints(car.idx+4);
   document.querySelectorAll('#biomeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.b===id));
   clearChunks();if(VZ.ok)VZ.setTheme(VZ.dark);toast(biome.name);
-  if(id==='city'&&$('edenLiveToggle')?.checked&&window.SlowRoadsEdenLive)window.SlowRoadsEdenLive.enable();
+  // If the opt-in renderer is enabled, setBiome above restarts it with the new biome prompt.
 }
 document.querySelectorAll('#biomeSeg button').forEach(b=>b.addEventListener('click',()=>setBiome(b.dataset.b)));
 $('tod').addEventListener('input',e=>{tod=parseFloat(e.target.value);});
@@ -3686,15 +3689,19 @@ fitTesla();
     if(showToast)toast('EdenLive rendering off');
   }
   async function startEdenLive(){
-    if(biome.id!=='city'){
-      if(edenToggle)edenToggle.checked=false;
-      edenStatusText('Select the City biome to use EdenLive.');
-      toast('EdenLive is currently available for City only');return;
-    }
+    const biomePrompts={
+      hills:'Photorealistic rolling European countryside highway. Preserve exact road geometry, lane markings, roadside boundaries, terrain contours, vehicle positions, motion and camera perspective. Render realistic grass, hedgerows, distant rolling hills, natural trees, atmospheric depth and physically based daylight or night lighting.',
+      forest:'Photorealistic temperate forest highway. Preserve exact road geometry, lane markings, roadside boundaries, terrain contours, vehicle positions, motion and camera perspective. Render dense mixed evergreen and deciduous trees, layered foliage, detailed bark, ferns, moss, leaf litter, filtered sunlight, atmospheric depth and coherent weather.',
+      desert:'Photorealistic desert highway through an arid landscape. Preserve exact road geometry, lane markings, roadside boundaries, terrain contours, vehicle positions, motion and camera perspective. Render layered sandstone formations, natural dunes, sparse desert shrubs, rocky ground, heat haze, long shadows and physically based sunlight.',
+      snow:'Photorealistic snowy mountain highway. Preserve exact road geometry, lane markings, roadside boundaries, terrain contours, vehicle positions, motion and camera perspective. Render snow-covered conifers, distant alpine peaks, snowbanks, icy rock faces, winter haze, realistic snow lighting and coherent snowfall or clear weather.',
+      coastal:'Photorealistic coastal highway beside the ocean. Preserve exact road geometry, lane markings, roadside boundaries, terrain contours, vehicle positions, motion and camera perspective. Render a continuous ocean coastline, turquoise-to-deep-blue water, sandy beaches, coastal cliffs, wind-shaped vegetation, sea haze and realistic sunlight reflections.',
+      city:'Photorealistic contemporary city driving scene. Preserve exact road geometry, lane markings, sidewalks, curbs, intersections, building and parked-vehicle positions, traffic signals, vehicle motion and camera perspective. Render realistic storefronts and homes, detailed windows and facades, asphalt and concrete microtexture, physically based day/night lighting, reflections and coherent weather.'
+    };
+    const prompt=biomePrompts[biome.id]||biomePrompts.hills;
     const connect=window.SLOWROADS_EDENLIVE_CONNECT;
     if(typeof connect!=='function'){
       if(edenToggle)edenToggle.checked=false;
-      edenStatusText('Renderer service not configured · standard graphics active');
+      edenStatusText('Renderer service not configured · procedural graphics active');
       toast('EdenLive service is not connected');return;
     }
     if(!renderer.domElement.captureStream){
@@ -3713,12 +3720,11 @@ fitTesla();
         edenVideo.play().then(()=>{
           if(generation!==edenGeneration)return;
           edenActive=true;renderer.domElement.style.visibility='hidden';
-          edenStatusText('EdenLive active · City generative rendering');
+          edenStatusText('Generative rendering active · '+biome.name);
         }).catch(e=>{console.warn('[EdenLive playback]',e);edenStatusText('Connected, but generated video playback failed.');});
       };
       session=await connect({
-        sourceStream:edenSource,biome:'city',
-        prompt:'Photorealistic contemporary city driving simulator. Preserve exact road geometry, lane markings, sidewalks, curbs, intersections, building and parked-vehicle positions, traffic signals, vehicle motion and camera perspective from the reference stream. Render realistic low-rise storefronts and homes, detailed windows and facades, asphalt and concrete microtexture, physically based day/night lighting, reflections and coherent weather. Maintain strict temporal consistency; do not invent, move or remove roads, vehicles or obstacles.',
+        sourceStream:edenSource,biome:biome.id,prompt,
         onStream:streamHandler
       });
       if(generation!==edenGeneration){if(session&&session.close)await session.close();return;}
@@ -3739,7 +3745,7 @@ fitTesla();
   if(edenToggle){
     edenToggle.addEventListener('change',()=>{if(edenToggle.checked)startEdenLive();else stopEdenLive(true);});
     try{edenToggle.checked=localStorage.getItem('slowroads.edenlive')==='1';}catch(e){}
-    if(edenToggle.checked)edenStatusText('EdenLive enabled · select City to connect');
+    if(edenToggle.checked)edenStatusText('Generative rendering enabled · connecting for '+biome.name);
   }
   window.SlowRoadsEdenLive={enable:startEdenLive,disable:()=>stopEdenLive(true),isActive:()=>edenActive};
 
