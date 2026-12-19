@@ -49,7 +49,7 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
   // night on some WebGPU devices, even while its vertex displacement ran.
   // Use an explicitly vertex-colored, unlit surface and shade waves in color.
   const water = new THREE.MeshBasicNodeMaterial({
-    vertexColors: true, side: THREE.DoubleSide, fog: true, toneMapped: false
+    vertexColors: false, side: THREE.DoubleSide, fog: true, toneMapped: false
   });
   const coastDir = TSL.attribute('aCoastDir', 'vec2');
   const coastCoordinate = TSL.dot(world.xz, coastDir);
