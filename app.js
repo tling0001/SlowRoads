@@ -44,7 +44,7 @@ renderer.setSize(innerWidth,innerHeight);
 if(renderer.shadowMap){renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;}
 if(window.__SLOWROADS_WEBGPU_ACTIVE){
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.08;
+  renderer.toneMappingExposure=1.12;
   renderer.outputColorSpace=THREE.SRGBColorSpace;
 }
 
@@ -2975,7 +2975,10 @@ function updateEnv(dt){
   dirLight.target.position.set(car.x,car.y,car.z);
   hemi.color.copy(cTop).lerp(cTmp.set(0x9fb4e8),nightK*0.8);
   hemi.groundColor.copy(B.ground).lerp(cTmp.set(0x1a2238),nightK*0.8);
-  hemi.intensity=kfNum(KHEMI,e)*(1-0.2*wx)+1.1*flash;
+  // WebGPU's physically based lighting is more restrained than the legacy WebGL look.
+  // Add a modest, time-of-day-aware ambient lift so biome colors stay lively without flattening shadows.
+  const ambientLift=window.__SLOWROADS_WEBGPU_ACTIVE?1.26:1;
+  hemi.intensity=(kfNum(KHEMI,e)*(1-0.2*wx)+1.1*flash)*ambientLift;
 
   starMat.opacity=clamp(nightK*1.2-0.15,0,1)*(1-wxc*0.9);
   moon.visible=e<-0.02;moon.position.copy(sunDir).multiplyScalar(-2300);
