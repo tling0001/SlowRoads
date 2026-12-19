@@ -1859,12 +1859,9 @@ function activateTouchControls(){
     #srTouchPad{--sr-power-ring-size:156px;position:fixed!important;left:28px!important;
       bottom:calc(92px + var(--sr-power-ring-size) + 8px)!important;right:auto!important;top:auto!important;
       transform:none!important;width:var(--sr-power-ring-size)!important;height:var(--sr-power-ring-size)!important;box-sizing:border-box!important;}
-    /* The power ring shrinks to 120px on very short displays; keep both circles identical. */
-    @media (max-height:660px){
-      #srTouchPad{--sr-power-ring-size:120px!important;}
-    }
+    /* Keep the full 156px power-ring diameter even on very short displays. */
     /* Short, wide viewports place the joystick to the right, centered on the power ring. */
-    @media (min-height:661px) and (max-height:740px) and (min-width:700px){
+    @media (max-height:740px) and (min-width:700px){
       #srTouchPad{left:calc(28px + var(--sr-power-ring-size) + 8px)!important;
         bottom:92px!important;}
     }
