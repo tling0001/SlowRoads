@@ -37,11 +37,15 @@ function fbm(x,y){return (noise2(x,y)+0.5*noise2(x*2+17.3,y*2+5.1)+0.25*noise2(x
    Renderer / scene
    ===================================================================== */
 const canvas=document.getElementById('c');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+const renderer=window.__SLOWROADS_RENDERER;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+if(renderer.shadowMap){renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;}
+if(window.__SLOWROADS_WEBGPU_ACTIVE){
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.08;
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+}
 
 const scene=new THREE.Scene();
 scene.fog=new THREE.FogExp2(0xbfe0f5,0.0032);
@@ -259,6 +263,7 @@ function GL_REFLECT(linek){return ''+
 '  gl_FragColor.rgb=mix(gl_FragColor.rgb,rf,rk);}}\n';}
 
 function gfxPatch(mat,kind){
+  if(window.__SLOWROADS_WEBGPU_ACTIVE)return mat;
   mat.customProgramCacheKey=function(){return 'sr7-'+kind;};
   mat.onBeforeCompile=function(sh){
     sh.uniforms.uTime=GFX.uTime;sh.uniforms.uWet=GFX.uWet;sh.uniforms.uRain=GFX.uRain;
@@ -770,6 +775,9 @@ const skyMat=new THREE.ShaderMaterial({
 });
 const sky=new THREE.Mesh(new THREE.SphereGeometry(1,32,16),skyMat);
 sky.scale.setScalar(3000);sky.renderOrder=-10;sky.frustumCulled=false;skyGroup.add(sky);
+// The legacy GLSL sky dome is replaced by the live scene background on WebGPU.
+// The background is already animated by updateEnv(), preserving the time-of-day palette.
+if(window.__SLOWROADS_WEBGPU_ACTIVE)sky.visible=false;
 
 const starGeo=new THREE.BufferGeometry();
 (function(){
@@ -985,6 +993,7 @@ const CARFX=(function(){
   const GL='if(vBox.w>0.0){vec3 hb=vBox.xyz;vec3 Rv=min(vec3(vBox.w),hb);vec3 q=clamp((abs(vLP)-(hb-Rv))/max(Rv,vec3(1e-4)),0.0,1.0);q=q*q*(3.0-2.0*q);vec3 ln=sign(vLP)*q;float ll=length(ln);'+
            'if(ll>0.001){ln=normalize(ln/ll+0.12*vLP/hb);vec3 wn=normalize(vNM*ln);if(wn.x==wn.x&&wn.y==wn.y&&wn.z==wn.z){normal=wn;geometryNormal=wn;}}}';
   function round(m){
+    if(window.__SLOWROADS_WEBGPU_ACTIVE)return m;
     m.defaultAttributeValues={aBox:[0,0,0,0]};
     m.onBeforeCompile=function(sh){
       sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aBox;\nvarying vec4 vBox;\nvarying vec3 vLP;\nvarying mat3 vNM;')
@@ -1017,6 +1026,13 @@ const SH={
   acc:new THREE.MeshBasicMaterial({color:0x5ff2ff}),
   accHalo:new THREE.MeshBasicMaterial({color:0x5ff2ff,transparent:true,opacity:0.2,blending:THREE.AdditiveBlending,depthWrite:false})
 };
+if(window.__SLOWROADS_WEBGPU_ACTIVE){
+  // Without the legacy PMREM pass, keep metallic paint readable under direct sun/sky lighting.
+  SH.body.metalness=0.28;SH.body.roughness=0.27;
+  SH.roof.metalness=0.08;SH.roof.roughness=0.3;
+  SH.glass.metalness=0.22;SH.glass.roughness=0.16;
+  SH.dark.metalness=0.12;SH.dark.roughness=0.48;
+}
 /* ---- interior (cockpit) parts: lining, dash, steering wheel + hands, arms ---- */
 const IN={
   skin:new THREE.MeshLambertMaterial({color:0xe0ab86}),
@@ -3423,6 +3439,28 @@ fitTesla();
    Everything is wrapped in fallbacks: if anything is unsupported the game renders the old way.
    ===================================================================== */
 (function(){
+  if(window.__SLOWROADS_WEBGPU_ACTIVE){
+    // TSL migration is intentionally isolated: WebGPU uses the native renderer
+    // directly while the proven GLSL bloom/reflection stack remains on WebGL.
+    const levels={low:{pr:0.75,far:1400,ahead:16,shadow:1024,fog:1.15},medium:{pr:1,far:2100,ahead:24,shadow:2048,fog:1},high:{pr:1.25,far:2900,ahead:32,shadow:3072,fog:0.9},ultra:{pr:1.5,far:3600,ahead:40,shadow:4096,fog:0.82}};
+    function setWebGPUQuality(name){
+      const q=levels[name]||levels.high;
+      try{localStorage.setItem('slowroads.gfx',name);}catch(e){}
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,q.pr));renderer.setSize(innerWidth,innerHeight);
+      camera.far=q.far;camera.updateProjectionMatrix();AHEAD=q.ahead;GFX.fogScale=q.fog;
+      if(renderer.shadowMap){dirLight.shadow.mapSize.set(q.shadow,q.shadow);if(dirLight.shadow.map)dirLight.shadow.map.dispose();dirLight.shadow.needsUpdate=true;}
+      document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===name));
+    }
+    document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.addEventListener('click',()=>{setWebGPUQuality(b.dataset.q);if(typeof toast==='function')toast('Graphics: '+b.textContent);}));
+    let initial='high';try{const saved=localStorage.getItem('slowroads.gfx');if(levels[saved])initial=saved;}catch(e){}
+    setWebGPUQuality(initial);
+    const status=document.getElementById('gbufferStatus');if(status)status.textContent='G-buffer export is temporarily unavailable in the WebGPU renderer while its TSL capture path is being ported.';
+    const exportButton=document.getElementById('gbufferExport');if(exportButton)exportButton.disabled=true;
+    GFX.render=()=>renderer.render(scene,camera);
+    GFX.setQuality=setWebGPUQuality;
+    window.addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);});
+    return;
+  }
   let fxOn=true;
   try{if(/[?&]fx=(0|off)/.test(location.search))fxOn=false;}catch(e){}
   const QL={low:{fx:false,refl:false,ms:0,pr:0.75,far:1400,ahead:16,shadow:1024,fog:1.28},medium:{fx:true,refl:false,ms:0,pr:1,far:2100,ahead:24,shadow:2048,fog:1},high:{fx:true,refl:true,ms:4,pr:1.35,far:2900,ahead:32,shadow:3072,fog:0.82},ultra:{fx:true,refl:true,ms:4,pr:1.75,far:3600,ahead:40,shadow:4096,fog:0.68}};
