@@ -3580,9 +3580,39 @@ fitTesla();
       try{post=tsl.createPostPipeline(renderer,scene,camera,GFX);}
       catch(error){console.error('[SlowRoads TSL post-processing]',error);}
     }
+    // Rebuild a compact PMREM from the live sky and ground so vehicle paint,
+    // glass and chrome keep the original game's time/weather-sensitive image lighting.
+    let webgpuPMREM=null,webgpuEnvTarget=null,webgpuEnvKey='',webgpuEnvTime=-9,webgpuEnvScene=null;
+    try{
+      webgpuPMREM=new THREE.PMREMGenerator(renderer);
+      webgpuEnvScene=new THREE.Scene();
+      const envSky=sky.clone();envSky.scale.setScalar(50);envSky.frustumCulled=false;webgpuEnvScene.add(envSky);
+      const envSun=sunDisc.clone();envSun.scale.setScalar(0.02);webgpuEnvScene.add(envSun);
+      const envGlow=sunGlow.clone();envGlow.scale.setScalar(0.02);webgpuEnvScene.add(envGlow);
+      const envGround=new THREE.Mesh(
+        new THREE.SphereGeometry(48,24,6,0,Math.PI*2,Math.PI/2,Math.PI/2),
+        new THREE.MeshBasicMaterial({color:0x444444,side:THREE.BackSide,fog:false})
+      );
+      envGround.frustumCulled=false;webgpuEnvScene.add(envGround);
+      const updateWebGPUEnvironment=(force)=>{
+        const key=Math.round(tod*5)+'|'+Math.round((rainAmt+stormAmt)*6)+'|'+biome.id;
+        if(!force&&(key===webgpuEnvKey||time-webgpuEnvTime<1.2))return;
+        webgpuEnvKey=key;webgpuEnvTime=time;
+        envSun.position.copy(sunDir).multiplyScalar(46);envGlow.position.copy(envSun.position);
+        envSun.visible=sunDisc.visible;envGlow.visible=sunGlow.visible;
+        envGround.material.color.copy(hemi.groundColor).multiplyScalar(0.55+0.45*Math.min(1,dirLight.intensity));
+        const previous=webgpuEnvTarget;
+        webgpuEnvTarget=webgpuPMREM.fromScene(webgpuEnvScene,0.0,0.1,100);
+        scene.environment=webgpuEnvTarget.texture;scene.environmentIntensity=1.0;
+        if(previous)previous.dispose();
+      };
+      updateWebGPUEnvironment(true);
+      window.__SLOWROADS_UPDATE_ENVIRONMENT=updateWebGPUEnvironment;
+    }catch(error){console.warn('[SlowRoads WebGPU PMREM] Environment lighting unavailable:',error);webgpuPMREM=null;}
     let postFailed=false;
     GFX.render=()=>{
       if(WEBGPU_SURFACES)WEBGPU_SURFACES.update();
+      if(window.__SLOWROADS_UPDATE_ENVIRONMENT)window.__SLOWROADS_UPDATE_ENVIRONMENT(false);
       if(post&&!postFailed){try{post.render();return;}catch(error){postFailed=true;console.error('[SlowRoads TSL pipeline] Falling back to direct WebGPU rendering:',error);}}
       renderer.render(scene,camera);
     };
