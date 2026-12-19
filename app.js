@@ -1855,23 +1855,20 @@ function activateTouchControls(){
   const style=document.createElement('style');
   style.id='srTouchControlStyle';
   style.textContent=`
-    /* Match the power ring's rendered diameter and use its exact edge as the alignment reference. */
+    canvas#c{touch-action:none!important}
     #srTouchPad{--sr-power-ring-size:156px;position:fixed!important;left:28px!important;
       bottom:calc(92px + var(--sr-power-ring-size) + 8px)!important;right:auto!important;top:auto!important;
-      transform:none!important;width:var(--sr-power-ring-size)!important;height:var(--sr-power-ring-size)!important;box-sizing:border-box!important;}
-    /* Keep the full 156px power-ring diameter even on very short displays. */
-    /* Short, wide viewports place the joystick to the right, centered on the power ring. */
-    @media (max-height:740px) and (min-width:700px){
-      #srTouchPad{left:calc(28px + var(--sr-power-ring-size) + 8px)!important;
-        bottom:92px!important;}
-    }
-    #srTouchPad{
-      display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;
-      z-index:9!important;pointer-events:auto!important;touch-action:none!important;user-select:none!important;-webkit-user-select:none!important;
+      transform:none!important;width:var(--sr-power-ring-size)!important;height:var(--sr-power-ring-size)!important;
+      box-sizing:border-box!important;display:grid!important;place-items:center!important;
+      visibility:visible!important;opacity:1!important;z-index:9!important;pointer-events:auto!important;
+      touch-action:none!important;user-select:none!important;-webkit-user-select:none!important;
       border-radius:50%!important;background:rgba(16,22,30,.42)!important;
       border:1px solid rgba(255,255,255,.2)!important;
       box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 8px 26px rgba(0,0,0,.28)!important;
       backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important}
+    @media (max-height:740px) and (min-width:700px){
+      #srTouchPad{left:calc(28px + var(--sr-power-ring-size) + 8px)!important;bottom:92px!important}
+    }
     #srTouchPad:before{content:"";position:absolute;inset:12px;border:1px solid rgba(255,255,255,.12);border-radius:50%;pointer-events:none}
     #srTouchKnob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;
       border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.24),rgba(255,255,255,.09));
@@ -1879,30 +1876,11 @@ function activateTouchControls(){
       backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:none;will-change:transform}
   `;
   if(!document.getElementById(style.id))document.head.appendChild(style);
-  touchPad=document.createElement('div');touchPad.id='srTouchPad';touchPad.setAttribute('role','application');touchPad.setAttribute('aria-label','Touch driving joystick');
+  touchPad=document.createElement('div');touchPad.id='srTouchPad';
+  touchPad.setAttribute('role','application');touchPad.setAttribute('aria-label','Touch driving joystick');
   touchKnob=document.createElement('div');touchKnob.id='srTouchKnob';touchPad.appendChild(touchKnob);
-  (document.body||document.documentElement).append(touchPad);
-  const clear=()=>{for(const k of ['w','s','a','d'])keys[k]=false;touchPointer=null;touchOrigin=null;
-    if(touchKnob)touchKnob.style.transform='translate3d(0,0,0)';};
-  const move=e=>{
-    if(touchPointer!==e.pointerId||!touchOrigin)return;
-    const dx=e.clientX-touchOrigin.x,dy=e.clientY-touchOrigin.y;
-    const max=49,dist=Math.hypot(dx,dy),scale=dist>max?max/dist:1;
-    const x=dx*scale,y=dy*scale,dead=13;
-    keys.d=x>dead;keys.a=x< -dead;keys.w=y< -dead;keys.s=y>dead;
-    touchKnob.style.transform='translate3d('+x+'px,'+y+'px,0)';
-  };
-  touchPad.addEventListener('pointerdown',e=>{
-    if(e.pointerType!=='touch'&&e.pointerType!=='pen')return;
-    e.preventDefault();e.stopPropagation();touchPointer=e.pointerId;touchOrigin={x:e.clientX,y:e.clientY};
-    try{touchPad.setPointerCapture(e.pointerId);}catch(_){}
-    move(e);
-  });
-  touchPad.addEventListener('pointermove',move);
-  touchPad.addEventListener('pointerup',e=>{if(e.pointerId===touchPointer)clear();});
-  touchPad.addEventListener('pointercancel',clear);
+  (document.body||document.documentElement).appendChild(touchPad);
 }
-// The joystick is created only after an actual touch press, never on the intro screen or idle desktop.
 const resetTouchPadPosition=()=>{
   if(!touchPad)return;
   for(const prop of ['left','top','bottom','right','transform'])touchPad.style.removeProperty(prop);
@@ -1915,23 +1893,22 @@ const placeTouchPadAt=(x,y)=>{
   touchPad.style.setProperty('right','auto','important');
   touchPad.style.setProperty('transform','translate(-50%,-50%)','important');
 };
+const touchUiSelector='button,input,select,textarea,a,[role="button"],[data-act],#tesla,#menuBtn,#gfxPanel,#srTouchPad';
 window.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='touch')return;
   const target=e.target;
-  // Allow any unobstructed game-surface touch, but never steal gestures from dashboard controls or widgets.
-  if(target!==canvas){
-    if(target===touchPad||touchPad?.contains(target))return;
-    if(target?.closest?.('button,input,select,textarea,a,[role="button"],[data-act],#tesla,#menuBtn,#gfxPanel,#welcome,#intro'))return;
-    // HUD decoration is transparent to input; if it is the target, it is not a gameplay surface.
-    if(target!==document.body&&target!==document.documentElement)return;
-  }
+  // Ignore actual controls/widgets, but accept the canvas and otherwise-unclaimed game surface.
+  if(target?.closest?.(touchUiSelector)&&!target.closest('#srTouchPad'))return;
+  if(target!==canvas&&target!==document.body&&target!==document.documentElement&&
+     !target?.closest?.('#srTouchPad'))return;
+  if(touchPointer!==null)return;
+  e.preventDefault();
   if(!started)startGame(false);
   activateTouchControls();
-  if(touchPointer!==null)return;
   touchPointer=e.pointerId;touchOrigin={x:e.clientX,y:e.clientY};
   placeTouchPadAt(e.clientX,e.clientY);
-  try{canvas.setPointerCapture(e.pointerId);}catch(_){}
   keys.w=keys.s=keys.a=keys.d=false;
+  try{(target===canvas?canvas:document.documentElement).setPointerCapture(e.pointerId);}catch(_){}
 },{capture:true});
 window.addEventListener('pointermove',e=>{
   if(e.pointerType!=='touch'||touchPointer!==e.pointerId||!touchOrigin)return;
@@ -1939,7 +1916,7 @@ window.addEventListener('pointermove',e=>{
   const x=dx*scale,y=dy*scale,dead=13;
   keys.d=x>dead;keys.a=x< -dead;keys.w=y< -dead;keys.s=y>dead;
   if(touchKnob)touchKnob.style.transform='translate3d('+x+'px,'+y+'px,0)';
-});
+},{capture:true});
 const endTouchDrive=e=>{
   if(e.pointerId!==touchPointer)return;
   for(const k of ['w','s','a','d'])keys[k]=false;
@@ -1947,8 +1924,8 @@ const endTouchDrive=e=>{
   if(touchKnob)touchKnob.style.transform='translate3d(0,0,0)';
   resetTouchPadPosition();
 };
-window.addEventListener('pointerup',endTouchDrive);
-window.addEventListener('pointercancel',endTouchDrive);
+window.addEventListener('pointerup',endTouchDrive,{capture:true});
+window.addEventListener('pointercancel',endTouchDrive,{capture:true});
 window.addEventListener('keydown',e=>{
   if(!started){ if(e.code!=='ShiftLeft'&&e.code!=='ShiftRight') startGame(false); }
   if(KEYMAP[e.code]){keys[KEYMAP[e.code]]=true;e.preventDefault();return;}
