@@ -44,37 +44,37 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
   terrain.colorNode = baseColor.mul(terrainShade).mul(TSL.float(1).sub(clamp01(wet).mul(0.22)));
 
   const waterTime = TSL.uniform(0);
-  const water = new THREE.MeshPhysicalNodeMaterial({
-    vertexColors: true, side: THREE.DoubleSide, roughness: 0.4, metalness: 0,
-    clearcoat: 0.14, clearcoatRoughness: 0.38, envMapIntensity: 0.28,
-    specularIntensity: 0.28
+  // Ocean color must not depend on the sky or scene lighting. The previous
+  // physically based material became nearly white in daylight and black at
+  // night on some WebGPU devices, even while its vertex displacement ran.
+  // Use an explicitly vertex-colored, unlit surface and shade waves in color.
+  const water = new THREE.MeshBasicNodeMaterial({
+    vertexColors: true, side: THREE.DoubleSide, fog: true, toneMapped: false
   });
   const coastDir = TSL.attribute('aCoastDir', 'vec2');
   const coastCoordinate = TSL.dot(world.xz, coastDir);
-  // Long, low swells carry smaller wind ripples toward the beach; the water body stays continuous.
+  const crossCoordinate = TSL.dot(world.xz, TSL.vec2(-coastDir.y, coastDir.x));
+  // Long swells travel toward shore; shorter cross-ripples break up the surface.
   const swellPhase = coastCoordinate.mul(0.105).add(waterTime.mul(0.72));
   const ripplePhase = coastCoordinate.mul(0.29).add(waterTime.mul(1.45))
-    .add(TSL.dot(world.xz, TSL.vec2(-coastDir.y, coastDir.x)).mul(0.035));
-  const crossSwell = TSL.dot(world.xz, TSL.vec2(-coastDir.y, coastDir.x)).mul(0.11).add(waterTime.mul(0.38));
+    .add(crossCoordinate.mul(0.035));
+  const crossSwell = crossCoordinate.mul(0.11).add(waterTime.mul(0.38));
   const waterWaveA = TSL.sin(swellPhase);
   const waterWaveB = TSL.sin(ripplePhase);
   const waterWaveC = TSL.sin(crossSwell);
   const waterHeight = waterWaveA.mul(0.2).add(waterWaveB.mul(0.055)).add(waterWaveC.mul(0.025));
   water.positionNode = TSL.positionLocal.add(TSL.vec3(0, waterHeight, 0));
-  const waterGlint = TSL.pow(TSL.max(waterWaveA.mul(0.5).add(waterWaveB.mul(0.35)).add(0.15), 0), 7);
-  const waveCrest = TSL.pow(TSL.max(waterWaveA.mul(0.5).add(0.5), 0), 18).mul(0.2)
-    .add(TSL.pow(TSL.max(waterWaveB.mul(0.5).add(0.5), 0), 22).mul(0.1));
-  // Keep the ocean visibly blue even under a bright sky: reflections are subdued,
-  // while vertex colors retain the deep-water-to-turquoise shoreline gradient.
-  const waterBase = baseColor.mul(TSL.float(0.82).add(waterWaveA.mul(0.045)).add(waterWaveC.mul(0.025)))
-    .add(TSL.vec3(0.008, 0.025, 0.055))
-    .add(TSL.vec3(0.025, 0.09, 0.13).mul(waterGlint.mul(0.12)));
-  water.colorNode = TSL.mix(waterBase, TSL.vec3(0.34, 0.58, 0.61), waveCrest);
-  water.roughnessNode = TSL.clamp(TSL.float(0.42).sub(waterGlint.mul(0.1)), 0.28, 0.48);
-  const waterSlope = waterWaveA.mul(0.075).add(waterWaveB.mul(0.04));
-  water.normalNode = TSL.normalize(TSL.normalView.add(TSL.transformDirection(
-    TSL.vec3(coastDir.x.mul(waterSlope), 0, coastDir.y.mul(waterSlope)), TSL.cameraViewMatrix
-  )));
+  const waterVertexColor = TSL.attribute('color', 'vec3');
+  const waveLight = TSL.pow(TSL.max(waterWaveA.mul(0.5).add(waterWaveB.mul(0.35)).add(0.15), 0), 5);
+  const waveCrest = TSL.pow(TSL.max(waterWaveA.mul(0.5).add(0.5), 0), 16)
+    .mul(0.18)
+    .add(TSL.pow(TSL.max(waterWaveB.mul(0.5).add(0.5), 0), 20).mul(0.09));
+  const blueWater = waterVertexColor
+    .mul(TSL.float(0.88).add(waterWaveA.mul(0.08)).add(waterWaveC.mul(0.035)))
+    .add(TSL.vec3(0.004, 0.012, 0.028))
+    .add(TSL.vec3(0.018, 0.065, 0.105).mul(waveLight.mul(0.22)));
+  water.colorNode = TSL.mix(blueWater, TSL.vec3(0.24, 0.48, 0.55), waveCrest);
+
 
   const decor = new THREE.MeshStandardNodeMaterial({
     vertexColors: true, side: THREE.DoubleSide, roughness: 0.92, metalness: 0
