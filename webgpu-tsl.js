@@ -125,8 +125,12 @@ export function createSlowRoadsTSL(THREE, TSL, bloom) {
   function bindState(state) { GFXState = state; update(); }
   function clamp01Value(v) { return Math.max(0, Math.min(1, Number(v) || 0)); }
 
+  const surfaces = { terrain, decor, road, line, wet, rain, time, update, bindState };
   return {
-    terrain, decor, road, line, wet, rain, time, update, bindState,
+    createSurfaceMaterials() { return surfaces; },
+    createPostPipeline(renderer, scene, camera, state) {
+      return createPostPipeline(THREE, TSL, bloom, renderer, scene, camera, state);
+    },
     roundVehicleMaterial
   };
 }
