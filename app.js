@@ -364,7 +364,7 @@ const POSTGEO={'-1':makePostGeo(0xe03030),'1':makePostGeo(0xff8a2a)};
 const dummyO=new THREE.Object3D();
 const debris=[];
 const chunks=new Map();
-let fastBuild=true;
+let fastBuild=false;
 
 /* ===================== v7.0 · realistic roadside geometry (smooth foliage, tapered trunks, layered pines, ribbed cacti, strata rocks) ===================== */
 function pushTriN(D,a,b,c,ca,cb,cc,na,nb,nc){
@@ -506,7 +506,7 @@ function buildChunk(ci){
     for(let c=0;c<cols;c++){
       const d=OFFS[c],x=p.x+rx*d,z=p.z+rz*d,k=r*cols+c;
       VX[k]=x;VZ[k]=z;
-      VY[k]=B.id==='coastal'&&d< -88?p.y-0.28:terrY(Math.abs(d),p.y,x,z);
+      VY[k]=B.id==='coastal'&&d< -27?p.y-0.32:terrY(Math.abs(d),p.y,x,z);
     }
   }
   const quads=N*(cols-1),tp=new Float32Array(quads*18),tc=new Float32Array(quads*18);
@@ -541,19 +541,20 @@ function buildChunk(ci){
       const curb=C(0xb9b9b4);stripQuad(R,p,q,-3.72,-3.6,0.12,curb);stripQuad(R,p,q,3.6,3.72,0.12,curb);
     }
     if(B.id==='coastal'){
-      // Wide offshore water, turquoise shallows, foam line and a broad sandy beach.
-      stripQuad(W,p,q,-360,-270,0.035,C(0x174d70));
-      stripQuad(W,p,q,-270,-205,0.035,C(0x1d6483));
-      stripQuad(W,p,q,-205,-150,0.035,C(0x287f9a));
-      stripQuad(W,p,q,-150,-112,0.035,C(0x3998aa));
-      stripQuad(W,p,q,-112,-96,0.04,C(0x8ac5c1));
-      stripQuad(R,p,q,-96,-92,0.045,C(0xe8e2c9));
-      stripQuad(R,p,q,-92,-70,0.035,C(0xd9c18d));
-      stripQuad(R,p,q,-70,-61,0.025,C(0xb6a77a));
-      // Small broken foam crests along the shoreline.
+      // Bring the shoreline into the driver's near field: water begins about 25 units
+      // from the road, with a narrow beach and clearly visible turquoise shallows.
+      stripQuad(W,p,q,-155,-105,0.035,C(0x174d70));
+      stripQuad(W,p,q,-105,-70,0.035,C(0x1d6483));
+      stripQuad(W,p,q,-70,-48,0.035,C(0x287f9a));
+      stripQuad(W,p,q,-48,-33,0.04,C(0x3998aa));
+      stripQuad(W,p,q,-33,-26,0.045,C(0x8ac5c1));
+      stripQuad(R,p,q,-26,-21,0.055,C(0xe8e2c9));
+      stripQuad(R,p,q,-21,-13,0.045,C(0xd9c18d));
+      stripQuad(R,p,q,-13,-7,0.035,C(0xb6a77a));
+      // Multiple narrow foam crests make the waterline readable from the road.
       for(let wave=0;wave<3;wave++){
-        const shore=-108+wave*5.2;
-        stripQuad(W,p,q,shore-0.35,shore+0.25,0.065,C(wave===0?0xd9e5d8:0xb8d7d2));
+        const shore=-33+wave*3.1;
+        stripQuad(W,p,q,shore-0.42,shore+0.30,0.075,C(wave===0?0xe5eee5:0xb8d7d2));
       }
     }
     stripQuad(L,p,q,-3.38,-3.2,0.025,WHITE);
@@ -646,7 +647,7 @@ function buildChunk(ci){
         }
         addBox(D,x,baseY+Math.min(h-0.55,2.9),z+Math.cos(yaw)*(side*d*0.5),Math.min(2.8,w*0.55),0.28,0.07,yaw,C(0x596c72));
         // Shop awnings, door recesses and colored signboards face the carriageway.
-        if(fy===0&&rnd()<0.78){
+        if(rnd()<0.78){
           const awn=C([0xa94e3e,0x3d7580,0xd0a45b,0x607c59][Math.floor(rnd()*4)]);
           addBox(D,x,baseY+2.15,z+Math.cos(yaw)*(side*(d*0.5+0.35)),Math.min(w*0.78,5.8),0.16,0.72,yaw,awn);
           addBox(D,x,baseY+1.15,z+Math.cos(yaw)*(side*(d*0.5+0.07)),0.95,2.2,0.08,yaw,C(0x34434a));
@@ -737,11 +738,13 @@ function buildChunk(ci){
   return {ci:ci,meshes:meshes,obs:obs,deco:deco,posts:postSets};
 }
 function disposeChunk(ch){for(const m of ch.meshes){scene.remove(m);if(!m.userData.shared)m.geometry.dispose();}}
-function clearChunks(){for(const ch of chunks.values())disposeChunk(ch);chunks.clear();fastBuild=true;}
+function clearChunks(){for(const ch of chunks.values())disposeChunk(ch);chunks.clear();fastBuild=false;}
 function updateChunks(){
   const cc=Math.floor(car.idx/N),lo=Math.max(0,cc-BACK),hi=cc+AHEAD;
   for(const [ci,ch] of chunks){if(ci<lo||ci>hi){disposeChunk(ch);chunks.delete(ci);}}
-  let budget=fastBuild?9999:2;
+  // Build incrementally: city chunks are geometry-heavy and must never trigger a
+  // synchronous full-world rebuild on a biome click.
+  let budget=biome.id==='city'?1:2;
   for(let d=0;d<=Math.max(AHEAD,BACK)&&budget>0;d++){
     const a=cc+d;
     if(a<=hi&&!chunks.has(a)){chunks.set(a,buildChunk(a));budget--;}
