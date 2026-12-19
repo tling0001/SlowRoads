@@ -295,7 +295,13 @@ const roadMat=WEBGPU_SURFACES?WEBGPU_SURFACES.road:(new THREE.MeshStandardMateri
 const lineMat=WEBGPU_SURFACES?WEBGPU_SURFACES.line:(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.75,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));gfxPatch(lineMat,'line');
 const decorMat=WEBGPU_SURFACES?WEBGPU_SURFACES.decor:(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));gfxPatch(decorMat,'decor');
 if(WEBGPU_SURFACES)WEBGPU_SURFACES.bindState(GFX);
-const coastalWaterMat=WEBGPU_SURFACES?WEBGPU_SURFACES.water
+// Keep coastal water on the renderer's simplest supported material path.
+ // The custom TSL water node has repeatedly failed to compile/render on some
+ // WebGPU implementations, taking the entire ocean with it. Restore a robust
+ // vertex-coloured surface first; the animated TSL shader can be reintroduced
+ // after its backend compatibility is verified.
+const coastalWaterMat=window.__SLOWROADS_WEBGPU_ACTIVE
+  ?new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,fog:false,toneMapped:false,depthWrite:false})
   :(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.24,metalness:0.035,envMapIntensity:1.05}));
 
 const pal={}; const C=h=>pal[h]||(pal[h]=new THREE.Color(h));
@@ -660,7 +666,13 @@ function buildChunk(ci){
   meshes.push(makeMesh(new Float32Array(R.p),new Float32Array(R.c),roadMat,false,true,new Float32Array(R.l)));
   meshes.push(makeMesh(new Float32Array(L.p),new Float32Array(L.c),lineMat,false,true));
   if(S.p.length)meshes.push(makeMesh(new Float32Array(S.p),new Float32Array(S.c),terrainMat,false,true));
-  if(W.p.length)meshes.push(makeMesh(new Float32Array(W.p),new Float32Array(W.c),coastalWaterMat,false,true,null,null,new Float32Array(W.dir)));
+  if(W.p.length){
+    const waterMesh=makeMesh(new Float32Array(W.p),new Float32Array(W.c),coastalWaterMat,false,true,null,null,new Float32Array(W.dir));
+    // Ocean spans far beyond the terrain chunk; avoid backend-dependent
+    // frustum-bound rejection and keep it above the background pass.
+    waterMesh.frustumCulled=false;
+    waterMesh.renderOrder=2;
+  }
 
   // decor: posts, rails, vegetation, rocks
   const obs=[],deco=[],D={p:[],c:[],n:[]},rnd=mulberry32(ci*92821+17+({hills:1,forest:2,desert:3,snow:4,coastal:5,city:6}[B.id]||0));
@@ -1836,6 +1848,78 @@ function vizApply(){if(VZ.ok)VZ.apply();}
 const keys={};
 const KEYMAP={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',Space:'space'};
 let started=false;
+let touchMode=false,touchPointer=null,touchOrigin=null,touchPad=null,touchKnob=null;
+function activateTouchControls(){
+  if(touchMode)return;
+  touchMode=true;
+  const style=document.createElement('style');
+  style.textContent=`
+    #c{touch-action:none}
+    #srTouchPad{position:fixed;left:24px;bottom:24px;width:148px;height:148px;border-radius:50%;
+      z-index:30;display:none;touch-action:none;user-select:none;-webkit-user-select:none;
+      background:rgba(18,25,34,.28);border:1px solid rgba(255,255,255,.48);
+      box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 8px 28px rgba(0,0,0,.22);
+      backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+    #srTouchPad.active{display:block}
+    #srTouchPad:before{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;
+      transform:translate(-50%,-50%);border-radius:50%;background:rgba(255,255,255,.6)}
+    #srTouchKnob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;
+      border-radius:50%;background:rgba(255,255,255,.68);border:1px solid rgba(255,255,255,.8);
+      box-shadow:0 3px 12px rgba(0,0,0,.22);pointer-events:none}
+    #srTouchHint{position:fixed;left:24px;bottom:180px;z-index:30;color:#fff;font:500 11px system-ui;
+      padding:6px 9px;border-radius:9px;background:rgba(18,25,34,.45);backdrop-filter:blur(8px);
+      pointer-events:none;opacity:.8}
+    @media(hover:hover) and (pointer:fine){#srTouchPad.active,#srTouchHint{display:none}}
+  `;
+  document.head.appendChild(style);
+  touchPad=document.createElement('div');touchPad.id='srTouchPad';
+  touchKnob=document.createElement('div');touchKnob.id='srTouchKnob';touchPad.appendChild(touchKnob);
+  const hint=document.createElement('div');hint.id='srTouchHint';hint.textContent='Drag to steer and drive';document.body.append(touchPad,hint);
+  touchPad.classList.add('active');
+  const clear=()=>{for(const k of ['w','s','a','d'])keys[k]=false;touchPointer=null;touchOrigin=null;
+    touchKnob.style.transform='translate(0px,0px)';};
+  const move=e=>{
+    if(touchPointer!==e.pointerId||!touchOrigin)return;
+    const dx=e.clientX-touchOrigin.x,dy=e.clientY-touchOrigin.y;
+    const max=48,dist=Math.hypot(dx,dy),scale=dist>max?max/dist:1;
+    const x=dx*scale,y=dy*scale,dead=13;
+    keys.d=x>dead;keys.a=x< -dead;keys.w=y< -dead;keys.s=y>dead;
+    touchKnob.style.transform='translate('+x+'px,'+y+'px)';
+  };
+  touchPad.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch'&&e.pointerType!=='pen')return;
+    e.preventDefault();touchPointer=e.pointerId;touchOrigin={x:e.clientX,y:e.clientY};
+    try{touchPad.setPointerCapture(e.pointerId);}catch(_){}
+    move(e);
+  });
+  touchPad.addEventListener('pointermove',move);
+  touchPad.addEventListener('pointerup',e=>{if(e.pointerId===touchPointer)clear();});
+  touchPad.addEventListener('pointercancel',clear);
+}
+window.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='touch'||e.target!==canvas)return;
+  activateTouchControls();
+  if(!started)startGame(false);
+  if(touchPointer!==null)return;
+  // The first screen press both enables touch mode and acts as the first
+  // joystick gesture, so controls respond immediately without a second tap.
+  touchPointer=e.pointerId;touchOrigin={x:e.clientX,y:e.clientY};
+  try{canvas.setPointerCapture(e.pointerId);}catch(_){}
+  const dx=0,dy=0;keys.w=keys.s=keys.a=keys.d=false;
+});
+window.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='touch'||touchPointer!==e.pointerId||!touchOrigin||touchPad?.contains(e.target))return;
+  const dx=e.clientX-touchOrigin.x,dy=e.clientY-touchOrigin.y,max=72,dist=Math.hypot(dx,dy),scale=dist>max?max/dist:1;
+  const x=dx*scale,y=dy*scale,dead=18;
+  keys.d=x>dead;keys.a=x< -dead;keys.w=y< -dead;keys.s=y>dead;
+});
+const endTouchDrive=e=>{
+  if(e.pointerId!==touchPointer)return;
+  for(const k of ['w','s','a','d'])keys[k]=false;
+  touchPointer=null;touchOrigin=null;
+};
+window.addEventListener('pointerup',endTouchDrive);
+window.addEventListener('pointercancel',endTouchDrive);
 window.addEventListener('keydown',e=>{
   if(!started){ if(e.code!=='ShiftLeft'&&e.code!=='ShiftRight') startGame(false); }
   if(KEYMAP[e.code]){keys[KEYMAP[e.code]]=true;e.preventDefault();return;}
@@ -2903,7 +2987,8 @@ function updateCamera(dt){
   if(camMode===0){
     if(!camState.init){camState.h=car.h;camState.y=car.y+3;camState.look.set(car.x,car.y+1.2,car.z);}
     camState.h+=wrapPi(car.h-camState.h)*Math.min(1,dt*3);
-    {if(car.vf<-0.12)camState.rev=true;else if(car.vf>0.3)camState.rev=false;const want=camState.rev?Math.PI:0;camState.rv=(camState.rv||0);camState.rt=clamp((camState.rt||0)+(camState.rev?1:-1)*dt/0.6,0,1);const tt=camState.rt;camState.rv=Math.PI*tt*tt*(3-2*tt);}   // reversing: the chase camera swings round to the front of the car so you see backwards
+    {if(touchMode){camState.rev=false;camState.rt=0;camState.rv=0;}
+      else{if(car.vf<-0.12)camState.rev=true;else if(car.vf>0.3)camState.rev=false;const want=camState.rev?Math.PI:0;camState.rv=(camState.rv||0);camState.rt=clamp((camState.rt||0)+(camState.rev?1:-1)*dt/0.6,0,1);const tt=camState.rt;camState.rv=Math.PI*tt*tt*(3-2*tt);}}   // reversing: the chase camera swings round to the front of the car so you see backwards
     const rvA=camState.rv,hh=camState.h+rvA;
     const dist=5.8+VC.camD+sp*0.05,hgt=2.4+VC.camH+sp*0.015;
     const tx=car.x-Math.sin(hh)*dist,tz=car.z-Math.cos(hh)*dist,ty=car.y+hgt;
