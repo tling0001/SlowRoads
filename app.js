@@ -65,13 +65,19 @@ const BIOMES={
   hills:{id:'hills',name:'European Hills',amp:20,f:0.010,ridge:1.0,
     c1:hex(0x5c9b3d),c2:hex(0x8cbd57),cVerge:hex(0x86a05a),cLow:hex(0x3f7d3b),lowAt:-9,
     cRock:hex(0x8d8b78),rockAt:22,cFar:hex(0x4a7f6a),tint:hex(0xffffff),tintK:0,ground:hex(0x5a6a45)},
+  forest:{id:'forest',name:'Forest',amp:22,f:0.012,ridge:0.95,
+    c1:hex(0x315f3b),c2:hex(0x56834c),cVerge:hex(0x466f3f),cLow:hex(0x294d32),lowAt:-11,
+    cRock:hex(0x777b68),rockAt:24,cFar:hex(0x355b4c),tint:hex(0xe3f1df),tintK:0.08,ground:hex(0x3d5d38)},
   desert:{id:'desert',name:'Desert Dunes',amp:17,f:0.008,ridge:0.8,
     c1:hex(0xe7c283),c2:hex(0xd09a58),cVerge:hex(0xd9b878),cLow:hex(0xc98a4c),lowAt:-7,
     cRock:hex(0xa8643d),rockAt:14,cFar:hex(0xb87a6a),tint:hex(0xffcf94),tintK:0.28,ground:hex(0x8a6d46)},
   snow:{id:'snow',name:'Snowy Mountains',amp:70,f:0.005,ridge:2.2,
     c1:hex(0xf3f7fc),c2:hex(0xd8e5f3),cVerge:hex(0xe4edf6),cLow:hex(0xaec2d8),lowAt:-14,
     cRock:hex(0x7b8796),rockAt:52,cFar:hex(0x9fb3cc),tint:hex(0xdfeaff),tintK:0.32,ground:hex(0x9fb0c4)},
-  city:{id:'city',name:'City',amp:0,f:0.01,ridge:0,
+  coastal:{id:'coastal',name:'Coastal Highway',amp:8,f:0.006,ridge:0.22,
+    c1:hex(0xd8c18e),c2:hex(0xc8b17d),cVerge:hex(0xb8aa78),cLow:hex(0x8b9d72),lowAt:-8,
+    cRock:hex(0x8b8271),rockAt:16,cFar:hex(0x4c8ca0),tint:hex(0xd8edf2),tintK:0.12,ground:hex(0xb4a77b)},
+  city:{id:'city',name:'City',amp:1.2,f:0.014,ridge:0.05,
     c1:hex(0x777d82),c2:hex(0x858b90),cVerge:hex(0x777d82),cLow:hex(0x70767b),lowAt:-100,
     cRock:hex(0x85898d),rockAt:1000,cFar:hex(0x858b90),tint:hex(0xffffff),tintK:0,ground:hex(0x747a7f)}
 };
@@ -88,6 +94,7 @@ function worldH(x,z){
     const n=fbm(x*0.005,z*0.005),r=1-Math.abs(n);
     return r*r*B.amp-B.amp*0.3;
   }
+  if(B.id==='coastal')return fbm(x*0.0035,z*0.0045)*B.amp*0.45;
   return fbm(x*B.f,z*B.f)*B.amp;
 }
 function terrY(ad,ry,x,z){
@@ -276,6 +283,7 @@ const terrainMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.Dou
 const roadMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.9,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});gfxPatch(roadMat,'road');
 const lineMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.75,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});gfxPatch(lineMat,'line');
 const decorMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});gfxPatch(decorMat,'decor');
+const coastalWaterMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.24,metalness:0.08,envMapIntensity:1.15});
 
 const pal={}; const C=h=>pal[h]||(pal[h]=new THREE.Color(h));
 const WHITE=new THREE.Color(0xf2f2ee);
@@ -356,7 +364,7 @@ const POSTGEO={'-1':makePostGeo(0xe03030),'1':makePostGeo(0xff8a2a)};
 const dummyO=new THREE.Object3D();
 const debris=[];
 const chunks=new Map();
-let fastBuild=true;
+let fastBuild=false;
 
 /* ===================== v7.0 · realistic roadside geometry (smooth foliage, tapered trunks, layered pines, ribbed cacti, strata rocks) ===================== */
 function pushTriN(D,a,b,c,ca,cb,cc,na,nb,nc){
@@ -497,7 +505,8 @@ function buildChunk(ci){
     const p=pts[i0+r],rx=-Math.cos(p.h),rz=Math.sin(p.h);
     for(let c=0;c<cols;c++){
       const d=OFFS[c],x=p.x+rx*d,z=p.z+rz*d,k=r*cols+c;
-      VX[k]=x;VZ[k]=z;VY[k]=terrY(Math.abs(d),p.y,x,z);
+      VX[k]=x;VZ[k]=z;
+      VY[k]=B.id==='coastal'&&d< -27?p.y-0.32:terrY(Math.abs(d),p.y,x,z);
     }
   }
   const quads=N*(cols-1),tp=new Float32Array(quads*18),tc=new Float32Array(quads*18);
@@ -521,7 +530,7 @@ function buildChunk(ci){
   const meshes=[makeMesh(tp,tc,terrainMat,false,true)];
 
   // road surface + lines
-  const R={p:[],c:[],l:[]},L={p:[],c:[]};
+  const R={p:[],c:[],l:[]},L={p:[],c:[]},W={p:[],c:[]};
   for(let r=0;r<N;r++){
     const p=pts[i0+r],q=pts[i0+r+1];
     const sh=0.26+0.012*Math.sin((i0+r)*1.7);
@@ -531,15 +540,33 @@ function buildChunk(ci){
       const walk=C(0x777b7e);stripQuad(R,p,q,-6.4,-3.62,-0.035,walk);stripQuad(R,p,q,3.62,6.4,-0.035,walk);
       const curb=C(0xb9b9b4);stripQuad(R,p,q,-3.72,-3.6,0.12,curb);stripQuad(R,p,q,3.6,3.72,0.12,curb);
     }
+    if(B.id==='coastal'){
+      // Bring the shoreline into the driver's near field: water begins about 25 units
+      // from the road, with a narrow beach and clearly visible turquoise shallows.
+      stripQuad(W,p,q,-155,-105,0.035,C(0x174d70));
+      stripQuad(W,p,q,-105,-70,0.035,C(0x1d6483));
+      stripQuad(W,p,q,-70,-48,0.035,C(0x287f9a));
+      stripQuad(W,p,q,-48,-33,0.04,C(0x3998aa));
+      stripQuad(W,p,q,-33,-26,0.045,C(0x8ac5c1));
+      stripQuad(R,p,q,-26,-21,0.055,C(0xe8e2c9));
+      stripQuad(R,p,q,-21,-13,0.045,C(0xd9c18d));
+      stripQuad(R,p,q,-13,-7,0.035,C(0xb6a77a));
+      // Multiple narrow foam crests make the waterline readable from the road.
+      for(let wave=0;wave<3;wave++){
+        const shore=-33+wave*3.1;
+        stripQuad(W,p,q,shore-0.42,shore+0.30,0.075,C(wave===0?0xe5eee5:0xb8d7d2));
+      }
+    }
     stripQuad(L,p,q,-3.38,-3.2,0.025,WHITE);
     stripQuad(L,p,q,3.2,3.38,0.025,WHITE);
     if(((i0+r)&3)<2) stripQuad(L,p,q,-0.07,0.07,0.025,WHITE);
   }
   meshes.push(makeMesh(new Float32Array(R.p),new Float32Array(R.c),roadMat,false,true,new Float32Array(R.l)));
   meshes.push(makeMesh(new Float32Array(L.p),new Float32Array(L.c),lineMat,false,true));
+  if(W.p.length)meshes.push(makeMesh(new Float32Array(W.p),new Float32Array(W.c),coastalWaterMat,false,true));
 
   // decor: posts, rails, vegetation, rocks
-  const obs=[],deco=[],D={p:[],c:[],n:[]},rnd=mulberry32(ci*92821+17+(B.id==='hills'?1:B.id==='desert'?2:3));
+  const obs=[],deco=[],D={p:[],c:[],n:[]},rnd=mulberry32(ci*92821+17+({hills:1,forest:2,desert:3,snow:4,coastal:5,city:6}[B.id]||0));
   const postItems=[];
   const PD=5.2;
   for(let r=0;r<N;r+=2){
@@ -554,19 +581,26 @@ function buildChunk(ci){
       }
     }
   }
-  const nObj=B.id==='desert'?20:B.id==='city'?0:26;
-  const placeAt=(dMin,dSpan,pw)=>{
+  const nObj=B.id==='city'?0:B.id==='forest'?118:B.id==='coastal'?54:B.id==='desert'?20:26;
+  const placeAt=(dMin,dSpan,pw,forcedSide=0)=>{
     const rr=rnd()*N,ri=Math.floor(rr),fr=rr-ri;
     const p=pts[i0+ri],q=pts[i0+ri+1];
-    const side=rnd()<0.5?-1:1,d=side*(dMin+Math.pow(rnd(),pw)*dSpan);
+    const side=forcedSide|| (rnd()<0.5?-1:1),d=side*(dMin+Math.pow(rnd(),pw)*dSpan);
     const bx=lerp(p.x,q.x,fr),bz=lerp(p.z,q.z,fr),by=lerp(p.y,q.y,fr),hh=lerp(p.h,q.h,fr);
     const x=bx+(-Math.cos(hh))*d,z=bz+Math.sin(hh)*d;
     return {x:x,z:z,y:terrY(Math.abs(d),by,x,z)};
   };
   for(let n=0;n<nObj;n++){
-    const P=placeAt(8,95,1.6),x=P.x,z=P.z,y=P.y;
+    const P=B.id==='forest'?placeAt(7,155,1.15):B.id==='coastal'?placeAt(8,125,1.3,1):placeAt(8,95,1.6),x=P.x,z=P.z,y=P.y;
     const sc=0.8+rnd()*1.1,yaw=rnd()*6.28,kind=rnd();
-    if(B.id==='hills'){
+    if(B.id==='forest'){
+      if(kind<0.91){
+        const tall=0.95+rnd()*0.7;
+        if(rnd()<0.68)treePine(D,x,y,z,sc*1.22*tall,yaw,rnd,false);else treeBroad(D,x,y,z,sc*1.32*tall,yaw,rnd,false);
+        obs.push({x:x,z:z,r:0.5*sc,k:'tree',s:sc*1.15,yaw:yaw});
+      }else if(kind<0.985){bushGrp(D,x,y,z,sc*1.45,rnd,[0.10,0.29,0.10]);deco.push({x:x,z:z,s:sc*1.4,yaw:yaw,k:'bush'});}
+      else{const bs=(2+rnd()*2)*sc,rh=(1.2+rnd()*1.2)*sc;rockCluster(D,x,y,z,bs,rh,yaw,[0.48,0.52,0.46],rnd);obs.push({x:x,z:z,r:bs*0.5,k:'rock',b:bs,h:rh,yaw:yaw});}
+    }else if(B.id==='hills'){
       if(kind<0.88){
         treeBroad(D,x,y,z,sc*0.95,yaw,rnd,rnd()<0.08);
         obs.push({x:x,z:z,r:0.38*sc,k:"tree",s:sc,yaw:yaw});
@@ -576,6 +610,9 @@ function buildChunk(ci){
         treePine(D,x,y,z,sc,yaw,rnd,true);
         obs.push({x:x,z:z,r:0.36*sc,k:"pine",s:sc,yaw:yaw});
       }else{const bs=(2+rnd()*3)*sc,rh=(1.4+rnd()*1.6)*sc;rockCluster(D,x,y,z,bs,rh,yaw,[0.50,0.54,0.60],rnd);obs.push({x:x,z:z,r:bs*0.5,k:"rock",b:bs,h:rh,yaw:yaw});}
+    }else if(B.id==='coastal'){
+      if(kind<0.56){treeBroad(D,x,y,z,sc*1.15,yaw,rnd,false);obs.push({x:x,z:z,r:0.4*sc,k:'tree',s:sc,yaw:yaw});}
+      else{const bs=(2+rnd()*3)*sc,rh=(0.8+rnd()*1.5)*sc;rockCluster(D,x,y,z,bs,rh,yaw,[0.55,0.57,0.52],rnd);obs.push({x:x,z:z,r:bs*0.5,k:'rock',b:bs,h:rh,yaw:yaw});}
     }else{
       if(kind<0.3){
         cactusSag(D,x,y,z,sc,yaw);
@@ -587,13 +624,20 @@ function buildChunk(ci){
     const facades=[C(0xc2b8a8),C(0xb7b9b5),C(0xd0c5b5),C(0x9da8ad),C(0xc8c1b5)];
     const windows=[C(0x273d4b),C(0x405866),C(0x6b7d83)];
     // Grounded, human-scale street frontage: shops and two-storey homes, not isolated towers.
-    for(let r=1;r<N;r+=4){
+    for(let r=1;r<N;r+=3){
       const p=pts[i0+r],q=pts[i0+r+1],t=0.35+rnd()*0.3,hh=lerp(p.h,q.h,t),bx=lerp(p.x,q.x,t),bz=lerp(p.z,q.z,t),baseY=lerp(p.y,q.y,t)-0.08;
       for(const side of [-1,1]){
-        const w=7.5+rnd()*3.5,d=6+rnd()*2.5,h=4.8+rnd()*3.8,off=side*(6.55+d*0.5),x=bx-Math.cos(hh)*off,z=bz+Math.sin(hh)*off;
+        const w=7+rnd()*5.5,d=6+rnd()*3.5,h=5+rnd()*7.5,off=side*(6.55+d*0.5),x=bx-Math.cos(hh)*off,z=bz+Math.sin(hh)*off;
         const yaw=hh+(rnd()-0.5)*0.035,base=facades[Math.floor(rnd()*facades.length)];
         addBox(D,x,baseY,z,w,h,d,yaw,base);
         addBox(D,x,baseY+h,z,w+0.18,0.22,d+0.18,yaw,C(0x777d7d));
+        // Parapet and rooftop plant/vent details break up repeated flat roof silhouettes.
+        addBox(D,x,baseY+h+0.22,z,w+0.12,0.18,0.18,yaw,C(0x666d70));
+        addBox(D,x,baseY+h+0.22,z-d*0.42,w*0.72,0.18,0.18,yaw,C(0x666d70));
+        if(rnd()<0.72){
+          const ventX=x+(rnd()-0.5)*w*0.48,ventZ=z+(rnd()-0.5)*d*0.48;
+          addBox(D,ventX,baseY+h+0.48,ventZ,0.65,0.48,0.72,yaw,C(0x858b8d));
+        }
         // Street-facing windows, shop glazing and a simple sign band.
         const floors=h>6.5?2:1,cols=Math.max(2,Math.floor(w/2.5));
         for(let fy=0;fy<floors;fy++)for(let wx=0;wx<cols;wx++){
@@ -602,6 +646,12 @@ function buildChunk(ci){
           addBox(D,fx,baseY+wy,fz,Math.min(1.35,w/cols*0.66),fy===0?1.7:1.25,0.045,yaw,windows[(fy+wx)%windows.length]);
         }
         addBox(D,x,baseY+Math.min(h-0.55,2.9),z+Math.cos(yaw)*(side*d*0.5),Math.min(2.8,w*0.55),0.28,0.07,yaw,C(0x596c72));
+        // Shop awnings, door recesses and colored signboards face the carriageway.
+        if(rnd()<0.78){
+          const awn=C([0xa94e3e,0x3d7580,0xd0a45b,0x607c59][Math.floor(rnd()*4)]);
+          addBox(D,x,baseY+2.15,z+Math.cos(yaw)*(side*(d*0.5+0.35)),Math.min(w*0.78,5.8),0.16,0.72,yaw,awn);
+          addBox(D,x,baseY+1.15,z+Math.cos(yaw)*(side*(d*0.5+0.07)),0.95,2.2,0.08,yaw,C(0x34434a));
+        }
         obs.push({x:x,z:z,r:Math.max(w,d)*0.48,k:'building',s:1,w:w,h:h,d:d,yaw:yaw});
       }
     }
@@ -640,16 +690,24 @@ function buildChunk(ci){
     }
   }
   // v7.0: ground cover close to the road: grass / scrub tufts, flowers, bushes
-  const nCov=B.id==='city'?0:B.id==='desert'?55:80;
+  const nCov=B.id==='city'?0:B.id==='forest'?360:B.id==='desert'?55:B.id==='coastal'?110:80;
   for(let n=0;n<nCov;n++){
-    const P=placeAt(5.8,38,1.4),k=rnd(),sc=0.7+rnd()*0.9;
-    if(B.id==='hills'){
+    const P=B.id==='forest'?placeAt(5.5,105,1.15):B.id==='coastal'?placeAt(5.8,58,1.25,1):placeAt(5.8,38,1.4),k=rnd(),sc=0.7+rnd()*0.9;
+    if(B.id==='forest'){
+      if(k<0.48)grassTuft(D,P.x,P.y,P.z,sc*0.9,rnd,[0.20,0.36,0.16]);
+      else if(k<0.82){bushGrp(D,P.x,P.y,P.z,sc*1.05,rnd,[0.13,0.31,0.12]);deco.push({x:P.x,z:P.z,s:sc,yaw:0,k:'bush'});}
+      else grassTuft(D,P.x,P.y,P.z,sc,rnd,[0.27,0.43,0.19]);
+    }else if(B.id==='hills'){
       if(k<0.62)grassTuft(D,P.x,P.y,P.z,sc,rnd,[0.30,0.52,0.18]);
       else if(k<0.80){grassTuft(D,P.x,P.y,P.z,sc,rnd,[0.32,0.50,0.18]);flowerBit(D,P.x,P.y,P.z,rnd);}
       else{bushGrp(D,P.x,P.y,P.z,sc,rnd,[0.20,0.42,0.16]);deco.push({x:P.x,z:P.z,s:sc,yaw:0,k:'bush'});}
     }else if(B.id==='desert'){
       if(k<0.55)grassTuft(D,P.x,P.y,P.z,sc,rnd,[0.62,0.55,0.30]);
       else{bushGrp(D,P.x,P.y,P.z,sc*0.8,rnd,[0.45,0.42,0.22]);deco.push({x:P.x,z:P.z,s:sc*0.8,yaw:0,k:'bush'});}
+    }else if(B.id==='coastal'){
+      if(k<0.34)grassTuft(D,P.x,P.y,P.z,sc*1.2,rnd,[0.62,0.66,0.43]);
+      else if(k<0.72){bushGrp(D,P.x,P.y,P.z,sc*1.1,rnd,[0.34,0.47,0.29]);deco.push({x:P.x,z:P.z,s:sc*1.1,yaw:0,k:'bush'});}
+      else{rockCluster(D,P.x,P.y,P.z,1.4+sc*1.8,0.5+sc*0.8,rnd()*6.28,[0.50,0.54,0.52],rnd);}
     }else{
       if(k<0.5)grassTuft(D,P.x,P.y,P.z,sc,rnd,[0.62,0.60,0.52]);
       else{bushGrp(D,P.x,P.y,P.z,sc*0.8,rnd,[0.78,0.84,0.90]);deco.push({x:P.x,z:P.z,s:sc*0.8,yaw:0,k:'bush'});}
@@ -680,11 +738,13 @@ function buildChunk(ci){
   return {ci:ci,meshes:meshes,obs:obs,deco:deco,posts:postSets};
 }
 function disposeChunk(ch){for(const m of ch.meshes){scene.remove(m);if(!m.userData.shared)m.geometry.dispose();}}
-function clearChunks(){for(const ch of chunks.values())disposeChunk(ch);chunks.clear();fastBuild=true;}
+function clearChunks(){for(const ch of chunks.values())disposeChunk(ch);chunks.clear();fastBuild=false;}
 function updateChunks(){
   const cc=Math.floor(car.idx/N),lo=Math.max(0,cc-BACK),hi=cc+AHEAD;
   for(const [ci,ch] of chunks){if(ci<lo||ci>hi){disposeChunk(ch);chunks.delete(ci);}}
-  let budget=fastBuild?9999:2;
+  // Build incrementally: city chunks are geometry-heavy and must never trigger a
+  // synchronous full-world rebuild on a biome click.
+  let budget=biome.id==='city'?1:2;
   for(let d=0;d<=Math.max(AHEAD,BACK)&&budget>0;d++){
     const a=cc+d;
     if(a<=hi&&!chunks.has(a)){chunks.set(a,buildChunk(a));budget--;}
@@ -1712,11 +1772,14 @@ function cycleCam(){
 function setBiome(id){
   if(biome.id===id)return;
   biome=BIOMES[id];
-  if(id!=='city'&&window.SlowRoadsEdenLive&&window.SlowRoadsEdenLive.isActive())window.SlowRoadsEdenLive.disable();
+  const generative=window.SlowRoadsEdenLive,genToggle=$('edenLiveToggle');
+  if(generative&&generative.isActive()){
+    generative.disable().then(()=>{if(genToggle?.checked)generative.enable();});
+  }else if(genToggle?.checked&&generative){generative.enable();}
   const keep=Math.max(car.idx+2,2);if(pts.length>keep)pts.length=keep;ensurePoints(car.idx+4);
   document.querySelectorAll('#biomeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.b===id));
   clearChunks();if(VZ.ok)VZ.setTheme(VZ.dark);toast(biome.name);
-  if(id==='city'&&$('edenLiveToggle')?.checked&&window.SlowRoadsEdenLive)window.SlowRoadsEdenLive.enable();
+  // If the opt-in renderer is enabled, setBiome above restarts it with the new biome prompt.
 }
 document.querySelectorAll('#biomeSeg button').forEach(b=>b.addEventListener('click',()=>setBiome(b.dataset.b)));
 $('tod').addEventListener('input',e=>{tod=parseFloat(e.target.value);});
@@ -3101,8 +3164,8 @@ window.addEventListener('resize',fitTesla);
 
 /* ---------------- procedural map tiles (neighbourhood streets, parks, water) ---------------- */
 const MCOL={
-  light:{laneMark:'#c9ccd3',obs:{hills:'#b9d2ae',desert:'#d8c3a2',snow:'#c9d6e3'},land:{hills:'#e6e8e4',desert:'#ece7de',snow:'#eff2f6'},park:'#d5e6cd',water:'#cde0ee',street:'#fafafb',streetEdge:'rgba(0,0,0,.05)',hwy:'#ffffff',hwyEdge:'#c9cacf',txt:'#6a6d74',halo:'rgba(255,255,255,.85)',route:'#3e6ae1',routeEdge:'#ffffff',roadFill:'#ffffff',roadEdge:'#c3c5cb',shield:'#ffffff',shieldTx:'#2a2d33'},
-  dark:{laneMark:'#7c808a',obs:{hills:'#34493a',desert:'#4a4338',snow:'#3d4650'},land:{hills:'#26292a',desert:'#2b2927',snow:'#292d32'},park:'#2a3a2f',water:'#223242',street:'#3a3c42',streetEdge:'rgba(0,0,0,.25)',hwy:'#4d5058',hwyEdge:'#17181b',txt:'#a6a9b1',halo:'rgba(20,21,24,.85)',route:'#4f7dff',routeEdge:'#14151a',roadFill:'#50535b',roadEdge:'#17181b',shield:'#2d2f35',shieldTx:'#eceef2'}};
+  light:{laneMark:'#c9ccd3',obs:{hills:'#b9d2ae',forest:'#9fbea0',desert:'#d8c3a2',snow:'#c9d6e3',coastal:'#b6d1d4',city:'#aeb5bb'},land:{hills:'#e6e8e4',forest:'#dce7d9',desert:'#ece7de',snow:'#eff2f6',coastal:'#dce9e8',city:'#e6e8e9'},park:'#d5e6cd',water:'#cde0ee',street:'#fafafb',streetEdge:'rgba(0,0,0,.05)',hwy:'#ffffff',hwyEdge:'#c9cacf',txt:'#6a6d74',halo:'rgba(255,255,255,.85)',route:'#3e6ae1',routeEdge:'#ffffff',roadFill:'#ffffff',roadEdge:'#c3c5cb',shield:'#ffffff',shieldTx:'#2a2d33'},
+  dark:{laneMark:'#7c808a',obs:{hills:'#34493a',forest:'#263e2c',desert:'#4a4338',snow:'#3d4650',coastal:'#294a55',city:'#454c52'},land:{hills:'#26292a',forest:'#202c24',desert:'#2b2927',snow:'#292d32',coastal:'#1f3036',city:'#292d31'},park:'#2a3a2f',water:'#223242',street:'#3a3c42',streetEdge:'rgba(0,0,0,.25)',hwy:'#4d5058',hwyEdge:'#17181b',txt:'#a6a9b1',halo:'rgba(20,21,24,.85)',route:'#4f7dff',routeEdge:'#14151a',roadFill:'#50535b',roadEdge:'#17181b',shield:'#2d2f35',shieldTx:'#eceef2'}};
 const MP={cy:198,S:0.17,dark:false,frame:0,px:0,py:0,drag:false,idle:0,lx:0,ly:0};
 /* ---------------- map drawing ---------------- */
 const mctx=$('mapCv').getContext('2d');
@@ -3126,7 +3189,8 @@ function farObs(q){
   if(farBiome!==biome.id){FARO.clear();farBiome=biome.id;}
   let a=FARO.get(q);if(a)return a;
   ensurePoints(q*N+N+4);
-  const rnd=mulberry32(q*77003+(biome.id==='hills'?11:biome.id==='desert'?23:37)),n=biome.id==='desert'?20:26;a=[];
+  const biomeSeed={hills:11,forest:17,desert:23,snow:31,coastal:37,city:43};
+  const rnd=mulberry32(q*77003+(biomeSeed[biome.id]||11)),n=biome.id==='desert'?20:biome.id==='city'?0:biome.id==='forest'?44:biome.id==='coastal'?28:26;a=[];
   for(let k=0;k<n;k++){
     const rr=rnd()*N,ri=Math.floor(rr),fr=rr-ri,p=pts[q*N+ri],qq=pts[q*N+ri+1],side=rnd()<0.5?-1:1,d=side*(8+Math.pow(rnd(),1.6)*95),hh=lerp(p.h,qq.h,fr);
     a.push({x:lerp(p.x,qq.x,fr)+(-Math.cos(hh))*d,z:lerp(p.z,qq.z,fr)+Math.sin(hh)*d,r:0.4*(0.8+rnd()*1.1)});
@@ -3209,8 +3273,8 @@ function toggleUnit(){setUnits(!useMph);}
 document.querySelectorAll('#unitSeg button').forEach(b=>b.addEventListener('click',()=>setUnits(b.dataset.u==='mph')));
 syncUnitSeg();
 function stepVol(d){const v=$('vol');v.value=clamp(parseFloat(v.value)+d,0,1).toFixed(2);if($('mute').checked)$('mute').checked=false;applyVol();$('volRange').value=v.value;toast('Volume '+Math.round(v.value*100)+'%');}
-const BIOME_IDS=['hills','desert','snow'];
-function stepBiome(d){setBiome(BIOME_IDS[(BIOME_IDS.indexOf(biome.id)+d+3)%3]);}
+const BIOME_IDS=['hills','forest','desert','snow','coastal','city'];
+function stepBiome(d){setBiome(BIOME_IDS[(BIOME_IDS.indexOf(biome.id)+d+BIOME_IDS.length)%BIOME_IDS.length]);}
 const ACT={
   gear:el=>{setGear(el.dataset.g);hudForce=true;},
   ap:()=>setAuto(!auto),
@@ -3463,7 +3527,7 @@ fitTesla();
   /* ---------- frame ---------- */
   let failed=0;
   function render(){
-    if(!fxOn){renderer.render(scene,camera);return;}
+    if(!fxOn){renderer.render(scene,camera);gbCaptureTick();return;}
     try{
       renderer.getDrawingBufferSize(size);
       const w=Math.max(2,size.x|0),h=Math.max(2,size.y|0);
@@ -3486,6 +3550,7 @@ fitTesla();
       if(failed>3){fxOn=false;}
       renderer.render(scene,camera);
     }
+    gbCaptureTick();
   }
   function setQuality(n){
     if(!QL[n])return;qName=n;Q=QL[n];
@@ -3500,38 +3565,197 @@ fitTesla();
   GFX.setQuality=setQuality;
   document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.addEventListener('click',()=>{setQuality(b.dataset.q);if(typeof toast==='function')toast('Graphics: '+b.textContent);}));
   try{const sv=localStorage.getItem('slowroads.gfx');setQuality(QL[sv]?sv:'ultra');}catch(e){setQuality('ultra');}
+
+  /* ---------- AlayaRenderer experiment: five-channel, 16-frame G-buffer export ---------- */
+  const GBW=832,GBH=448,GBN=16,GBChannels=['albedo','depth','metallic','normal','roughness'];
+  let gbCapture=null,gbBusy=false,gbLastFrame=0;
+  const gbStatus=document.getElementById('gbufferStatus');
+  function gbSay(message){if(gbStatus)gbStatus.textContent=message;}
+  function gbMaterialFor(source,kind,geometry){
+    const src=Array.isArray(source)?source[0]:source;
+    const side=src&&src.side!==undefined?src.side:THREE.FrontSide;
+    const color=src&&src.color?src.color:new THREE.Color(0xffffff);
+    const hasVertexColors=!!(src&&src.vertexColors&&geometry&&geometry.getAttribute('color'));
+    if(kind==='depth')return new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side,alphaTest:src?.alphaTest||0,map:src?.map||null,alphaMap:src?.alphaMap||null,fog:false});
+    if(kind==='normal')return new THREE.MeshNormalMaterial({side,flatShading:!!src?.flatShading,fog:false});
+    if(kind==='metallic'||kind==='roughness'){
+      const value=kind==='metallic'?(Number(src?.metalness)||0):(src?.roughness===undefined?1:Number(src.roughness));
+      const map=kind==='metallic'?(src?.metalnessMap||null):(src?.roughnessMap||null);
+      const channel=kind==='metallic'?'b':'g';
+      return new THREE.ShaderMaterial({
+        uniforms:{channelMap:{value:map},factor:{value:clamp(value,0,1)},useMap:{value:!!map}},
+        vertexShader:'#include <common>\\n#include <uv_pars_vertex>\\nvarying vec2 vUv;\\nvoid main(){vUv=uv;\\n#include <begin_vertex>\\n#include <project_vertex>\\n}',
+        fragmentShader:'uniform sampler2D channelMap;uniform float factor;uniform bool useMap;varying vec2 vUv;void main(){float v=factor;if(useMap)v*=texture2D(channelMap,vUv).'+channel+';gl_FragColor=vec4(vec3(v),1.0);}',
+        side,depthTest:true,depthWrite:true,toneMapped:false
+      });
+    }
+    return new THREE.MeshBasicMaterial({
+      color:color.clone(),map:src?.map||null,alphaMap:src?.alphaMap||null,
+      vertexColors:hasVertexColors,side,alphaTest:src?.alphaTest||0,
+      toneMapped:false,fog:false
+    });
+  }
+  function gbRenderPass(kind,target){
+    const saved=[],temporary=[],unsupported=[];
+    const oldBg=scene.background,oldTarget=renderer.getRenderTarget();
+    const oldTone=renderer.toneMapping,oldColorSpace=renderer.outputColorSpace,oldAspect=camera.aspect;
+    const oldAuto=renderer.autoClear,oldClear=renderer.getClearColor(new THREE.Color()).clone(),oldClearAlpha=renderer.getClearAlpha();
+    try{
+      scene.traverse(object=>{
+        if(!object.isMesh)return;
+        const original=object.material;
+        const mats=Array.isArray(original)?original:[original];
+        if(mats.some(m=>m&&m.isShaderMaterial)){
+          saved.push([object,original,object.visible]);
+          if(kind!=='albedo')object.visible=false;
+          unsupported.push(object.type);return;
+        }
+        saved.push([object,original,object.visible]);
+        const replacements=Array.isArray(original)?original.map(m=>gbMaterialFor(m,kind,object.geometry)):gbMaterialFor(original,kind,object.geometry);
+        if(Array.isArray(replacements))temporary.push(...replacements);else temporary.push(replacements);
+        object.material=replacements;
+      });
+      renderer.toneMapping=THREE.NoToneMapping;
+      renderer.outputColorSpace=THREE.SRGBColorSpace;
+      if(kind==='depth'){scene.background=null;renderer.setClearColor(0xffffff,1);}
+      else if(kind==='normal'){scene.background=null;renderer.setClearColor(0x808080,1);}
+      camera.aspect=GBW/GBH;camera.updateProjectionMatrix();
+      renderer.setRenderTarget(target);renderer.autoClear=true;renderer.clear(true,true,true);
+      renderer.render(scene,camera);
+      const rgba=new Uint8Array(GBW*GBH*4);
+      renderer.readRenderTargetPixels(target,0,0,GBW,GBH,rgba);
+      const rgb=new Uint8Array(GBW*GBH*3);
+      for(let y=0;y<GBH;y++)for(let x=0;x<GBW;x++){
+        const src=((GBH-1-y)*GBW+x)*4,dst=(y*GBW+x)*3;
+        rgb[dst]=rgba[src];rgb[dst+1]=rgba[src+1];rgb[dst+2]=rgba[src+2];
+      }
+      return rgb;
+    }finally{
+      for(const [object,material,visible] of saved){object.material=material;object.visible=visible;}
+      temporary.forEach(material=>material.dispose());
+      scene.background=oldBg;camera.aspect=oldAspect;camera.updateProjectionMatrix();
+      renderer.setRenderTarget(oldTarget);renderer.autoClear=oldAuto;
+      renderer.toneMapping=oldTone;renderer.outputColorSpace=oldColorSpace;
+      renderer.setClearColor(oldClear,oldClearAlpha);
+    }
+  }
+  function gbCaptureFrame(){
+    const target=new THREE.WebGLRenderTarget(GBW,GBH,{format:THREE.RGBAFormat,type:THREE.UnsignedByteType,depthBuffer:true,stencilBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
+    try{
+      for(const channel of GBChannels){
+        const pixels=gbRenderPass(channel,target);
+        gbCapture[channel].set(pixels,gbCapture.index*GBW*GBH*3);
+      }
+    }finally{target.dispose();}
+    gbCapture.index++;
+    if(gbCapture.index%4===0)gbSay('Capturing G-buffers · '+gbCapture.index+'/'+GBN+' frames');
+    if(gbCapture.index>=GBN)gbFinishCapture();
+  }
+  function gbNpy(data,shape){
+    const shapeText=shape.length===1?'('+shape[0]+',)':'('+shape.join(', ')+')';
+    let header="{'descr': '|u1', 'fortran_order': False, 'shape': "+shapeText+", }";
+    const pad=(16-((10+header.length+1)%16))%16;header+=' '.repeat(pad)+'\n';
+    const h=new TextEncoder().encode(header),out=new Uint8Array(10+h.length+data.length);
+    out.set([0x93,0x4e,0x55,0x4d,0x50,0x59,1,0,h.length&255,(h.length>>8)&255]);
+    out.set(h,10);out.set(data,10+h.length);return out;
+  }
+  const gbCrcTable=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t;})();
+  function gbCrc(bytes){let c=0xffffffff;for(let i=0;i<bytes.length;i++)c=gbCrcTable[(c^bytes[i])&255]^(c>>>8);return(c^0xffffffff)>>>0;}
+  function gbZip(entries){
+    const enc=new TextEncoder(),locals=[],centrals=[];let offset=0;
+    for(const entry of entries){
+      const name=enc.encode(entry.name),data=entry.data,crc=gbCrc(data);
+      const local=new Uint8Array(30+name.length),lv=new DataView(local.buffer);
+      lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0,true);lv.setUint16(8,0,true);
+      lv.setUint32(14,crc,true);lv.setUint32(18,data.length,true);lv.setUint32(22,data.length,true);lv.setUint16(26,name.length,true);local.set(name,30);
+      locals.push(local,data);
+      const central=new Uint8Array(46+name.length),cv=new DataView(central.buffer);
+      cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0,true);cv.setUint16(10,0,true);
+      cv.setUint32(16,crc,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,name.length,true);cv.setUint32(42,offset,true);central.set(name,46);
+      centrals.push(central);offset+=local.length+data.length;
+    }
+    const centralSize=centrals.reduce((n,x)=>n+x.length,0),end=new Uint8Array(22),ev=new DataView(end.buffer);
+    ev.setUint32(0,0x06054b50,true);ev.setUint16(8,entries.length,true);ev.setUint16(10,entries.length,true);ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true);
+    const all=[...locals,...centrals,end],total=all.reduce((n,x)=>n+x.length,0),out=new Uint8Array(total);let p=0;
+    for(const part of all){out.set(part,p);p+=part.length;}return out;
+  }
+  function gbFinishCapture(){
+    if(!gbCapture)return;
+    const captured=gbCapture;gbCapture=null;gbBusy=false;
+    try{
+      const entries=GBChannels.map(name=>({name:name+'.npy',data:gbNpy(captured[name],[GBN,GBH,GBW,3])}));
+      const manifest={format:'SlowRoads AlayaRenderer-Flash G-buffer experiment',shape:[GBN,5,GBH,GBW,3],channel_order:GBChannels,
+        channels_shape:[GBN,GBH,GBW,3],resolution:[GBW,GBH],biome:biome.id,vehicle:shownVeh,
+        capture_fps:30,normal_space:'Three.js view-space encoded to RGB',depth:'Three.js RGBADepthPacking encoded to RGB',
+        metallic_roughness:'Per-material scalar with optional map; not a fully texture-channel-faithful PBR export',
+        albedo:'Unlit base color, vertex colors and base-color map; custom ShaderMaterial objects are omitted',
+        notes:'Experimental capture for pipeline inspection. Validate channel conventions and unsupported materials against AlayaRenderer-Flash training samples before inference.'};
+      entries.push({name:'manifest.json',data:new TextEncoder().encode(JSON.stringify(manifest,null,2))});
+      const zip=gbZip(entries),url=URL.createObjectURL(new Blob([zip],{type:'application/zip'}));
+      const a=document.createElement('a');a.href=url;a.download='slowroads-gbuffer-'+biome.id+'.npz';a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      gbSay('Exported 16 frames · 5 channels · '+GBW+'×'+GBH+' · '+biome.name);
+    }catch(error){console.error('[SlowRoads G-buffer export]',error);gbSay('G-buffer export failed · '+(error.message||error));}
+  }
+  function gbStartCapture(){
+    if(gbBusy)return;
+    if(!renderer.capabilities.isWebGL2){gbSay('G-buffer export requires WebGL 2.');return;}
+    gbBusy=true;gbLastFrame=0;
+    gbCapture={index:0};
+    for(const channel of GBChannels)gbCapture[channel]=new Uint8Array(GBN*GBW*GBH*3);
+    gbSay('Preparing 16-frame G-buffer capture…');
+  }
+  function gbCaptureTick(){
+    if(!gbCapture)return;
+    const now=performance.now();
+    if(now-gbLastFrame<1000/30)return;
+    gbLastFrame=now;
+    try{gbCaptureFrame();}catch(error){console.error('[SlowRoads G-buffer capture]',error);gbCapture=null;gbBusy=false;gbSay('Capture failed · '+(error.message||error));}
+  }
+  const gbButton=document.getElementById('gbufferExport');
+  if(gbButton)gbButton.addEventListener('click',gbStartCapture);
+  window.SlowRoadsGBuffer={capture:gbStartCapture,isCapturing:()=>gbBusy,channels:GBChannels.slice(),resolution:[GBW,GBH],frames:GBN};
+
   /* EdenLive is opt-in and presentation-only. The simulation remains authoritative. */
   const edenToggle=document.getElementById('edenLiveToggle');
   const edenStatus=document.getElementById('edenLiveStatus');
   const edenVideo=document.getElementById('edenLiveVideo');
   let edenSession=null,edenSource=null,edenActive=false,edenGeneration=0;
   function edenStatusText(s){if(edenStatus)edenStatus.textContent=s;}
-  async function stopEdenLive(showToast){
+  async function stopEdenLive(showToast,preserveToggle=false){
     edenGeneration++;
     const old=edenSession;edenSession=null;edenActive=false;
     if(edenVideo){edenVideo.pause();edenVideo.srcObject=null;edenVideo.style.display='none';}
     renderer.domElement.style.visibility='';
     if(edenSource){edenSource.getTracks().forEach(t=>t.stop());edenSource=null;}
     if(old&&typeof old.close==='function'){try{await old.close();}catch(e){console.warn('[EdenLive close]',e);}}
-    if(edenToggle)edenToggle.checked=false;
-    try{localStorage.setItem('slowroads.edenlive','0');}catch(e){}
-    edenStatusText('Renderer off · standard graphics active');
+    if(!preserveToggle){
+      if(edenToggle)edenToggle.checked=false;
+      try{localStorage.setItem('slowroads.generative','0');}catch(e){}
+    }
+    edenStatusText('Generative rendering off · procedural graphics active');
     if(showToast)toast('EdenLive rendering off');
   }
   async function startEdenLive(){
-    if(biome.id!=='city'){
-      if(edenToggle)edenToggle.checked=false;
-      edenStatusText('Select the City biome to use EdenLive.');
-      toast('EdenLive is currently available for City only');return;
-    }
+    const biomePrompts={
+      hills:'Photorealistic rolling European countryside highway. Preserve exact road geometry, lane markings, roadside boundaries, terrain contours, vehicle positions, motion and camera perspective. Render realistic grass, hedgerows, distant rolling hills, natural trees, atmospheric depth and physically based daylight or night lighting.',
+      forest:'Photorealistic temperate forest highway. Preserve exact road geometry, lane markings, roadside boundaries, terrain contours, vehicle positions, motion and camera perspective. Render dense mixed evergreen and deciduous trees, layered foliage, detailed bark, ferns, moss, leaf litter, filtered sunlight, atmospheric depth and coherent weather.',
+      desert:'Photorealistic desert highway through an arid landscape. Preserve exact road geometry, lane markings, roadside boundaries, terrain contours, vehicle positions, motion and camera perspective. Render layered sandstone formations, natural dunes, sparse desert shrubs, rocky ground, heat haze, long shadows and physically based sunlight.',
+      snow:'Photorealistic snowy mountain highway. Preserve exact road geometry, lane markings, roadside boundaries, terrain contours, vehicle positions, motion and camera perspective. Render snow-covered conifers, distant alpine peaks, snowbanks, icy rock faces, winter haze, realistic snow lighting and coherent snowfall or clear weather.',
+      coastal:'Photorealistic coastal highway beside the ocean. Preserve exact road geometry, lane markings, roadside boundaries, terrain contours, vehicle positions, motion and camera perspective. Render a continuous ocean coastline, turquoise-to-deep-blue water, sandy beaches, coastal cliffs, wind-shaped vegetation, sea haze and realistic sunlight reflections.',
+      city:'Photorealistic contemporary city driving scene. Preserve exact road geometry, lane markings, sidewalks, curbs, intersections, building and parked-vehicle positions, traffic signals, vehicle motion and camera perspective. Render realistic storefronts and homes, detailed windows and facades, asphalt and concrete microtexture, physically based day/night lighting, reflections and coherent weather.'
+    };
+    const prompt=biomePrompts[biome.id]||biomePrompts.hills;
     const connect=window.SLOWROADS_EDENLIVE_CONNECT;
     if(typeof connect!=='function'){
       if(edenToggle)edenToggle.checked=false;
-      edenStatusText('Renderer service not configured · standard graphics active');
+      try{localStorage.setItem('slowroads.generative','0');}catch(e){}
+      edenStatusText('Renderer service not configured · procedural graphics active');
       toast('EdenLive service is not connected');return;
     }
     if(!renderer.domElement.captureStream){
       if(edenToggle)edenToggle.checked=false;
+      try{localStorage.setItem('slowroads.generative','0');}catch(e){}
       edenStatusText('This browser cannot stream the reference canvas.');
       toast('EdenLive is not supported in this browser');return;
     }
@@ -3546,18 +3770,17 @@ fitTesla();
         edenVideo.play().then(()=>{
           if(generation!==edenGeneration)return;
           edenActive=true;renderer.domElement.style.visibility='hidden';
-          edenStatusText('EdenLive active · City generative rendering');
+          edenStatusText('Generative rendering active · '+biome.name);
         }).catch(e=>{console.warn('[EdenLive playback]',e);edenStatusText('Connected, but generated video playback failed.');});
       };
       session=await connect({
-        sourceStream:edenSource,biome:'city',
-        prompt:'Photorealistic contemporary city driving simulator. Preserve exact road geometry, lane markings, sidewalks, curbs, intersections, building and parked-vehicle positions, traffic signals, vehicle motion and camera perspective from the reference stream. Render realistic low-rise storefronts and homes, detailed windows and facades, asphalt and concrete microtexture, physically based day/night lighting, reflections and coherent weather. Maintain strict temporal consistency; do not invent, move or remove roads, vehicles or obstacles.',
+        sourceStream:edenSource,biome:biome.id,prompt,
         onStream:streamHandler
       });
       if(generation!==edenGeneration){if(session&&session.close)await session.close();return;}
       edenSession=session||{};
       if(session&&session.stream)streamHandler(session.stream);
-      try{localStorage.setItem('slowroads.edenlive','1');}catch(e){}
+      try{localStorage.setItem('slowroads.generative','1');}catch(e){}
       if(!edenActive)edenStatusText('Connected · waiting for generated video…');
       toast('EdenLive connecting');
     }catch(e){
@@ -3570,11 +3793,18 @@ fitTesla();
     }
   }
   if(edenToggle){
-    edenToggle.addEventListener('change',()=>{if(edenToggle.checked)startEdenLive();else stopEdenLive(true);});
-    try{edenToggle.checked=localStorage.getItem('slowroads.edenlive')==='1';}catch(e){}
-    if(edenToggle.checked)edenStatusText('EdenLive enabled · select City to connect');
+    edenToggle.addEventListener('change',()=>{
+      try{localStorage.setItem('slowroads.generative',edenToggle.checked?'1':'0');}catch(e){}
+      if(edenToggle.checked)startEdenLive();else stopEdenLive(true);
+    });
+    try{edenToggle.checked=localStorage.getItem('slowroads.generative')==='1';}catch(e){}
+    if(edenToggle.checked){
+      edenStatusText('Generative rendering enabled · waiting for renderer service');
+      if(typeof window.SLOWROADS_EDENLIVE_CONNECT==='function')startEdenLive();
+      else window.addEventListener('slowroads:edenlive-ready',()=>{if(edenToggle.checked)startEdenLive();},{once:true});
+    }
   }
-  window.SlowRoadsEdenLive={enable:startEdenLive,disable:()=>stopEdenLive(true),isActive:()=>edenActive};
+  window.SlowRoadsEdenLive={enable:startEdenLive,disable:()=>stopEdenLive(false,true),isActive:()=>edenActive};
 
   GFX.render=render;
   GFX.toggle=function(){fxOn=!fxOn;fxForcedOff=!fxOn;if(typeof toast==='function')toast(fxOn?'Graphics effects on':'Graphics effects off');};

@@ -249,8 +249,11 @@
       <button data-q="ultra">Ultra<small>Maximum range and detail</small></button>
     </div>
     <h4>Generative rendering</h4>
-    <label class="eden-toggle"><input type="checkbox" id="edenLiveToggle"><span><b>EdenLive · City</b><small>Photorealistic AI rendering when a renderer is connected</small></span></label>
-    <div id="edenLiveStatus" role="status">Renderer not connected · standard graphics active</div>
+    <label class="eden-toggle"><input type="checkbox" id="edenLiveToggle"><span><b>Photorealistic generative rendering</b><small>Experimental AI rendering · off by default</small></span></label>
+    <div id="edenLiveStatus" role="status">Off · procedural Three.js graphics active</div>
+    <h4>AlayaRenderer experiment</h4>
+    <button class="btn" id="gbufferExport" type="button">Export 16-frame G-buffer sample</button>
+    <div id="gbufferStatus" role="status">Exports albedo, depth, metallic, normal and roughness for offline testing.</div>
   </div>
 </div>
 
@@ -259,7 +262,7 @@
   <h3>Environment</h3>
   <div class="lbl"><span>Biome</span></div>
   <div class="seg" id="biomeSeg">
-    <button data-b="hills" class="on">Hills</button><button data-b="desert">Desert</button><button data-b="snow">Snow</button><button data-b="city">City</button>
+    <button data-b="hills" class="on">Hills</button><button data-b="forest">Forest</button><button data-b="desert">Desert</button><button data-b="snow">Snow</button><button data-b="coastal">Coastal</button><button data-b="city">City</button>
   </div>
   <div class="lbl"><span>Curve density</span><span id="curveVal">100%</span></div>
   <input type="range" id="curve" min="0" max="200" step="5" value="100">
