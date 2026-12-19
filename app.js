@@ -283,6 +283,7 @@ const terrainMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.Dou
 const roadMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.9,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});gfxPatch(roadMat,'road');
 const lineMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.75,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});gfxPatch(lineMat,'line');
 const decorMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});gfxPatch(decorMat,'decor');
+const coastalWaterMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.24,metalness:0.08,envMapIntensity:1.15});
 
 const pal={}; const C=h=>pal[h]||(pal[h]=new THREE.Color(h));
 const WHITE=new THREE.Color(0xf2f2ee);
@@ -504,7 +505,8 @@ function buildChunk(ci){
     const p=pts[i0+r],rx=-Math.cos(p.h),rz=Math.sin(p.h);
     for(let c=0;c<cols;c++){
       const d=OFFS[c],x=p.x+rx*d,z=p.z+rz*d,k=r*cols+c;
-      VX[k]=x;VZ[k]=z;VY[k]=terrY(Math.abs(d),p.y,x,z);
+      VX[k]=x;VZ[k]=z;
+      VY[k]=B.id==='coastal'&&d< -88?p.y-0.28:terrY(Math.abs(d),p.y,x,z);
     }
   }
   const quads=N*(cols-1),tp=new Float32Array(quads*18),tc=new Float32Array(quads*18);
@@ -528,7 +530,7 @@ function buildChunk(ci){
   const meshes=[makeMesh(tp,tc,terrainMat,false,true)];
 
   // road surface + lines
-  const R={p:[],c:[],l:[]},L={p:[],c:[]};
+  const R={p:[],c:[],l:[]},L={p:[],c:[]},W={p:[],c:[]};
   for(let r=0;r<N;r++){
     const p=pts[i0+r],q=pts[i0+r+1];
     const sh=0.26+0.012*Math.sin((i0+r)*1.7);
@@ -539,8 +541,10 @@ function buildChunk(ci){
       const curb=C(0xb9b9b4);stripQuad(R,p,q,-3.72,-3.6,0.12,curb);stripQuad(R,p,q,3.6,3.72,0.12,curb);
     }
     if(B.id==='coastal'){
-      stripQuad(R,p,q,-180,-88,0.045,C(0x4c9eb8));
-      stripQuad(R,p,q,-88,-76,0.035,C(0xc8b17d));
+      stripQuad(W,p,q,-180,-140,0.045,C(0x286d8c));
+      stripQuad(W,p,q,-140,-110,0.045,C(0x347f9d));
+      stripQuad(W,p,q,-110,-90,0.045,C(0x4c9eb8));
+      stripQuad(R,p,q,-90,-76,0.035,C(0xc8b17d));
     }
     stripQuad(L,p,q,-3.38,-3.2,0.025,WHITE);
     stripQuad(L,p,q,3.2,3.38,0.025,WHITE);
@@ -548,6 +552,7 @@ function buildChunk(ci){
   }
   meshes.push(makeMesh(new Float32Array(R.p),new Float32Array(R.c),roadMat,false,true,new Float32Array(R.l)));
   meshes.push(makeMesh(new Float32Array(L.p),new Float32Array(L.c),lineMat,false,true));
+  if(W.p.length)meshes.push(makeMesh(new Float32Array(W.p),new Float32Array(W.c),coastalWaterMat,false,true));
 
   // decor: posts, rails, vegetation, rocks
   const obs=[],deco=[],D={p:[],c:[],n:[]},rnd=mulberry32(ci*92821+17+({hills:1,forest:2,desert:3,snow:4,coastal:5,city:6}[B.id]||0));
@@ -565,7 +570,7 @@ function buildChunk(ci){
       }
     }
   }
-  const nObj=B.id==='city'?0:B.id==='forest'?52:B.id==='coastal'?30:B.id==='desert'?20:26;
+  const nObj=B.id==='city'?0:B.id==='forest'?38:B.id==='coastal'?30:B.id==='desert'?20:26;
   const placeAt=(dMin,dSpan,pw)=>{
     const rr=rnd()*N,ri=Math.floor(rr),fr=rr-ri;
     const p=pts[i0+ri],q=pts[i0+ri+1];
@@ -660,7 +665,7 @@ function buildChunk(ci){
     }
   }
   // v7.0: ground cover close to the road: grass / scrub tufts, flowers, bushes
-  const nCov=B.id==='city'?0:B.id==='forest'?125:B.id==='desert'?55:B.id==='coastal'?65:80;
+  const nCov=B.id==='city'?0:B.id==='forest'?100:B.id==='desert'?55:B.id==='coastal'?65:80;
   for(let n=0;n<nCov;n++){
     const P=placeAt(5.8,38,1.4),k=rnd(),sc=0.7+rnd()*0.9;
     if(B.id==='forest'){
