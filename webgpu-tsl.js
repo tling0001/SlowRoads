@@ -29,16 +29,18 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
   const terrain = new THREE.MeshStandardNodeMaterial({
     vertexColors: true, side: THREE.DoubleSide, roughness: 0.96, metalness: 0
   });
-  const terrainMacro = fbm(worldXZ.mul(0.045));
-  const terrainMid = fbm(worldXZ.mul(0.6).add(TSL.vec2(world.y.mul(0.1))));
-  const terrainFine = valueNoise(worldXZ.mul(8)).mul(0.55).add(valueNoise(worldXZ.mul(21)).mul(0.45));
-  const terrainBlades = valueNoise(TSL.vec2(world.x.mul(34), world.z.mul(5))).mul(0.5)
-    .add(valueNoise(TSL.vec2(world.x.mul(5), world.z.mul(34))).mul(0.5));
+  const terrainMacro = fbm(worldXZ.mul(0.035));
+  const terrainMid = fbm(worldXZ.mul(0.34).add(TSL.vec2(world.y.mul(0.08))));
+  const terrainFine = valueNoise(worldXZ.mul(5.5)).mul(0.55).add(valueNoise(worldXZ.mul(11)).mul(0.45));
+  const terrainBlades = valueNoise(TSL.vec2(world.x.mul(18), world.z.mul(3.5))).mul(0.5)
+    .add(valueNoise(TSL.vec2(world.x.mul(3.5), world.z.mul(18))).mul(0.5));
   const terrainFade = TSL.float(1).sub(TSL.smoothstep(25, 130, viewDistance));
-  const terrainShade = TSL.float(0.8).add(terrainMacro.mul(0.4))
-    .mul(TSL.float(0.9).add(terrainMid.mul(0.2)))
-    .mul(TSL.float(1).add(terrainFine.sub(0.5).mul(0.3).mul(terrainFade))
-      .add(terrainBlades.sub(0.5).mul(0.22).mul(terrainFade)));
+  const terrainLuma = TSL.dot(baseColor.rgb, TSL.vec3(0.2126, 0.7152, 0.0722));
+  const terrainTextureVisibility = TSL.float(1).sub(TSL.smoothstep(0.32, 0.76, terrainLuma));
+  const terrainShade = TSL.float(0.72).add(terrainMacro.mul(0.56))
+    .mul(TSL.float(0.84).add(terrainMid.mul(0.32)))
+    .mul(TSL.float(1).add(terrainFine.sub(0.5).mul(0.11).mul(terrainFade).mul(terrainTextureVisibility))
+      .add(terrainBlades.sub(0.5).mul(0.075).mul(terrainFade).mul(terrainTextureVisibility)));
   terrain.colorNode = baseColor.mul(terrainShade).mul(TSL.float(1).sub(clamp01(wet).mul(0.22)));
 
   const waterTime = TSL.uniform(0);
@@ -46,17 +48,28 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
     vertexColors: true, side: THREE.DoubleSide, roughness: 0.2, metalness: 0.12,
     clearcoat: 0.72, clearcoatRoughness: 0.16
   });
-  const waterWaveA = TSL.sin(world.x.mul(0.105).add(world.z.mul(0.035)).add(waterTime.mul(1.15)));
-  const waterWaveB = TSL.sin(world.z.mul(0.19).sub(world.x.mul(0.055)).sub(waterTime.mul(0.82)));
-  const waterWaveC = TSL.sin(world.x.mul(0.39).add(world.z.mul(0.27)).add(waterTime.mul(1.75)));
-  const waterHeight = waterWaveA.mul(0.105).add(waterWaveB.mul(0.055)).add(waterWaveC.mul(0.018));
+  const coastDir = TSL.attribute('aCoastDir', 'vec2');
+  const coastCoordinate = TSL.dot(world.xz, coastDir);
+  // Long, low swells carry smaller wind ripples toward the beach; the water body stays continuous.
+  const swellPhase = coastCoordinate.mul(0.105).add(waterTime.mul(0.72));
+  const ripplePhase = coastCoordinate.mul(0.29).add(waterTime.mul(1.45))
+    .add(TSL.dot(world.xz, TSL.vec2(-coastDir.y, coastDir.x)).mul(0.035));
+  const crossSwell = TSL.dot(world.xz, TSL.vec2(-coastDir.y, coastDir.x)).mul(0.11).add(waterTime.mul(0.38));
+  const waterWaveA = TSL.sin(swellPhase);
+  const waterWaveB = TSL.sin(ripplePhase);
+  const waterWaveC = TSL.sin(crossSwell);
+  const waterHeight = waterWaveA.mul(0.13).add(waterWaveB.mul(0.035)).add(waterWaveC.mul(0.018));
   water.positionNode = TSL.positionLocal.add(TSL.vec3(0, waterHeight, 0));
-  const waterGlint = TSL.pow(TSL.max(waterWaveA.mul(0.5).add(waterWaveB.mul(0.35)).add(0.15), 0), 5);
-  water.colorNode = baseColor.mul(TSL.float(0.88).add(waterWaveA.mul(0.045)).add(waterWaveB.mul(0.035)))
-    .add(TSL.vec3(0.16, 0.25, 0.28).mul(waterGlint.mul(0.22)));
-  water.roughnessNode = TSL.clamp(TSL.float(0.24).sub(waterGlint.mul(0.1)), 0.08, 0.32);
+  const waterGlint = TSL.pow(TSL.max(waterWaveA.mul(0.5).add(waterWaveB.mul(0.35)).add(0.15), 0), 7);
+  const waveCrest = TSL.pow(TSL.max(waterWaveA.mul(0.5).add(0.5), 0), 18).mul(0.42)
+    .add(TSL.pow(TSL.max(waterWaveB.mul(0.5).add(0.5), 0), 22).mul(0.2));
+  const waterBase = baseColor.mul(TSL.float(0.9).add(waterWaveA.mul(0.035)).add(waterWaveC.mul(0.018)))
+    .add(TSL.vec3(0.09, 0.16, 0.19).mul(waterGlint.mul(0.16)));
+  water.colorNode = TSL.mix(waterBase, TSL.vec3(0.72, 0.84, 0.82), waveCrest);
+  water.roughnessNode = TSL.clamp(TSL.float(0.27).sub(waterGlint.mul(0.12)), 0.1, 0.34);
+  const waterSlope = waterWaveA.mul(0.075).add(waterWaveB.mul(0.04));
   water.normalNode = TSL.normalize(TSL.normalView.add(TSL.transformDirection(
-    TSL.vec3(waterWaveB.mul(0.13).add(waterWaveC.mul(0.045)), 0, waterWaveA.mul(0.12)), TSL.cameraViewMatrix
+    TSL.vec3(coastDir.x.mul(waterSlope), 0, coastDir.y.mul(waterSlope)), TSL.cameraViewMatrix
   )));
 
   const decor = new THREE.MeshStandardNodeMaterial({
@@ -79,8 +92,10 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
   const polish = clamp01(trackA.add(trackB).mul(0.8).add(centerPolish.mul(0.4)));
   const largeNoise = fbm(worldXZ.mul(0.18));
   const midNoise = fbm(worldXZ.mul(1.1));
-  const fineNoise = valueNoise(worldXZ.mul(12));
-  const grainNoise = hash2(TSL.floor(worldXZ.mul(32)));
+  const fineNoise = valueNoise(worldXZ.mul(8));
+  const grainNoise = hash2(TSL.floor(worldXZ.mul(22)));
+  const roadLuma = TSL.dot(baseColor.rgb, TSL.vec3(0.2126, 0.7152, 0.0722));
+  const roadTextureVisibility = TSL.float(1).sub(TSL.smoothstep(0.22, 0.7, roadLuma));
   const crackNoise = TSL.float(1).sub(TSL.smoothstep(0, 0.018, TSL.abs(fbm(worldXZ.mul(0.55).add(3.7)).sub(0.5))));
   const stain = TSL.smoothstep(0.6, 0.82, fbm(worldXZ.mul(0.8).add(TSL.vec2(3, 7))))
     .mul(TSL.float(0.35).add(polish.mul(0.65)));
@@ -93,7 +108,8 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
     .mul(TSL.float(1).add(patch.mul(patchTone.sub(0.55)).mul(0.3)))
     .mul(TSL.float(1).sub(crackNoise.mul(0.3).mul(TSL.smoothstep(0.3, 0.65, largeNoise))))
     .mul(TSL.float(1).sub(stain.mul(0.14)))
-    .mul(TSL.float(1).add(grainNoise.sub(0.5).mul(0.035)).add(fineNoise.sub(0.5).mul(0.055)));
+    .mul(TSL.float(1).add(grainNoise.sub(0.5).mul(0.018).mul(roadTextureVisibility))
+      .add(fineNoise.sub(0.5).mul(0.028).mul(roadTextureVisibility)));
   const basinNoise = fbm(worldXZ.mul(0.45).add(TSL.vec2(5.2, 1.3)));
   const basin = TSL.smoothstep(0.52, 0.64, basinNoise.add(polish.mul(0.07)));
   const wetness = clamp01(wet);
@@ -105,13 +121,14 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
     TSL.smoothstep(0, 0.55, wetness)
   );
   road.metalnessNode = wetness.mul(basin).mul(0.08);
-  const bumpCenter = fbm(worldXZ.mul(13));
-  const bumpX = fbm(worldXZ.add(TSL.vec2(0.012, 0)).mul(13)).sub(bumpCenter);
-  const bumpZ = fbm(worldXZ.add(TSL.vec2(0, 0.012)).mul(13)).sub(bumpCenter);
+  const bumpCenter = fbm(worldXZ.mul(7));
+  const bumpX = fbm(worldXZ.add(TSL.vec2(0.018, 0)).mul(7)).sub(bumpCenter);
+  const bumpZ = fbm(worldXZ.add(TSL.vec2(0, 0.018)).mul(7)).sub(bumpCenter);
   const rainRipples = TSL.sin(world.x.mul(2.6).add(time.mul(4.2)))
     .mul(TSL.sin(world.z.mul(2.1).sub(time.mul(3.4))))
     .mul(rain).mul(basin).mul(0.035);
-  const roadPerturbation = TSL.vec3(bumpX.mul(0.28).add(rainRipples.mul(0.65)), 0, bumpZ.mul(0.28).sub(rainRipples.mul(0.65)));
+  const roadPerturbation = TSL.vec3(bumpX.mul(0.075).mul(roadTextureVisibility).add(rainRipples.mul(0.4)), 0,
+    bumpZ.mul(0.075).mul(roadTextureVisibility).sub(rainRipples.mul(0.4)));
   road.normalNode = TSL.normalize(TSL.normalView.add(TSL.transformDirection(roadPerturbation, TSL.cameraViewMatrix)));
 
   const line = new THREE.MeshStandardNodeMaterial({
@@ -211,12 +228,14 @@ export function createPostPipeline(THREE, TSL, bloom, ssr, smaa, renderer, scene
     .add(TSL.vec3(0.1).mul(TSL.float(1).sub(TSL.exp(highlight.mul(-10)))));
   const screen = TSL.screenUV;
   const vignette = TSL.float(1).sub(TSL.pow(screen.sub(0.5).length().mul(1.35), 2.2).mul(0.28));
+  const outputLuma = TSL.dot(output.rgb, TSL.vec3(0.2126, 0.7152, 0.0722));
+  const grainVisibility = TSL.float(1).sub(TSL.smoothstep(0.28, 0.78, outputLuma));
   const grain = TSL.fract(
     TSL.sin(TSL.dot(
       screen.mul(TSL.screenSize).add(grainTime.mul(37)),
       TSL.vec2(12.9898, 78.233)
     )).mul(43758.5453)
-  ).sub(0.5).mul(0.0045);
+  ).sub(0.5).mul(0.0025).mul(grainVisibility);
   pipeline.outputNode = TSL.vec4(shoulder.mul(vignette).add(TSL.vec3(grain)), output.a);
   return {
     pipeline,
