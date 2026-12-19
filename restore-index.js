@@ -4,8 +4,21 @@ const path = require('node:path');
 const distDirectory = path.join(__dirname, 'dist');
 fs.mkdirSync(distDirectory, { recursive: true });
 
-for (const file of ['index.html', 'style.css', 'app.js']) {
-  fs.copyFileSync(path.join(__dirname, file), path.join(distDirectory, file));
+// Keep the Vercel static output and the Tauri frontend in sync. The renderer
+// experiment is an additional standalone page and must be copied explicitly;
+// otherwise Vercel's dist output omits it and serves a 404 for /webgpu-lab.html.
+for (const file of [
+  'index.html',
+  'style.css',
+  'app.js',
+  'webgpu-lab.html',
+  'webgpu-lab.js'
+]) {
+  const source = path.join(__dirname, file);
+  if (!fs.existsSync(source)) {
+    throw new Error(`Required website asset is missing: ${file}`);
+  }
+  fs.copyFileSync(source, path.join(distDirectory, file));
 }
 
-console.log('Website restored successfully. HTML, CSS, and JavaScript assets copied.');
+console.log('Website restored successfully. Main game and WebGPU lab assets copied.');
