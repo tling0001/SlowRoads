@@ -110,7 +110,7 @@ async function start() {
   window.__SLOWROADS_RENDERER = renderer;
   window.__SLOWROADS_WEBGPU_ACTIVE = activeMode === 'webgpu';
   window.__SLOWROADS_RENDERER_MODE = activeMode;
-  setRendererChoice(requestedMode, message);
+  setRendererChoice(activeMode, message);
 
   document.querySelectorAll('[data-renderer]').forEach(button => {
     button.addEventListener('click', () => {
