@@ -3561,11 +3561,13 @@ fitTesla();
     // The legacy GLSL path stays isolated below. WebGPU uses the TSL surface
     // materials, rounded vehicle normals, SSR and native post-processing pipeline.
     const levels={low:{pr:0.75,far:1400,ahead:16,shadow:1024,fog:1.15},medium:{pr:1,far:2100,ahead:24,shadow:2048,fog:1},high:{pr:1.25,far:2900,ahead:32,shadow:3072,fog:0.9},ultra:{pr:1.5,far:3600,ahead:40,shadow:4096,fog:0.82}};
+    let post=null;
     function setWebGPUQuality(name){
       const q=levels[name]||levels.high;
       try{localStorage.setItem('slowroads.gfx',name);}catch(e){}
       renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,q.pr));renderer.setSize(innerWidth,innerHeight);
       camera.far=q.far;camera.updateProjectionMatrix();AHEAD=q.ahead;GFX.fogScale=q.fog;
+      if(post)post.setQuality(name);
       if(renderer.shadowMap){dirLight.shadow.mapSize.set(q.shadow,q.shadow);if(dirLight.shadow.map)dirLight.shadow.map.dispose();dirLight.shadow.needsUpdate=true;}
       document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===name));
     }
@@ -3575,7 +3577,6 @@ fitTesla();
     const status=document.getElementById('gbufferStatus');if(status)status.textContent='G-buffer export remains WebGL-only; the WebGPU renderer now uses TSL surface materials, rounded vehicle normals and native SSR/bloom post-processing.';
     const exportButton=document.getElementById('gbufferExport');if(exportButton)exportButton.disabled=true;
     const tsl=window.__SLOWROADS_TSL_HELPERS;
-    let post=null;
     if(tsl){
       try{post=tsl.createPostPipeline(renderer,scene,camera,GFX);}
       catch(error){console.error('[SlowRoads TSL post-processing]',error);}
@@ -3609,6 +3610,7 @@ fitTesla();
       updateWebGPUEnvironment(true);
       window.__SLOWROADS_UPDATE_ENVIRONMENT=updateWebGPUEnvironment;
     }catch(error){console.warn('[SlowRoads WebGPU PMREM] Environment lighting unavailable:',error);webgpuPMREM=null;}
+    if(post)post.setQuality(initial);
     let postFailed=false;
     GFX.render=()=>{
       if(WEBGPU_SURFACES)WEBGPU_SURFACES.update();
