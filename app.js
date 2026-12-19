@@ -174,10 +174,10 @@ function groundAt(x,z,hint){
    Chunk geometry
    ===================================================================== */
 const OFFS=[-180,-120,-85,-60,-42,-28,-18,-11,-7,-4.4,-3.4,0,3.4,4.4,7,11,18,28,42,60,85,120,180];
-const BACK=8,AHEAD=26;
+const BACK=8;let AHEAD=26;
 /* ===================== v7.0 · graphics core: shared state + procedural surface shaders ===================== */
 const GFX={uTime:{value:0},uWet:{value:0},uRain:{value:0},uNight:{value:0},uRefl:{value:null},uVP:{value:new THREE.Matrix4()},uReflOn:{value:0},
-  bloomK:0.4,thr:1.2,render:null};
+  bloomK:0.4,thr:1.2,render:null,fogScale:1};
 const GL_NOISE=
 'float sr_h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\n'+
 'float sr_vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(sr_h21(i),sr_h21(i+vec2(1.0,0.0)),f.x),mix(sr_h21(i+vec2(0.0,1.0)),sr_h21(i+vec2(1.0,1.0)),f.x),f.y);}\n'+
@@ -2735,7 +2735,7 @@ function updateEnv(dt){
   }
   if(flash>0.001){cHor.lerp(cTmp.setRGB(0.85,0.9,1),0.55*flash);cTop.lerp(cTmp.setRGB(0.8,0.86,1),0.5*flash);}
   scene.fog.color.copy(cHor);scene.background.copy(cHor);
-  scene.fog.density=parseFloat($('fog').value)*(1+1.7*rainAmt+1.3*stormAmt);   // v7.5: heavy rain really cuts the view
+  scene.fog.density=parseFloat($('fog').value)*GFX.fogScale*(1+1.7*rainAmt+1.3*stormAmt);   // v7.5: heavy rain really cuts the view
   skyMat.uniforms.top.value.copy(cTop);skyMat.uniforms.horizon.value.copy(cHor);
   skyMat.uniforms.sunDir.value.copy(sunDir);skyMat.uniforms.sunCol.value.copy(cSun);
   skyMat.uniforms.sunVis.value=smooth(-0.08,0.04,e)*(1-0.85*wxc);
@@ -3359,7 +3359,7 @@ fitTesla();
 (function(){
   let fxOn=true;
   try{if(/[?&]fx=(0|off)/.test(location.search))fxOn=false;}catch(e){}
-  const QL={low:{fx:false,refl:false,ms:0,pr:0.75},medium:{fx:true,refl:false,ms:0,pr:1},high:{fx:true,refl:true,ms:4,pr:1.5},ultra:{fx:true,refl:true,ms:4,pr:2}};
+  const QL={low:{fx:false,refl:false,ms:0,pr:0.75,far:1400,ahead:16,shadow:1024,fog:1.28},medium:{fx:true,refl:false,ms:0,pr:1,far:2100,ahead:24,shadow:2048,fog:1},high:{fx:true,refl:true,ms:4,pr:1.35,far:2900,ahead:32,shadow:3072,fog:0.82},ultra:{fx:true,refl:true,ms:4,pr:1.75,far:3600,ahead:40,shadow:4096,fog:0.68}};
   let Q=QL.ultra,qName='ultra',fxForcedOff=!fxOn;
   const gl=renderer.getContext();
   const isGL2=!!renderer.capabilities.isWebGL2;
@@ -3490,6 +3490,8 @@ fitTesla();
     try{localStorage.setItem('slowroads.gfx',n);}catch(e){}
     fxOn=Q.fx&&!fxForcedOff;failed=0;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,Q.pr));renderer.setSize(innerWidth,innerHeight);
+    camera.far=Q.far;camera.updateProjectionMatrix();AHEAD=Q.ahead;GFX.fogScale=Q.fog;
+    dirLight.shadow.mapSize.set(Q.shadow,Q.shadow);if(dirLight.shadow.map)dirLight.shadow.map.dispose();dirLight.shadow.needsUpdate=true;
     W=0;H=0;   // rebuild render targets at the new size / sample count
     document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===n));
   }
