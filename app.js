@@ -1,5 +1,6 @@
 (function(){
 'use strict';
+const THREE=window.THREE;
 
 /* =====================================================================
    Utilities & noise
