@@ -1842,7 +1842,7 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
     if(window.__SLOWROADS_RENDERER_MODE==='webgpu'&&typeof rd.init==='function'){
       rd.init().then(()=>{
         rd.setSize(cv.clientWidth||460,cv.clientHeight||400,false);
-        VZ.ok=true;VZ.apply();
+        VZ.ok=true;VZ.apply();fitTesla();
       }).catch(err=>{
         console.warn('WebGPU vehicle preview unavailable; falling back to WebGL:',err);
         try{
@@ -1851,12 +1851,12 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
           rd=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'low-power'});
           rd.setPixelRatio(1);rd.setClearColor(0x000000,0);
           rd.setSize(cv.clientWidth||460,cv.clientHeight||400,false);
-          bindVizInput();VZ.ok=true;VZ.apply();
+          bindVizInput();VZ.ok=true;VZ.apply();fitTesla();
         }catch(fallbackErr){
           console.warn('WebGL vehicle preview fallback unavailable:',fallbackErr);VZ.ok=false;
         }
       });
-    }else VZ.ok=true;
+    }else{VZ.ok=true;fitTesla();}
   }catch(err){console.warn('3D visualisation unavailable:',err);VZ.ok=false;}
 })();
 function vizApply(){if(VZ.ok)VZ.apply();}
