@@ -1855,18 +1855,17 @@ function activateTouchControls(){
   const style=document.createElement('style');
   style.textContent=`
     #c{touch-action:none}
-    #srTouchPad{position:fixed;left:24px;bottom:24px;width:148px;height:148px;border-radius:50%;
-      z-index:30;display:none;touch-action:none;user-select:none;-webkit-user-select:none;
+    #srTouchPad{position:fixed!important;left:max(20px,env(safe-area-inset-left))!important;bottom:max(20px,env(safe-area-inset-bottom))!important;width:148px;height:148px;border-radius:50%;
+      z-index:2147483647!important;display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;touch-action:none;user-select:none;-webkit-user-select:none;
       background:rgba(18,25,34,.28);border:1px solid rgba(255,255,255,.48);
       box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 8px 28px rgba(0,0,0,.22);
       backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-    #srTouchPad.active{display:block}
-    #srTouchPad:before{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;
+        #srTouchPad:before{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;
       transform:translate(-50%,-50%);border-radius:50%;background:rgba(255,255,255,.6)}
     #srTouchKnob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;
       border-radius:50%;background:rgba(255,255,255,.68);border:1px solid rgba(255,255,255,.8);
       box-shadow:0 3px 12px rgba(0,0,0,.22);pointer-events:none}
-    #srTouchHint{position:fixed;left:24px;bottom:180px;z-index:30;color:#fff;font:500 11px system-ui;
+    #srTouchHint{position:fixed!important;left:max(20px,env(safe-area-inset-left))!important;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 156px)!important;z-index:2147483647!important;color:#fff;font:500 11px system-ui;
       padding:6px 9px;border-radius:9px;background:rgba(18,25,34,.45);backdrop-filter:blur(8px);
       pointer-events:none;opacity:.8}
   `;
@@ -1874,7 +1873,6 @@ function activateTouchControls(){
   touchPad=document.createElement('div');touchPad.id='srTouchPad';
   touchKnob=document.createElement('div');touchKnob.id='srTouchKnob';touchPad.appendChild(touchKnob);
   const hint=document.createElement('div');hint.id='srTouchHint';hint.textContent='Drag to steer and drive';document.body.append(touchPad,hint);
-  touchPad.classList.add('active');
   const clear=()=>{for(const k of ['w','s','a','d'])keys[k]=false;touchPointer=null;touchOrigin=null;
     touchKnob.style.transform='translate(0px,0px)';};
   const move=e=>{
@@ -1895,6 +1893,14 @@ function activateTouchControls(){
   touchPad.addEventListener('pointerup',e=>{if(e.pointerId===touchPointer)clear();});
   touchPad.addEventListener('pointercancel',clear);
 }
+// iPadOS can identify itself as a Mac, including inside a Tauri WKWebView.
+// Detect that case through its touch-point capability as well as ordinary
+// mobile user-agent strings. Desktop touchscreens still activate on first touch.
+const touchUA=navigator.userAgent||'';
+const isIPadOS=(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isMobileUA=/iPhone|iPad|iPod|Android|Mobile|Windows Phone/i.test(touchUA)
+  ||!!navigator.userAgentData?.mobile||isIPadOS;
+if(isMobileUA)activateTouchControls();
 window.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='touch'||e.target!==canvas)return;
   e.preventDefault();
@@ -1913,11 +1919,13 @@ window.addEventListener('pointermove',e=>{
   const dx=e.clientX-touchOrigin.x,dy=e.clientY-touchOrigin.y,max=72,dist=Math.hypot(dx,dy),scale=dist>max?max/dist:1;
   const x=dx*scale,y=dy*scale,dead=18;
   keys.d=x>dead;keys.a=x< -dead;keys.w=y< -dead;keys.s=y>dead;
+  if(touchKnob)touchKnob.style.transform='translate('+x+'px,'+y+'px)';
 });
 const endTouchDrive=e=>{
   if(e.pointerId!==touchPointer)return;
   for(const k of ['w','s','a','d'])keys[k]=false;
   touchPointer=null;touchOrigin=null;
+  if(touchKnob)touchKnob.style.transform='translate(0px,0px)';
 };
 window.addEventListener('pointerup',endTouchDrive);
 window.addEventListener('pointercancel',endTouchDrive);
