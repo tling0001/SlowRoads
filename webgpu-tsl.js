@@ -115,6 +115,8 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
   const wetness = clamp01(wet);
   const wetMask = wetness.mul(TSL.float(0.35).add(basin.mul(0.65)));
   road.colorNode = baseColor.mul(asphalt).mul(TSL.float(1).sub(wetMask.mul(0.3)));
+  // Keep asphalt readable under weak WebGPU environment/direct lighting while preserving its lit response.
+  road.emissiveNode = baseColor.mul(asphalt).mul(TSL.float(0.12));
   road.roughnessNode = TSL.mix(
     TSL.float(0.92).sub(polish.mul(0.25)),
     TSL.mix(TSL.float(0.42), TSL.float(0.04), basin),
@@ -129,7 +131,8 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
     .mul(rain).mul(basin).mul(0.035);
   const roadPerturbation = TSL.vec3(bumpX.mul(0.075).mul(roadTextureVisibility).add(rainRipples.mul(0.4)), 0,
     bumpZ.mul(0.075).mul(roadTextureVisibility).sub(rainRipples.mul(0.4)));
-  road.normalNode = TSL.normalize(TSL.normalView.add(TSL.transformDirection(roadPerturbation, TSL.cameraViewMatrix)));
+  // Use the geometry's stable normal on the road. The custom view-space perturbation
+  // could invert/flatten the normal on some WebGPU backends and make asphalt render black.
 
   const line = new THREE.MeshStandardNodeMaterial({
     vertexColors: true, side: THREE.DoubleSide, roughness: 0.75, metalness: 0,
