@@ -150,12 +150,11 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
 export function createPostPipeline(THREE, TSL, bloom, ssr, smaa, renderer, scene, camera, state) {
   const pipeline = new THREE.RenderPipeline(renderer);
   const bloomStrength = TSL.uniform(state.bloomK || 0.4);
+  const grainTime = TSL.uniform(state.uTime?.value || 0);
   const scenePass = TSL.pass(scene, camera);
   let output = scenePass;
   let ssrPass = null;
   try {
-    // Match the official r187 SSR setup: packed view normals, packed
-    // metalness/roughness and linearized depth are required by the SSR tracer.
     scenePass.setMRT(TSL.mrt({
       output: TSL.output,
       normal: TSL.packNormalToRGB(TSL.normalView),
@@ -173,39 +172,40 @@ export function createPostPipeline(THREE, TSL, bloom, ssr, smaa, renderer, scene
       sceneColor,
       scenePass.getLinearDepthNode(),
       sceneNormal,
-      {
-        metalnessNode: sceneMetalRough.r,
-        roughnessNode: sceneMetalRough.g,
-        reflectNonMetals: true
-      }
+      { metalnessNode: sceneMetalRough.r, roughnessNode: sceneMetalRough.g, reflectNonMetals: true }
     );
     ssrPass.quality.value = 0.5;
     ssrPass.maxDistance.value = 0.8;
     ssrPass.intensity.value = 0.85;
     ssrPass.thickness.value = 0.025;
-    // SSR outputs premultiplied reflection color only; composite it over beauty.
     output = sceneColor.add(ssrPass.rgb);
   } catch (error) {
     console.warn('[SlowRoads TSL] SSR setup unavailable; continuing without screen-space reflections:', error);
     output = scenePass;
   }
   output = smaa(output);
-  const bloomOutput = bloom(output, 1.0, 0.5, 1.2);
-  output = output.add(bloomOutput.mul(bloomStrength));
+  const bloomPass = bloom(output, 1.0, 0.5, state.thr || 1.2);
+  output = output.add(bloomPass.mul(bloomStrength));
+  // Port the original filmic shoulder rather than applying a second tone mapper.
+  const highlight = TSL.max(output.rgb.sub(0.9), TSL.vec3(0));
+  const shoulder = TSL.min(output.rgb, TSL.vec3(0.9))
+    .add(TSL.vec3(0.1).mul(TSL.float(1).sub(TSL.exp(highlight.mul(-10)))));
   const screen = TSL.screenUV;
   const vignette = TSL.float(1).sub(TSL.pow(screen.sub(0.5).length().mul(1.35), 2.2).mul(0.28));
   const grain = TSL.fract(
     TSL.sin(TSL.dot(
-      screen.mul(TSL.screenSize).add(TSL.time.mul(37)),
+      screen.mul(TSL.screenSize).add(grainTime.mul(37)),
       TSL.vec2(12.9898, 78.233)
     )).mul(43758.5453)
   ).sub(0.5).mul(0.018);
-  pipeline.outputNode = TSL.vec4(output.rgb.mul(vignette).add(TSL.vec3(grain)), output.a);
+  pipeline.outputNode = TSL.vec4(shoulder.mul(vignette).add(TSL.vec3(grain)), output.a);
   return {
     pipeline,
     ssrEnabled: !!ssrPass,
     render() {
       bloomStrength.value = state.bloomK;
+      bloomPass.threshold.value = state.thr;
+      grainTime.value = state.uTime?.value || 0;
       pipeline.render();
     }
   };
