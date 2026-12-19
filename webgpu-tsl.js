@@ -1,0 +1,173 @@
+export function createSlowRoadsTSL(THREE, TSL, bloom) {
+  const clamp01 = (node) => TSL.clamp(node, 0, 1);
+  const hash2 = (p) => TSL.fract(TSL.sin(TSL.dot(p, TSL.vec2(127.1, 311.7))).mul(43758.5453));
+  function valueNoise(p) {
+    const i = TSL.floor(p);
+    const f = TSL.fract(p);
+    const u = f.mul(f).mul(TSL.float(3).sub(f.mul(2)));
+    const a = hash2(i);
+    const b = hash2(i.add(TSL.vec2(1, 0)));
+    const c = hash2(i.add(TSL.vec2(0, 1)));
+    const d = hash2(i.add(TSL.vec2(1, 1)));
+    return TSL.mix(TSL.mix(a, b, u.x), TSL.mix(c, d, u.x), u.y);
+  }
+  function fbm(p) {
+    return valueNoise(p).mul(0.5)
+      .add(valueNoise(p.mul(2.03).add(TSL.vec2(17.1, 9.2))).mul(0.25))
+      .add(valueNoise(p.mul(4.11).add(TSL.vec2(5.7, 31.4))).mul(0.125))
+      .add(valueNoise(p.mul(8.2).add(TSL.vec2(43.1, 7.8))).mul(0.0625));
+  }
+
+  const wet = TSL.uniform(0);
+  const rain = TSL.uniform(0);
+  const time = TSL.uniform(0);
+  const world = TSL.positionWorld;
+  const worldXZ = world.xz;
+  const viewDistance = TSL.positionView.length();
+  const baseColor = TSL.materialColor.mul(TSL.vertexColor());
+
+  const terrain = new THREE.MeshStandardNodeMaterial({
+    vertexColors: true, side: THREE.DoubleSide, roughness: 0.96, metalness: 0
+  });
+  const terrainMacro = fbm(worldXZ.mul(0.045));
+  const terrainMid = fbm(worldXZ.mul(0.6).add(TSL.vec2(world.y.mul(0.1))));
+  const terrainFine = valueNoise(worldXZ.mul(8)).mul(0.55).add(valueNoise(worldXZ.mul(21)).mul(0.45));
+  const terrainBlades = valueNoise(TSL.vec2(world.x.mul(34), world.z.mul(5))).mul(0.5)
+    .add(valueNoise(TSL.vec2(world.x.mul(5), world.z.mul(34))).mul(0.5));
+  const terrainFade = TSL.float(1).sub(TSL.smoothstep(25, 130, viewDistance));
+  const terrainShade = TSL.float(0.8).add(terrainMacro.mul(0.4))
+    .mul(TSL.float(0.9).add(terrainMid.mul(0.2)))
+    .mul(TSL.float(1).add(terrainFine.sub(0.5).mul(0.3).mul(terrainFade))
+      .add(terrainBlades.sub(0.5).mul(0.22).mul(terrainFade)));
+  terrain.colorNode = baseColor.mul(terrainShade).mul(TSL.float(1).sub(clamp01(wet).mul(0.22)));
+
+  const decor = new THREE.MeshStandardNodeMaterial({
+    vertexColors: true, side: THREE.DoubleSide, roughness: 0.92, metalness: 0
+  });
+  const decorFade = TSL.float(1).sub(TSL.smoothstep(30, 120, viewDistance));
+  const leafNoise = valueNoise(worldXZ.mul(13).add(world.y.mul(7))).mul(0.55)
+    .add(valueNoise(worldXZ.mul(37).sub(world.y.mul(17))).mul(0.45));
+  decor.colorNode = baseColor.mul(TSL.float(1).add(leafNoise.sub(0.5).mul(0.55).mul(decorFade)).sub(0.04))
+    .mul(TSL.float(1).sub(clamp01(wet).mul(0.12)));
+
+  const road = new THREE.MeshStandardNodeMaterial({
+    vertexColors: true, side: THREE.DoubleSide, roughness: 0.9, metalness: 0,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+  });
+  const lateral = TSL.abs(TSL.attribute('aLat', 'float'));
+  const trackA = TSL.exp(TSL.pow(lateral.sub(1.05).div(0.3), 2).mul(-1));
+  const trackB = TSL.exp(TSL.pow(lateral.sub(2.55).div(0.3), 2).mul(-1));
+  const centerPolish = TSL.exp(TSL.pow(lateral.sub(1.8).div(0.22), 2).mul(-1));
+  const polish = clamp01(trackA.add(trackB).mul(0.8).add(centerPolish.mul(0.4)));
+  const largeNoise = fbm(worldXZ.mul(0.18));
+  const midNoise = fbm(worldXZ.mul(1.1));
+  const fineNoise = valueNoise(worldXZ.mul(24));
+  const grainNoise = hash2(TSL.floor(worldXZ.mul(80)));
+  const crackNoise = TSL.float(1).sub(TSL.smoothstep(0, 0.018, TSL.abs(fbm(worldXZ.mul(0.55).add(3.7)).sub(0.5))));
+  const stain = TSL.smoothstep(0.6, 0.82, fbm(worldXZ.mul(0.8).add(TSL.vec2(3, 7))))
+    .mul(TSL.float(0.35).add(polish.mul(0.65)));
+  const patchCell = TSL.floor(worldXZ.mul(TSL.vec2(0.45, 0.22))).add(4);
+  const patch = TSL.step(0.72, valueNoise(patchCell));
+  const patchTone = hash2(patchCell.add(2));
+  let asphalt = TSL.float(0.8).add(largeNoise.mul(0.36))
+    .mul(TSL.float(0.94).add(midNoise.mul(0.12)))
+    .mul(TSL.float(1).sub(polish.mul(0.12)).sub(centerPolish.mul(0.07)))
+    .mul(TSL.float(1).add(patch.mul(patchTone.sub(0.55)).mul(0.3)))
+    .mul(TSL.float(1).sub(crackNoise.mul(0.3).mul(TSL.smoothstep(0.3, 0.65, largeNoise))))
+    .mul(TSL.float(1).sub(stain.mul(0.14)))
+    .mul(TSL.float(1).add(grainNoise.sub(0.5).mul(0.16)).add(fineNoise.sub(0.5).mul(0.14)));
+  const basinNoise = fbm(worldXZ.mul(0.45).add(TSL.vec2(5.2, 1.3)));
+  const basin = TSL.smoothstep(0.52, 0.64, basinNoise.add(polish.mul(0.07)));
+  const wetness = clamp01(wet);
+  const wetMask = wetness.mul(TSL.float(0.35).add(basin.mul(0.65)));
+  road.colorNode = baseColor.mul(asphalt).mul(TSL.float(1).sub(wetMask.mul(0.3)));
+  road.roughnessNode = TSL.mix(
+    TSL.float(0.92).sub(polish.mul(0.25)),
+    TSL.mix(TSL.float(0.42), TSL.float(0.04), basin),
+    TSL.smoothstep(0, 0.55, wetness)
+  );
+  road.metalnessNode = wetness.mul(basin).mul(0.08);
+
+  const line = new THREE.MeshStandardNodeMaterial({
+    vertexColors: true, side: THREE.DoubleSide, roughness: 0.75, metalness: 0,
+    polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4
+  });
+  const lineFade = TSL.float(1).sub(TSL.smoothstep(1.5, 6, viewDistance));
+  const lineShade = TSL.float(0.82).add(valueNoise(worldXZ.mul(2.2)).mul(0.22))
+    .mul(TSL.float(0.96).add(hash2(TSL.floor(worldXZ.mul(50))).mul(0.08).mul(lineFade)))
+    .mul(TSL.float(1).sub(TSL.step(0.7, valueNoise(worldXZ.mul(6).add(2))).mul(0.22)));
+  line.colorNode = baseColor.mul(lineShade);
+  line.roughnessNode = TSL.mix(TSL.float(0.75), TSL.float(0.3), wetness);
+
+  function roundVehicleMaterial(material) {
+    const box = TSL.attribute('aBox', 'vec4');
+    const half = box.xyz;
+    const radius = TSL.min(TSL.vec3(box.w), half);
+    const localPosition = TSL.positionLocal;
+    const q = TSL.clamp(
+      TSL.abs(localPosition).sub(half.sub(radius)).div(TSL.max(radius, TSL.vec3(0.0001))),
+      0, 1
+    );
+    const rounded = q.mul(q).mul(TSL.vec3(3).sub(q.mul(2)));
+    const localNormal = TSL.sign(localPosition).mul(rounded);
+    const bevelNormal = TSL.normalize(localNormal.add(localPosition.div(TSL.max(half, TSL.vec3(0.0001))).mul(0.12)));
+    const viewNormal = TSL.transformNormal(bevelNormal, TSL.highpModelNormalViewMatrix);
+    material.normalNode = TSL.select(box.w.greaterThan(0.0001), viewNormal, TSL.normalView);
+    return material;
+  }
+
+  function update() {
+    wet.value = clamp01Value(GFXState.uWet.value);
+    rain.value = clamp01Value(GFXState.uRain.value);
+    time.value = GFXState.uTime.value;
+  }
+  let GFXState = null;
+  function bindState(state) { GFXState = state; update(); }
+  function clamp01Value(v) { return Math.max(0, Math.min(1, Number(v) || 0)); }
+
+  return {
+    terrain, decor, road, line, wet, rain, time, update, bindState,
+    roundVehicleMaterial
+  };
+}
+
+export function createPostPipeline(THREE, TSL, bloom, renderer, scene, camera, state) {
+  const pipeline = new THREE.RenderPipeline(renderer);
+  const bloomStrength = TSL.uniform(state.bloomK || 0.4);
+  const bloomThreshold = TSL.uniform(state.thr || 1.2);
+  const scenePass = TSL.pass(scene, camera);
+  let output = scenePass;
+  let ssrEnabled = false;
+  try {
+    scenePass.setMRT(TSL.mrt({ output: TSL.output, normal: TSL.normalView }));
+    output = TSL.ssr(
+      scenePass.getTextureNode('output'),
+      scenePass.getTextureNode('depth'),
+      scenePass.getTextureNode('normal'),
+      { metalnessNode: TSL.metalness, roughnessNode: TSL.roughness, reflectNonMetals: true }
+    );
+    ssrEnabled = true;
+  } catch (error) {
+    console.warn('[SlowRoads TSL] SSR setup unavailable; continuing with native reflections:', error);
+    output = scenePass;
+  }
+  output = bloom(output, bloomStrength, 0.5, bloomThreshold);
+  const screen = TSL.screenUV;
+  const vignette = TSL.float(1).sub(TSL.pow(screen.sub(0.5).length().mul(1.35), 2.2).mul(0.28));
+  const grain = TSL.fract(
+    TSL.sin(TSL.dot(
+      screen.mul(TSL.screenSize).add(TSL.time.mul(37)),
+      TSL.vec2(12.9898, 78.233)
+    )).mul(43758.5453)
+  ).sub(0.5).mul(0.018);
+  pipeline.outputNode = TSL.vec4(output.rgb.mul(vignette).add(TSL.vec3(grain)), output.a);
+  return {
+    pipeline,
+    ssrEnabled,
+    render() {
+      bloomStrength.value = state.bloomK;
+      bloomThreshold.value = state.thr;
+      pipeline.render();
+    }
+  };
+}
