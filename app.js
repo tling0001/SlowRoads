@@ -581,16 +581,16 @@ function buildChunk(ci){
     }
   }
   const nObj=B.id==='city'?0:B.id==='forest'?118:B.id==='coastal'?54:B.id==='desert'?20:26;
-  const placeAt=(dMin,dSpan,pw)=>{
+  const placeAt=(dMin,dSpan,pw,forcedSide=0)=>{
     const rr=rnd()*N,ri=Math.floor(rr),fr=rr-ri;
     const p=pts[i0+ri],q=pts[i0+ri+1];
-    const side=rnd()<0.5?-1:1,d=side*(dMin+Math.pow(rnd(),pw)*dSpan);
+    const side=forcedSide|| (rnd()<0.5?-1:1),d=side*(dMin+Math.pow(rnd(),pw)*dSpan);
     const bx=lerp(p.x,q.x,fr),bz=lerp(p.z,q.z,fr),by=lerp(p.y,q.y,fr),hh=lerp(p.h,q.h,fr);
     const x=bx+(-Math.cos(hh))*d,z=bz+Math.sin(hh)*d;
     return {x:x,z:z,y:terrY(Math.abs(d),by,x,z)};
   };
   for(let n=0;n<nObj;n++){
-    const P=B.id==='forest'?placeAt(7,155,1.15):B.id==='coastal'?placeAt(8,125,1.3):placeAt(8,95,1.6),x=P.x,z=P.z,y=P.y;
+    const P=B.id==='forest'?placeAt(7,155,1.15):B.id==='coastal'?placeAt(8,125,1.3,1):placeAt(8,95,1.6),x=P.x,z=P.z,y=P.y;
     const sc=0.8+rnd()*1.1,yaw=rnd()*6.28,kind=rnd();
     if(B.id==='forest'){
       if(kind<0.91){
@@ -691,7 +691,7 @@ function buildChunk(ci){
   // v7.0: ground cover close to the road: grass / scrub tufts, flowers, bushes
   const nCov=B.id==='city'?0:B.id==='forest'?360:B.id==='desert'?55:B.id==='coastal'?110:80;
   for(let n=0;n<nCov;n++){
-    const P=B.id==='forest'?placeAt(5.5,105,1.15):B.id==='coastal'?placeAt(5.8,58,1.25):placeAt(5.8,38,1.4),k=rnd(),sc=0.7+rnd()*0.9;
+    const P=B.id==='forest'?placeAt(5.5,105,1.15):B.id==='coastal'?placeAt(5.8,58,1.25,1):placeAt(5.8,38,1.4),k=rnd(),sc=0.7+rnd()*0.9;
     if(B.id==='forest'){
       if(k<0.48)grassTuft(D,P.x,P.y,P.z,sc*0.9,rnd,[0.20,0.36,0.16]);
       else if(k<0.82){bushGrp(D,P.x,P.y,P.z,sc*1.05,rnd,[0.13,0.31,0.12]);deco.push({x:P.x,z:P.z,s:sc,yaw:0,k:'bush'});}
