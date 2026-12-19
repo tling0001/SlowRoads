@@ -3556,7 +3556,7 @@ fitTesla();
       const channel=kind==='metallic'?'b':'g';
       return new THREE.ShaderMaterial({
         uniforms:{channelMap:{value:map},factor:{value:clamp(value,0,1)},useMap:{value:!!map}},
-        vertexShader:'#include <common>\\nvarying vec2 vUv;\\nvoid main(){vUv=uv;\\n#include <begin_vertex>\\n#include <project_vertex>\\n}',
+        vertexShader:'#include <common>\\n#include <uv_pars_vertex>\\nvarying vec2 vUv;\\nvoid main(){vUv=uv;\\n#include <begin_vertex>\\n#include <project_vertex>\\n}',
         fragmentShader:'uniform sampler2D channelMap;uniform float factor;uniform bool useMap;varying vec2 vUv;void main(){float v=factor;if(useMap)v*=texture2D(channelMap,vUv).'+channel+';gl_FragColor=vec4(vec3(v),1.0);}',
         side,depthTest:true,depthWrite:true,toneMapped:false
       });
