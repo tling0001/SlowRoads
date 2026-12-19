@@ -12,6 +12,7 @@ for (const file of [
   'style.css',
   'app.js',
   'renderer-bootstrap.js',
+  'webgpu-tsl.js',
   'webgpu-lab.html',
   'webgpu-lab.js'
 ]) {
