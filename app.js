@@ -3491,7 +3491,7 @@ fitTesla();
   /* ---------- frame ---------- */
   let failed=0;
   function render(){
-    if(!fxOn){renderer.render(scene,camera);return;}
+    if(!fxOn){renderer.render(scene,camera);gbCaptureTick();return;}
     try{
       renderer.getDrawingBufferSize(size);
       const w=Math.max(2,size.x|0),h=Math.max(2,size.y|0);
@@ -3514,6 +3514,7 @@ fitTesla();
       if(failed>3){fxOn=false;}
       renderer.render(scene,camera);
     }
+    gbCaptureTick();
   }
   function setQuality(n){
     if(!QL[n])return;qName=n;Q=QL[n];
@@ -3528,6 +3529,144 @@ fitTesla();
   GFX.setQuality=setQuality;
   document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.addEventListener('click',()=>{setQuality(b.dataset.q);if(typeof toast==='function')toast('Graphics: '+b.textContent);}));
   try{const sv=localStorage.getItem('slowroads.gfx');setQuality(QL[sv]?sv:'ultra');}catch(e){setQuality('ultra');}
+
+  /* ---------- AlayaRenderer experiment: five-channel, 16-frame G-buffer export ---------- */
+  const GBW=832,GBH=448,GBN=16,GBChannels=['albedo','depth','metallic','normal','roughness'];
+  let gbCapture=null,gbBusy=false,gbLastFrame=0;
+  const gbStatus=document.getElementById('gbufferStatus');
+  function gbSay(message){if(gbStatus)gbStatus.textContent=message;}
+  function gbMaterialFor(source,kind,geometry){
+    const src=Array.isArray(source)?source[0]:source;
+    const side=src&&src.side!==undefined?src.side:THREE.FrontSide;
+    const color=src&&src.color?src.color:new THREE.Color(0xffffff);
+    const hasVertexColors=!!(src&&src.vertexColors&&geometry&&geometry.getAttribute('color'));
+    if(kind==='depth')return new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side,alphaTest:src?.alphaTest||0});
+    if(kind==='normal')return new THREE.MeshNormalMaterial({side,flatShading:!!src?.flatShading});
+    if(kind==='metallic'||kind==='roughness'){
+      const value=kind==='metallic'?(Number(src?.metalness)||0):(src?.roughness===undefined?1:Number(src.roughness));
+      const map=kind==='metallic'?(src?.metalnessMap||null):(src?.roughnessMap||null);
+      return new THREE.MeshBasicMaterial({color:new THREE.Color().setScalar(clamp(value,0,1)),map,side,toneMapped:false});
+    }
+    return new THREE.MeshBasicMaterial({
+      color:color.clone(),map:src?.map||null,alphaMap:src?.alphaMap||null,
+      vertexColors:hasVertexColors,side,alphaTest:src?.alphaTest||0,
+      toneMapped:false
+    });
+  }
+  function gbRenderPass(kind,target){
+    const saved=[],unsupported=[];
+    const oldBg=scene.background,oldTarget=renderer.getRenderTarget();
+    const oldTone=renderer.toneMapping,oldColorSpace=renderer.outputColorSpace;
+    const oldAuto=renderer.autoClear;
+    try{
+      scene.traverse(object=>{
+        if(!object.isMesh)return;
+        const original=object.material;
+        const mats=Array.isArray(original)?original:[original];
+        if(mats.some(m=>m&&m.isShaderMaterial)){
+          saved.push([object,original,object.visible]);object.visible=false;unsupported.push(object.type);return;
+        }
+        saved.push([object,original,object.visible]);
+        object.material=Array.isArray(original)?original.map(m=>gbMaterialFor(m,kind,object.geometry)):gbMaterialFor(original,kind,object.geometry);
+      });
+      renderer.toneMapping=THREE.NoToneMapping;
+      renderer.outputColorSpace=THREE.SRGBColorSpace;
+      if(kind==='depth'){scene.background=null;renderer.setClearColor(0xffffff,1);}
+      else if(kind==='normal'){scene.background=null;renderer.setClearColor(0x808080,1);}
+      renderer.setRenderTarget(target);renderer.autoClear=true;renderer.clear(true,true,true);
+      renderer.render(scene,camera);
+      const rgba=new Uint8Array(GBW*GBH*4);
+      renderer.readRenderTargetPixels(target,0,0,GBW,GBH,rgba);
+      const rgb=new Uint8Array(GBW*GBH*3);
+      for(let y=0;y<GBH;y++)for(let x=0;x<GBW;x++){
+        const src=((GBH-1-y)*GBW+x)*4,dst=(y*GBW+x)*3;
+        rgb[dst]=rgba[src];rgb[dst+1]=rgba[src+1];rgb[dst+2]=rgba[src+2];
+      }
+      return rgb;
+    }finally{
+      for(const [object,material,visible] of saved){object.material=material;object.visible=visible;}
+      scene.background=oldBg;renderer.setRenderTarget(oldTarget);renderer.autoClear=oldAuto;
+      renderer.toneMapping=oldTone;renderer.outputColorSpace=oldColorSpace;
+      if(target!==oldTarget)renderer.setClearColor(0x000000,0);
+    }
+  }
+  function gbCaptureFrame(){
+    const target=new THREE.WebGLRenderTarget(GBW,GBH,{format:THREE.RGBAFormat,type:THREE.UnsignedByteType,depthBuffer:true,stencilBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
+    try{
+      for(const channel of GBChannels){
+        const pixels=gbRenderPass(channel,target);
+        gbCapture[channel].set(pixels,gbCapture.index*GBW*GBH*3);
+      }
+    }finally{target.dispose();}
+    gbCapture.index++;
+    if(gbCapture.index%4===0)gbSay('Capturing G-buffers · '+gbCapture.index+'/'+GBN+' frames');
+    if(gbCapture.index>=GBN)gbFinishCapture();
+  }
+  function gbNpy(data,shape){
+    const shapeText=shape.length===1?'('+shape[0]+',)':'('+shape.join(', ')+')';
+    let header="{'descr': '|u1', 'fortran_order': False, 'shape': "+shapeText+", }";
+    const pad=(16-((10+header.length+1)%16))%16;header+=' '.repeat(pad)+'\\n';
+    const h=new TextEncoder().encode(header),out=new Uint8Array(10+h.length+data.length);
+    out.set([0x93,0x4e,0x55,0x4d,0x50,0x59,1,0,h.length&255,(h.length>>8)&255]);
+    out.set(h,10);out.set(data,10+h.length);return out;
+  }
+  const gbCrcTable=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t;})();
+  function gbCrc(bytes){let c=0xffffffff;for(let i=0;i<bytes.length;i++)c=gbCrcTable[(c^bytes[i])&255]^(c>>>8);return(c^0xffffffff)>>>0;}
+  function gbZip(entries){
+    const enc=new TextEncoder(),locals=[],centrals=[];let offset=0;
+    for(const entry of entries){
+      const name=enc.encode(entry.name),data=entry.data,crc=gbCrc(data);
+      const local=new Uint8Array(30+name.length),lv=new DataView(local.buffer);
+      lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0,true);lv.setUint16(8,0,true);
+      lv.setUint32(14,crc,true);lv.setUint32(18,data.length,true);lv.setUint32(22,data.length,true);lv.setUint16(26,name.length,true);local.set(name,30);
+      locals.push(local,data);
+      const central=new Uint8Array(46+name.length),cv=new DataView(central.buffer);
+      cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0,true);cv.setUint16(10,0,true);
+      cv.setUint32(16,crc,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,name.length,true);cv.setUint32(42,offset,true);central.set(name,46);
+      centrals.push(central);offset+=local.length+data.length;
+    }
+    const centralSize=centrals.reduce((n,x)=>n+x.length,0),end=new Uint8Array(22),ev=new DataView(end.buffer);
+    ev.setUint32(0,0x06054b50,true);ev.setUint16(8,entries.length,true);ev.setUint16(10,entries.length,true);ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true);
+    const all=[...locals,...centrals,end],total=all.reduce((n,x)=>n+x.length,0),out=new Uint8Array(total);let p=0;
+    for(const part of all){out.set(part,p);p+=part.length;}return out;
+  }
+  function gbFinishCapture(){
+    if(!gbCapture)return;
+    const captured=gbCapture;gbCapture=null;gbBusy=false;
+    try{
+      const entries=GBChannels.map(name=>({name:name+'.npy',data:gbNpy(captured[name],[GBN,GBH,GBW,3])}));
+      const manifest={format:'SlowRoads AlayaRenderer-Flash G-buffer experiment',shape:[GBN,5,GBH,GBW,3],channel_order:GBChannels,
+        channels_shape:[GBN,GBH,GBW,3],resolution:[GBW,GBH],biome:biome.id,vehicle:shownVeh,
+        capture_fps:30,normal_space:'Three.js view-space encoded to RGB',depth:'Three.js RGBADepthPacking encoded to RGB',
+        metallic_roughness:'Per-material scalar with optional map; not a fully texture-channel-faithful PBR export',
+        albedo:'Unlit base color, vertex colors and base-color map; custom ShaderMaterial objects are omitted',
+        notes:'Experimental capture for pipeline inspection. Validate channel conventions and unsupported materials against AlayaRenderer-Flash training samples before inference.'};
+      entries.push({name:'manifest.json',data:new TextEncoder().encode(JSON.stringify(manifest,null,2))});
+      const zip=gbZip(entries),url=URL.createObjectURL(new Blob([zip],{type:'application/zip'}));
+      const a=document.createElement('a');a.href=url;a.download='slowroads-gbuffer-'+biome.id+'.npz';a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      gbSay('Exported 16 frames · 5 channels · '+GBW+'×'+GBH+' · '+biome.name);
+    }catch(error){console.error('[SlowRoads G-buffer export]',error);gbSay('G-buffer export failed · '+(error.message||error));}
+  }
+  function gbStartCapture(){
+    if(gbBusy)return;
+    if(!renderer.capabilities.isWebGL2){gbSay('G-buffer export requires WebGL 2.');return;}
+    gbBusy=true;gbLastFrame=0;
+    gbCapture={index:0};
+    for(const channel of GBChannels)gbCapture[channel]=new Uint8Array(GBN*GBW*GBH*3);
+    gbSay('Preparing 16-frame G-buffer capture…');
+  }
+  function gbCaptureTick(){
+    if(!gbCapture)return;
+    const now=performance.now();
+    if(now-gbLastFrame<1000/30)return;
+    gbLastFrame=now;
+    try{gbCaptureFrame();}catch(error){console.error('[SlowRoads G-buffer capture]',error);gbCapture=null;gbBusy=false;gbSay('Capture failed · '+(error.message||error));}
+  }
+  const gbButton=document.getElementById('gbufferExport');
+  if(gbButton)gbButton.addEventListener('click',gbStartCapture);
+  window.SlowRoadsGBuffer={capture:gbStartCapture,isCapturing:()=>gbBusy,channels:GBChannels.slice(),resolution:[GBW,GBH],frames:GBN};
+
   /* EdenLive is opt-in and presentation-only. The simulation remains authoritative. */
   const edenToggle=document.getElementById('edenLiveToggle');
   const edenStatus=document.getElementById('edenLiveStatus');
