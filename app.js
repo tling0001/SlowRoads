@@ -65,12 +65,18 @@ const BIOMES={
   hills:{id:'hills',name:'European Hills',amp:20,f:0.010,ridge:1.0,
     c1:hex(0x5c9b3d),c2:hex(0x8cbd57),cVerge:hex(0x86a05a),cLow:hex(0x3f7d3b),lowAt:-9,
     cRock:hex(0x8d8b78),rockAt:22,cFar:hex(0x4a7f6a),tint:hex(0xffffff),tintK:0,ground:hex(0x5a6a45)},
+  forest:{id:'forest',name:'Forest',amp:15,f:0.009,ridge:0.75,
+    c1:hex(0x315f3b),c2:hex(0x56834c),cVerge:hex(0x466f3f),cLow:hex(0x294d32),lowAt:-11,
+    cRock:hex(0x777b68),rockAt:24,cFar:hex(0x355b4c),tint:hex(0xe3f1df),tintK:0.08,ground:hex(0x3d5d38)},
   desert:{id:'desert',name:'Desert Dunes',amp:17,f:0.008,ridge:0.8,
     c1:hex(0xe7c283),c2:hex(0xd09a58),cVerge:hex(0xd9b878),cLow:hex(0xc98a4c),lowAt:-7,
     cRock:hex(0xa8643d),rockAt:14,cFar:hex(0xb87a6a),tint:hex(0xffcf94),tintK:0.28,ground:hex(0x8a6d46)},
   snow:{id:'snow',name:'Snowy Mountains',amp:70,f:0.005,ridge:2.2,
     c1:hex(0xf3f7fc),c2:hex(0xd8e5f3),cVerge:hex(0xe4edf6),cLow:hex(0xaec2d8),lowAt:-14,
     cRock:hex(0x7b8796),rockAt:52,cFar:hex(0x9fb3cc),tint:hex(0xdfeaff),tintK:0.32,ground:hex(0x9fb0c4)},
+  coastal:{id:'coastal',name:'Coastal Highway',amp:5,f:0.004,ridge:0.15,
+    c1:hex(0xd8c18e),c2:hex(0xc8b17d),cVerge:hex(0xb8aa78),cLow:hex(0x8b9d72),lowAt:-8,
+    cRock:hex(0x8b8271),rockAt:16,cFar:hex(0x4c8ca0),tint:hex(0xd8edf2),tintK:0.12,ground:hex(0xb4a77b)},
   city:{id:'city',name:'City',amp:0,f:0.01,ridge:0,
     c1:hex(0x777d82),c2:hex(0x858b90),cVerge:hex(0x777d82),cLow:hex(0x70767b),lowAt:-100,
     cRock:hex(0x85898d),rockAt:1000,cFar:hex(0x858b90),tint:hex(0xffffff),tintK:0,ground:hex(0x747a7f)}
@@ -88,6 +94,7 @@ function worldH(x,z){
     const n=fbm(x*0.005,z*0.005),r=1-Math.abs(n);
     return r*r*B.amp-B.amp*0.3;
   }
+  if(B.id==='coastal')return fbm(x*0.0035,z*0.0045)*B.amp*0.45;
   return fbm(x*B.f,z*B.f)*B.amp;
 }
 function terrY(ad,ry,x,z){
@@ -531,6 +538,10 @@ function buildChunk(ci){
       const walk=C(0x777b7e);stripQuad(R,p,q,-6.4,-3.62,-0.035,walk);stripQuad(R,p,q,3.62,6.4,-0.035,walk);
       const curb=C(0xb9b9b4);stripQuad(R,p,q,-3.72,-3.6,0.12,curb);stripQuad(R,p,q,3.6,3.72,0.12,curb);
     }
+    if(B.id==='coastal'){
+      stripQuad(R,p,q,-180,-88,0.045,C(0x4c9eb8));
+      stripQuad(R,p,q,-88,-76,0.035,C(0xc8b17d));
+    }
     stripQuad(L,p,q,-3.38,-3.2,0.025,WHITE);
     stripQuad(L,p,q,3.2,3.38,0.025,WHITE);
     if(((i0+r)&3)<2) stripQuad(L,p,q,-0.07,0.07,0.025,WHITE);
@@ -539,7 +550,7 @@ function buildChunk(ci){
   meshes.push(makeMesh(new Float32Array(L.p),new Float32Array(L.c),lineMat,false,true));
 
   // decor: posts, rails, vegetation, rocks
-  const obs=[],deco=[],D={p:[],c:[],n:[]},rnd=mulberry32(ci*92821+17+(B.id==='hills'?1:B.id==='desert'?2:3));
+  const obs=[],deco=[],D={p:[],c:[],n:[]},rnd=mulberry32(ci*92821+17+({hills:1,forest:2,desert:3,snow:4,coastal:5,city:6}[B.id]||0));
   const postItems=[];
   const PD=5.2;
   for(let r=0;r<N;r+=2){
@@ -554,7 +565,7 @@ function buildChunk(ci){
       }
     }
   }
-  const nObj=B.id==='desert'?20:B.id==='city'?0:26;
+  const nObj=B.id==='city'?0:B.id==='forest'?52:B.id==='coastal'?30:B.id==='desert'?20:26;
   const placeAt=(dMin,dSpan,pw)=>{
     const rr=rnd()*N,ri=Math.floor(rr),fr=rr-ri;
     const p=pts[i0+ri],q=pts[i0+ri+1];
@@ -566,7 +577,13 @@ function buildChunk(ci){
   for(let n=0;n<nObj;n++){
     const P=placeAt(8,95,1.6),x=P.x,z=P.z,y=P.y;
     const sc=0.8+rnd()*1.1,yaw=rnd()*6.28,kind=rnd();
-    if(B.id==='hills'){
+    if(B.id==='forest'){
+      if(kind<0.82){
+        if(rnd()<0.58)treePine(D,x,y,z,sc*1.08,yaw,rnd,false);else treeBroad(D,x,y,z,sc*1.12,yaw,rnd,false);
+        obs.push({x:x,z:z,r:0.42*sc,k:'tree',s:sc,yaw:yaw});
+      }else if(kind<0.94){bushGrp(D,x,y,z,sc*1.1,rnd,[0.12,0.34,0.13]);deco.push({x:x,z:z,s:sc,yaw:yaw,k:'bush'});}
+      else{const bs=(2+rnd()*2)*sc,rh=(1.2+rnd()*1.2)*sc;rockCluster(D,x,y,z,bs,rh,yaw,[0.48,0.52,0.46],rnd);obs.push({x:x,z:z,r:bs*0.5,k:'rock',b:bs,h:rh,yaw:yaw});}
+    }else if(B.id==='hills'){
       if(kind<0.88){
         treeBroad(D,x,y,z,sc*0.95,yaw,rnd,rnd()<0.08);
         obs.push({x:x,z:z,r:0.38*sc,k:"tree",s:sc,yaw:yaw});
@@ -576,6 +593,9 @@ function buildChunk(ci){
         treePine(D,x,y,z,sc,yaw,rnd,true);
         obs.push({x:x,z:z,r:0.36*sc,k:"pine",s:sc,yaw:yaw});
       }else{const bs=(2+rnd()*3)*sc,rh=(1.4+rnd()*1.6)*sc;rockCluster(D,x,y,z,bs,rh,yaw,[0.50,0.54,0.60],rnd);obs.push({x:x,z:z,r:bs*0.5,k:"rock",b:bs,h:rh,yaw:yaw});}
+    }else if(B.id==='coastal'){
+      if(kind<0.56){treeBroad(D,x,y,z,sc*1.15,yaw,rnd,false);obs.push({x:x,z:z,r:0.4*sc,k:'tree',s:sc,yaw:yaw});}
+      else{const bs=(2+rnd()*3)*sc,rh=(0.8+rnd()*1.5)*sc;rockCluster(D,x,y,z,bs,rh,yaw,[0.55,0.57,0.52],rnd);obs.push({x:x,z:z,r:bs*0.5,k:'rock',b:bs,h:rh,yaw:yaw});}
     }else{
       if(kind<0.3){
         cactusSag(D,x,y,z,sc,yaw);
@@ -640,16 +660,23 @@ function buildChunk(ci){
     }
   }
   // v7.0: ground cover close to the road: grass / scrub tufts, flowers, bushes
-  const nCov=B.id==='city'?0:B.id==='desert'?55:80;
+  const nCov=B.id==='city'?0:B.id==='forest'?125:B.id==='desert'?55:B.id==='coastal'?65:80;
   for(let n=0;n<nCov;n++){
     const P=placeAt(5.8,38,1.4),k=rnd(),sc=0.7+rnd()*0.9;
-    if(B.id==='hills'){
+    if(B.id==='forest'){
+      if(k<0.48)grassTuft(D,P.x,P.y,P.z,sc*0.9,rnd,[0.20,0.36,0.16]);
+      else if(k<0.82){bushGrp(D,P.x,P.y,P.z,sc*1.05,rnd,[0.13,0.31,0.12]);deco.push({x:P.x,z:P.z,s:sc,yaw:0,k:'bush'});}
+      else grassTuft(D,P.x,P.y,P.z,sc,rnd,[0.27,0.43,0.19]);
+    }else if(B.id==='hills'){
       if(k<0.62)grassTuft(D,P.x,P.y,P.z,sc,rnd,[0.30,0.52,0.18]);
       else if(k<0.80){grassTuft(D,P.x,P.y,P.z,sc,rnd,[0.32,0.50,0.18]);flowerBit(D,P.x,P.y,P.z,rnd);}
       else{bushGrp(D,P.x,P.y,P.z,sc,rnd,[0.20,0.42,0.16]);deco.push({x:P.x,z:P.z,s:sc,yaw:0,k:'bush'});}
     }else if(B.id==='desert'){
       if(k<0.55)grassTuft(D,P.x,P.y,P.z,sc,rnd,[0.62,0.55,0.30]);
       else{bushGrp(D,P.x,P.y,P.z,sc*0.8,rnd,[0.45,0.42,0.22]);deco.push({x:P.x,z:P.z,s:sc*0.8,yaw:0,k:'bush'});}
+    }else if(B.id==='coastal'){
+      if(k<0.58)grassTuft(D,P.x,P.y,P.z,sc,rnd,[0.53,0.61,0.39]);
+      else{bushGrp(D,P.x,P.y,P.z,sc*0.9,rnd,[0.36,0.48,0.29]);deco.push({x:P.x,z:P.z,s:sc*0.9,yaw:0,k:'bush'});}
     }else{
       if(k<0.5)grassTuft(D,P.x,P.y,P.z,sc,rnd,[0.62,0.60,0.52]);
       else{bushGrp(D,P.x,P.y,P.z,sc*0.8,rnd,[0.78,0.84,0.90]);deco.push({x:P.x,z:P.z,s:sc*0.8,yaw:0,k:'bush'});}
@@ -3101,8 +3128,8 @@ window.addEventListener('resize',fitTesla);
 
 /* ---------------- procedural map tiles (neighbourhood streets, parks, water) ---------------- */
 const MCOL={
-  light:{laneMark:'#c9ccd3',obs:{hills:'#b9d2ae',desert:'#d8c3a2',snow:'#c9d6e3'},land:{hills:'#e6e8e4',desert:'#ece7de',snow:'#eff2f6'},park:'#d5e6cd',water:'#cde0ee',street:'#fafafb',streetEdge:'rgba(0,0,0,.05)',hwy:'#ffffff',hwyEdge:'#c9cacf',txt:'#6a6d74',halo:'rgba(255,255,255,.85)',route:'#3e6ae1',routeEdge:'#ffffff',roadFill:'#ffffff',roadEdge:'#c3c5cb',shield:'#ffffff',shieldTx:'#2a2d33'},
-  dark:{laneMark:'#7c808a',obs:{hills:'#34493a',desert:'#4a4338',snow:'#3d4650'},land:{hills:'#26292a',desert:'#2b2927',snow:'#292d32'},park:'#2a3a2f',water:'#223242',street:'#3a3c42',streetEdge:'rgba(0,0,0,.25)',hwy:'#4d5058',hwyEdge:'#17181b',txt:'#a6a9b1',halo:'rgba(20,21,24,.85)',route:'#4f7dff',routeEdge:'#14151a',roadFill:'#50535b',roadEdge:'#17181b',shield:'#2d2f35',shieldTx:'#eceef2'}};
+  light:{laneMark:'#c9ccd3',obs:{hills:'#b9d2ae',forest:'#9fbea0',desert:'#d8c3a2',snow:'#c9d6e3',coastal:'#b6d1d4',city:'#aeb5bb'},land:{hills:'#e6e8e4',forest:'#dce7d9',desert:'#ece7de',snow:'#eff2f6',coastal:'#dce9e8',city:'#e6e8e9'},park:'#d5e6cd',water:'#cde0ee',street:'#fafafb',streetEdge:'rgba(0,0,0,.05)',hwy:'#ffffff',hwyEdge:'#c9cacf',txt:'#6a6d74',halo:'rgba(255,255,255,.85)',route:'#3e6ae1',routeEdge:'#ffffff',roadFill:'#ffffff',roadEdge:'#c3c5cb',shield:'#ffffff',shieldTx:'#2a2d33'},
+  dark:{laneMark:'#7c808a',obs:{hills:'#34493a',forest:'#263e2c',desert:'#4a4338',snow:'#3d4650',coastal:'#294a55',city:'#454c52'},land:{hills:'#26292a',forest:'#202c24',desert:'#2b2927',snow:'#292d32',coastal:'#1f3036',city:'#292d31'},park:'#2a3a2f',water:'#223242',street:'#3a3c42',streetEdge:'rgba(0,0,0,.25)',hwy:'#4d5058',hwyEdge:'#17181b',txt:'#a6a9b1',halo:'rgba(20,21,24,.85)',route:'#4f7dff',routeEdge:'#14151a',roadFill:'#50535b',roadEdge:'#17181b',shield:'#2d2f35',shieldTx:'#eceef2'}};
 const MP={cy:198,S:0.17,dark:false,frame:0,px:0,py:0,drag:false,idle:0,lx:0,ly:0};
 /* ---------------- map drawing ---------------- */
 const mctx=$('mapCv').getContext('2d');
@@ -3126,7 +3153,8 @@ function farObs(q){
   if(farBiome!==biome.id){FARO.clear();farBiome=biome.id;}
   let a=FARO.get(q);if(a)return a;
   ensurePoints(q*N+N+4);
-  const rnd=mulberry32(q*77003+(biome.id==='hills'?11:biome.id==='desert'?23:37)),n=biome.id==='desert'?20:26;a=[];
+  const biomeSeed={hills:11,forest:17,desert:23,snow:31,coastal:37,city:43};
+  const rnd=mulberry32(q*77003+(biomeSeed[biome.id]||11)),n=biome.id==='desert'?20:biome.id==='city'?0:biome.id==='forest'?44:biome.id==='coastal'?28:26;a=[];
   for(let k=0;k<n;k++){
     const rr=rnd()*N,ri=Math.floor(rr),fr=rr-ri,p=pts[q*N+ri],qq=pts[q*N+ri+1],side=rnd()<0.5?-1:1,d=side*(8+Math.pow(rnd(),1.6)*95),hh=lerp(p.h,qq.h,fr);
     a.push({x:lerp(p.x,qq.x,fr)+(-Math.cos(hh))*d,z:lerp(p.z,qq.z,fr)+Math.sin(hh)*d,r:0.4*(0.8+rnd()*1.1)});
@@ -3209,8 +3237,8 @@ function toggleUnit(){setUnits(!useMph);}
 document.querySelectorAll('#unitSeg button').forEach(b=>b.addEventListener('click',()=>setUnits(b.dataset.u==='mph')));
 syncUnitSeg();
 function stepVol(d){const v=$('vol');v.value=clamp(parseFloat(v.value)+d,0,1).toFixed(2);if($('mute').checked)$('mute').checked=false;applyVol();$('volRange').value=v.value;toast('Volume '+Math.round(v.value*100)+'%');}
-const BIOME_IDS=['hills','desert','snow'];
-function stepBiome(d){setBiome(BIOME_IDS[(BIOME_IDS.indexOf(biome.id)+d+3)%3]);}
+const BIOME_IDS=['hills','forest','desert','snow','coastal','city'];
+function stepBiome(d){setBiome(BIOME_IDS[(BIOME_IDS.indexOf(biome.id)+d+BIOME_IDS.length)%BIOME_IDS.length]);}
 const ACT={
   gear:el=>{setGear(el.dataset.g);hudForce=true;},
   ap:()=>setAuto(!auto),
