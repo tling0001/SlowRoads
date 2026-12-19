@@ -1,5 +1,7 @@
-import * as THREE from 'three';
-import { WebGPURenderer } from 'three/webgpu';
+import * as THREEGPU from 'three/webgpu';
+import * as TSL from 'three/tsl';
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { createSlowRoadsTSL } from './webgpu-tsl.js';
 
 const STORAGE_KEY = 'slowroads.renderer';
 const canvasAtLoad = document.getElementById('c');
@@ -57,12 +59,12 @@ async function start() {
 
   if (requestedMode === 'webgpu' && 'gpu' in navigator) {
     try {
-      renderer = new WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-      configureRenderer(renderer, THREE, 1.75, true);
+      renderer = new THREEGPU.WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      configureRenderer(renderer, THREEGPU, 1.75, true);
       await renderer.init();
       if (!renderer.backend?.isWebGPUBackend) throw new Error('Native WebGPU backend was not selected');
       activeMode = 'webgpu';
-      message = 'Native WebGPU active · Three.js r' + THREE.REVISION + ' · TSL effects port in progress';
+      message = 'Native WebGPU active · Three.js r' + THREEGPU.REVISION + ' · TSL surfaces, vehicle bevels, SSR and bloom';
     } catch (error) {
       try { renderer?.dispose?.(); } catch (_) {}
       canvas = freshCanvas(canvas);
@@ -79,7 +81,11 @@ async function start() {
     configureRenderer(renderer, appThree, 2, false);
   }
 
-  window.THREE = appThree;
+  window.THREE = activeMode === 'webgpu' ? THREEGPU : appThree;
+  window.__SLOWROADS_THREE_GPU = THREEGPU;
+  window.__SLOWROADS_TSL = TSL;
+  window.__SLOWROADS_BLOOM = bloom;
+  window.__SLOWROADS_TSL_HELPERS = createSlowRoadsTSL(THREEGPU, TSL, bloom);
   window.__SLOWROADS_RENDERER = renderer;
   window.__SLOWROADS_WEBGPU_ACTIVE = activeMode === 'webgpu';
   window.__SLOWROADS_RENDERER_MODE = activeMode;
