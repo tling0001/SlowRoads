@@ -1869,7 +1869,6 @@ function activateTouchControls(){
     #srTouchHint{position:fixed;left:24px;bottom:180px;z-index:30;color:#fff;font:500 11px system-ui;
       padding:6px 9px;border-radius:9px;background:rgba(18,25,34,.45);backdrop-filter:blur(8px);
       pointer-events:none;opacity:.8}
-    @media(hover:hover) and (pointer:fine){#srTouchPad.active,#srTouchHint{display:none}}
   `;
   document.head.appendChild(style);
   touchPad=document.createElement('div');touchPad.id='srTouchPad';
@@ -1898,6 +1897,8 @@ function activateTouchControls(){
 }
 window.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='touch'||e.target!==canvas)return;
+  e.preventDefault();
+  canvas.style.touchAction='none';
   activateTouchControls();
   if(!started)startGame(false);
   if(touchPointer!==null)return;
