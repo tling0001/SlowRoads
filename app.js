@@ -3498,6 +3498,82 @@ fitTesla();
   GFX.setQuality=setQuality;
   document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.addEventListener('click',()=>{setQuality(b.dataset.q);if(typeof toast==='function')toast('Graphics: '+b.textContent);}));
   try{const sv=localStorage.getItem('slowroads.gfx');setQuality(QL[sv]?sv:'ultra');}catch(e){setQuality('ultra');}
+  /* EdenLive is opt-in and presentation-only. The simulation remains authoritative. */
+  const edenToggle=document.getElementById('edenLiveToggle');
+  const edenStatus=document.getElementById('edenLiveStatus');
+  const edenVideo=document.getElementById('edenLiveVideo');
+  let edenSession=null,edenSource=null,edenActive=false,edenGeneration=0;
+  function edenStatusText(s){if(edenStatus)edenStatus.textContent=s;}
+  async function stopEdenLive(showToast){
+    edenGeneration++;
+    const old=edenSession;edenSession=null;edenActive=false;
+    if(edenVideo){edenVideo.pause();edenVideo.srcObject=null;edenVideo.style.display='none';}
+    renderer.domElement.style.visibility='';
+    if(edenSource){edenSource.getTracks().forEach(t=>t.stop());edenSource=null;}
+    if(old&&typeof old.close==='function'){try{await old.close();}catch(e){console.warn('[EdenLive close]',e);}}
+    if(edenToggle)edenToggle.checked=false;
+    try{localStorage.setItem('slowroads.edenlive','0');}catch(e){}
+    edenStatusText('Renderer off · standard graphics active');
+    if(showToast)toast('EdenLive rendering off');
+  }
+  async function startEdenLive(){
+    if(biome.id!=='city'){
+      if(edenToggle)edenToggle.checked=false;
+      edenStatusText('Select the City biome to use EdenLive.');
+      toast('EdenLive is currently available for City only');return;
+    }
+    const connect=window.SLOWROADS_EDENLIVE_CONNECT;
+    if(typeof connect!=='function'){
+      if(edenToggle)edenToggle.checked=false;
+      edenStatusText('Renderer service not configured · standard graphics active');
+      toast('EdenLive service is not connected');return;
+    }
+    if(!renderer.domElement.captureStream){
+      if(edenToggle)edenToggle.checked=false;
+      edenStatusText('This browser cannot stream the reference canvas.');
+      toast('EdenLive is not supported in this browser');return;
+    }
+    const generation=++edenGeneration;
+    edenStatusText('Connecting to EdenLive…');
+    try{
+      edenSource=renderer.domElement.captureStream(24);
+      let session=null;
+      const streamHandler=stream=>{
+        if(generation!==edenGeneration||!stream||!edenVideo)return;
+        edenVideo.srcObject=stream;edenVideo.style.display='block';
+        edenVideo.play().then(()=>{
+          if(generation!==edenGeneration)return;
+          edenActive=true;renderer.domElement.style.visibility='hidden';
+          edenStatusText('EdenLive active · City generative rendering');
+        }).catch(e=>{console.warn('[EdenLive playback]',e);edenStatusText('Connected, but generated video playback failed.');});
+      };
+      session=await connect({
+        sourceStream:edenSource,biome:'city',
+        prompt:'Photorealistic contemporary city driving simulator. Preserve exact road geometry, lane markings, sidewalks, curbs, intersections, building and parked-vehicle positions, traffic signals, vehicle motion and camera perspective from the reference stream. Render realistic low-rise storefronts and homes, detailed windows and facades, asphalt and concrete microtexture, physically based day/night lighting, reflections and coherent weather. Maintain strict temporal consistency; do not invent, move or remove roads, vehicles or obstacles.',
+        onStream:streamHandler
+      });
+      if(generation!==edenGeneration){if(session&&session.close)await session.close();return;}
+      edenSession=session||{};
+      if(session&&session.stream)streamHandler(session.stream);
+      try{localStorage.setItem('slowroads.edenlive','1');}catch(e){}
+      if(!edenActive)edenStatusText('Connected · waiting for generated video…');
+      toast('EdenLive connecting');
+    }catch(e){
+      console.error('[EdenLive]',e);
+      if(generation===edenGeneration){
+        await stopEdenLive(false);
+        edenStatusText('Connection failed · standard graphics active');
+        toast('EdenLive connection failed');
+      }
+    }
+  }
+  if(edenToggle){
+    edenToggle.addEventListener('change',()=>{if(edenToggle.checked)startEdenLive();else stopEdenLive(true);});
+    try{edenToggle.checked=localStorage.getItem('slowroads.edenlive')==='1';}catch(e){}
+    if(edenToggle.checked){edenToggle.checked=false;edenStatusText('EdenLive preference saved · reconnect when City is selected');}
+  }
+  window.SlowRoadsEdenLive={enable:startEdenLive,disable:()=>stopEdenLive(true),isActive:()=>edenActive};
+
   GFX.render=render;
   GFX.toggle=function(){fxOn=!fxOn;fxForcedOff=!fxOn;if(typeof toast==='function')toast(fxOn?'Graphics effects on':'Graphics effects off');};
   window.addEventListener('keydown',e=>{if(e.key==='F8'){e.preventDefault();GFX.toggle();}});
