@@ -56,7 +56,7 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
   const coastCoordinate = TSL.dot(world.xz, coastDir);
   const crossCoordinate = TSL.dot(world.xz, TSL.vec2(-coastDir.y, coastDir.x));
   // Several traveling wave scales; the segmented ocean geometry samples
-  // these at frequent vertices, making both displacement and highlights move.
+  // these at frequent vertices, making displacement and crest shading move.
   const swellPhase = coastCoordinate.mul(0.075).add(waterTime.mul(0.62));
   const ripplePhase = coastCoordinate.mul(0.19).add(waterTime.mul(1.18))
     .add(crossCoordinate.mul(0.045));
