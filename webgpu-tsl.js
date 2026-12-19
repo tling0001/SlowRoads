@@ -152,18 +152,41 @@ export function createPostPipeline(THREE, TSL, bloom, renderer, scene, camera, s
   const bloomStrength = TSL.uniform(state.bloomK || 0.4);
   const scenePass = TSL.pass(scene, camera);
   let output = scenePass;
-  let ssrEnabled = false;
+  let ssrPass = null;
   try {
-    scenePass.setMRT(TSL.mrt({ output: TSL.output, normal: TSL.normalView }));
-    output = TSL.ssr(
-      scenePass.getTextureNode('output'),
-      scenePass.getTextureNode('depth'),
-      scenePass.getTextureNode('normal'),
-      { metalnessNode: TSL.metalness, roughnessNode: TSL.roughness, reflectNonMetals: true }
+    // Match the official r187 SSR setup: packed view normals, packed
+    // metalness/roughness and linearized depth are required by the SSR tracer.
+    scenePass.setMRT(TSL.mrt({
+      output: TSL.output,
+      normal: TSL.packNormalToRGB(TSL.normalView),
+      metalrough: TSL.vec2(TSL.metalness, TSL.roughness)
+    }));
+    const sceneColor = scenePass.getTextureNode('output');
+    const sceneNormalTexture = scenePass.getTextureNode('normal');
+    const sceneMetalRough = scenePass.getTextureNode('metalrough');
+    const sceneNormal = TSL.sample((uv) => TSL.unpackRGBToNormal(sceneNormalTexture.sample(uv)));
+    const normalTexture = scenePass.getTexture('normal');
+    const metalRoughTexture = scenePass.getTexture('metalrough');
+    normalTexture.type = THREE.UnsignedByteType;
+    metalRoughTexture.type = THREE.UnsignedByteType;
+    ssrPass = TSL.ssr(
+      sceneColor,
+      scenePass.getLinearDepthNode(),
+      sceneNormal,
+      {
+        metalnessNode: sceneMetalRough.r,
+        roughnessNode: sceneMetalRough.g,
+        reflectNonMetals: true
+      }
     );
-    ssrEnabled = true;
+    ssrPass.quality.value = 0.5;
+    ssrPass.maxDistance.value = 0.8;
+    ssrPass.intensity.value = 0.85;
+    ssrPass.thickness.value = 0.025;
+    // SSR outputs premultiplied reflection color only; composite it over beauty.
+    output = sceneColor.add(ssrPass.rgb);
   } catch (error) {
-    console.warn('[SlowRoads TSL] SSR setup unavailable; continuing with native reflections:', error);
+    console.warn('[SlowRoads TSL] SSR setup unavailable; continuing without screen-space reflections:', error);
     output = scenePass;
   }
   const bloomOutput = bloom(output, 1.0, 0.5, 1.2);
@@ -179,7 +202,7 @@ export function createPostPipeline(THREE, TSL, bloom, renderer, scene, camera, s
   pipeline.outputNode = TSL.vec4(output.rgb.mul(vignette).add(TSL.vec3(grain)), output.a);
   return {
     pipeline,
-    ssrEnabled,
+    ssrEnabled: !!ssrPass,
     render() {
       bloomStrength.value = state.bloomK;
       pipeline.render();
