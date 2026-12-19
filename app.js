@@ -1893,22 +1893,19 @@ const placeTouchPadAt=(x,y)=>{
   touchPad.style.setProperty('right','auto','important');
   touchPad.style.setProperty('transform','translate(-50%,-50%)','important');
 };
-const touchUiSelector='button,input,select,textarea,a,[role="button"],[data-act],#tesla,#menuBtn,#gfxPanel,#srTouchPad';
+const touchUiSelector='button,input,select,textarea,a,[role="button"],[data-act],#tesla,#menuBtn,#gfxPanel';
 window.addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='touch')return;
+  if(e.pointerType!=='touch'||!started)return;
   const target=e.target;
-  // Ignore actual controls/widgets, but accept the canvas and otherwise-unclaimed game surface.
-  if(target?.closest?.(touchUiSelector)&&!target.closest('#srTouchPad'))return;
-  if(target!==canvas&&target!==document.body&&target!==document.documentElement&&
-     !target?.closest?.('#srTouchPad'))return;
+  // Accept any non-widget gameplay surface. Do not require the canvas to be the direct event target:
+  // transparent overlays and browser hit-testing can make another non-interactive element the target.
+  if(target?.closest?.(touchUiSelector))return;
   if(touchPointer!==null)return;
   e.preventDefault();
-  if(!started)startGame(false);
   activateTouchControls();
   touchPointer=e.pointerId;touchOrigin={x:e.clientX,y:e.clientY};
   placeTouchPadAt(e.clientX,e.clientY);
   keys.w=keys.s=keys.a=keys.d=false;
-  try{(target===canvas?canvas:document.documentElement).setPointerCapture(e.pointerId);}catch(_){}
 },{capture:true});
 window.addEventListener('pointermove',e=>{
   if(e.pointerType!=='touch'||touchPointer!==e.pointerId||!touchOrigin)return;
