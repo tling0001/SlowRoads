@@ -3703,7 +3703,7 @@ fitTesla();
     if(old&&typeof old.close==='function'){try{await old.close();}catch(e){console.warn('[EdenLive close]',e);}}
     if(!preserveToggle){
       if(edenToggle)edenToggle.checked=false;
-      try{localStorage.setItem('slowroads.edenlive','0');}catch(e){}
+      try{localStorage.setItem('slowroads.generative','0');}catch(e){}
     }
     edenStatusText('Generative rendering off · procedural graphics active');
     if(showToast)toast('EdenLive rendering off');
@@ -3721,13 +3721,13 @@ fitTesla();
     const connect=window.SLOWROADS_EDENLIVE_CONNECT;
     if(typeof connect!=='function'){
       if(edenToggle)edenToggle.checked=false;
-      try{localStorage.setItem('slowroads.edenlive','0');}catch(e){}
+      try{localStorage.setItem('slowroads.generative','0');}catch(e){}
       edenStatusText('Renderer service not configured · procedural graphics active');
       toast('EdenLive service is not connected');return;
     }
     if(!renderer.domElement.captureStream){
       if(edenToggle)edenToggle.checked=false;
-      try{localStorage.setItem('slowroads.edenlive','0');}catch(e){}
+      try{localStorage.setItem('slowroads.generative','0');}catch(e){}
       edenStatusText('This browser cannot stream the reference canvas.');
       toast('EdenLive is not supported in this browser');return;
     }
@@ -3752,7 +3752,7 @@ fitTesla();
       if(generation!==edenGeneration){if(session&&session.close)await session.close();return;}
       edenSession=session||{};
       if(session&&session.stream)streamHandler(session.stream);
-      try{localStorage.setItem('slowroads.edenlive','1');}catch(e){}
+      try{localStorage.setItem('slowroads.generative','1');}catch(e){}
       if(!edenActive)edenStatusText('Connected · waiting for generated video…');
       toast('EdenLive connecting');
     }catch(e){
@@ -3766,10 +3766,10 @@ fitTesla();
   }
   if(edenToggle){
     edenToggle.addEventListener('change',()=>{
-      try{localStorage.setItem('slowroads.edenlive',edenToggle.checked?'1':'0');}catch(e){}
+      try{localStorage.setItem('slowroads.generative',edenToggle.checked?'1':'0');}catch(e){}
       if(edenToggle.checked)startEdenLive();else stopEdenLive(true);
     });
-    try{edenToggle.checked=localStorage.getItem('slowroads.edenlive')==='1';}catch(e){}
+    try{edenToggle.checked=localStorage.getItem('slowroads.generative')==='1';}catch(e){}
     if(edenToggle.checked){
       edenStatusText('Generative rendering enabled · waiting for renderer service');
       if(typeof window.SLOWROADS_EDENLIVE_CONNECT==='function')startEdenLive();
