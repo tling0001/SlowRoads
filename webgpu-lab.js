@@ -14,7 +14,6 @@ const renderer=new THREE.WebGPURenderer({antialias:true,powerPreference:'high-pe
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
 scene.add(new THREE.HemisphereLight(0xe8f5ff,0x5a5949,1.35));
