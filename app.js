@@ -1896,11 +1896,11 @@ const touchUiSelector='button,input,select,textarea,a,[role="button"],[data-act]
 window.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='touch'||!started)return;
   const target=e.target;
-  // Start only on the driving surface (or the joystick itself); HUD controls sit above the joystick
-  // and keep their own pointer events. The HUD's non-interactive areas pass through to the canvas.
+  // Ignore the introduction and actual controls, but accept any other gameplay surface.
+  // The old canvas-only target check could reject valid touchscreen events when overlays
+  // or browser hit-testing made a non-canvas element the event target.
+  if(target?.closest?.('#start:not(.gone)'))return;
   if(target?.closest?.(touchUiSelector))return;
-  if(target!==canvas&&target!==document.body&&target!==document.documentElement&&
-     !target?.closest?.('#srTouchPad'))return;
   if(touchPointer!==null)return;
   e.preventDefault();
   activateTouchControls();
