@@ -334,6 +334,10 @@ function stripQuad(D,pa,pb,d1,d2,yo,col){
   const Cc=[pb.x+rbx*d2,pb.y+yo,pb.z+rbz*d2],Dd=[pb.x+rbx*d1,pb.y+yo,pb.z+rbz*d1];
   quad(D,A,B,Cc,Dd,col);
   if(D.l)D.l.push(d1,d2,d2,d1,d2,d1);
+  if(D.dir){
+    const dx=Math.cos((pa.h+pb.h)*0.5),dz=-Math.sin((pa.h+pb.h)*0.5);
+    for(let v=0;v<6;v++)D.dir.push(dx,dz);
+  }
 }
 const tmpC=new THREE.Color();
 function quadColor(out,rel,n2,ad,jit){
@@ -346,12 +350,13 @@ function quadColor(out,rel,n2,ad,jit){
   out.offsetHSL(0,0,jit*0.05);
   return out;
 }
-function makeMesh(pos,col,mat,cast,receive,lat,nrm){
+function makeMesh(pos,col,mat,cast,receive,lat,nrm,coastDir){
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));
   g.setAttribute('color',new THREE.BufferAttribute(col,3));
   if(nrm)g.setAttribute('normal',new THREE.BufferAttribute(nrm,3));else g.computeVertexNormals();
   if(lat)g.setAttribute('aLat',new THREE.BufferAttribute(lat,1));
+  if(coastDir)g.setAttribute('aCoastDir',new THREE.BufferAttribute(coastDir,2));
   g.computeBoundingSphere();
   const m=new THREE.Mesh(g,mat);m.castShadow=!!cast;m.receiveShadow=!!receive;
   scene.add(m);return m;
@@ -583,7 +588,7 @@ function buildChunk(ci){
   const meshes=[makeMesh(tp,tc,terrainMat,false,true)];
 
   // road surface + lines
-  const R={p:[],c:[],l:[]},L={p:[],c:[]},W={p:[],c:[]};
+  const R={p:[],c:[],l:[]},L={p:[],c:[]},W={p:[],c:[],dir:[]},S={p:[],c:[]};
   for(let r=0;r<N;r++){
     const p=pts[i0+r],q=pts[i0+r+1];
     const sh=0.26+0.012*Math.sin((i0+r)*1.7);
@@ -601,13 +606,14 @@ function buildChunk(ci){
       stripQuad(W,p,q,-70,-48,0.035,C(0x287f9a));
       stripQuad(W,p,q,-48,-33,0.04,C(0x3998aa));
       stripQuad(W,p,q,-33,-26,0.045,C(0x8ac5c1));
-      stripQuad(R,p,q,-26,-21,0.055,C(0xe8e2c9));
-      stripQuad(R,p,q,-21,-13,0.045,C(0xd9c18d));
-      stripQuad(R,p,q,-13,-7,0.035,C(0xb6a77a));
+      // Beach sand uses the smoother terrain material, never the asphalt shader.
+      stripQuad(S,p,q,-26,-21,0.055,C(0xe8e2c9));
+      stripQuad(S,p,q,-21,-13,0.045,C(0xd9c18d));
+      stripQuad(S,p,q,-13,-7,0.035,C(0xb6a77a));
       // Multiple narrow foam crests make the waterline readable from the road.
-      for(let wave=0;wave<3;wave++){
-        const shore=-33+wave*3.1;
-        stripQuad(W,p,q,shore-0.42,shore+0.30,0.075,C(wave===0?0xe5eee5:0xb8d7d2));
+      for(let wave=0;wave<4;wave++){
+        const shore=-33+wave*2.7,foam=wave===0?C(0xe9f0e8):C(wave%2?0xc6e0da:0xa8d3d0);
+        stripQuad(W,p,q,shore-0.48,shore+0.34,0.075,foam);
       }
     }
     stripQuad(L,p,q,-3.38,-3.2,0.025,WHITE);
@@ -616,7 +622,8 @@ function buildChunk(ci){
   }
   meshes.push(makeMesh(new Float32Array(R.p),new Float32Array(R.c),roadMat,false,true,new Float32Array(R.l)));
   meshes.push(makeMesh(new Float32Array(L.p),new Float32Array(L.c),lineMat,false,true));
-  if(W.p.length)meshes.push(makeMesh(new Float32Array(W.p),new Float32Array(W.c),coastalWaterMat,false,true));
+  if(S.p.length)meshes.push(makeMesh(new Float32Array(S.p),new Float32Array(S.c),terrainMat,false,true));
+  if(W.p.length)meshes.push(makeMesh(new Float32Array(W.p),new Float32Array(W.c),coastalWaterMat,false,true,null,null,new Float32Array(W.dir)));
 
   // decor: posts, rails, vegetation, rocks
   const obs=[],deco=[],D={p:[],c:[],n:[]},rnd=mulberry32(ci*92821+17+({hills:1,forest:2,desert:3,snow:4,coastal:5,city:6}[B.id]||0));
