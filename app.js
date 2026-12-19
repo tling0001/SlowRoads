@@ -295,7 +295,9 @@ const roadMat=WEBGPU_SURFACES?WEBGPU_SURFACES.road:(new THREE.MeshStandardMateri
 const lineMat=WEBGPU_SURFACES?WEBGPU_SURFACES.line:(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.75,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));gfxPatch(lineMat,'line');
 const decorMat=WEBGPU_SURFACES?WEBGPU_SURFACES.decor:(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));gfxPatch(decorMat,'decor');
 if(WEBGPU_SURFACES)WEBGPU_SURFACES.bindState(GFX);
-const coastalWaterMat=WEBGPU_SURFACES?WEBGPU_SURFACES.water:new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.24,metalness:0.08,envMapIntensity:1.15});
+const coastalWaterMat=window.__SLOWROADS_WEBGPU_ACTIVE
+  ?new THREE.MeshBasicMaterial({color:0x176b91,side:THREE.DoubleSide,fog:false,toneMapped:false,depthWrite:true})
+  :(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.24,metalness:0.08,envMapIntensity:1.15}));
 
 const pal={}; const C=h=>pal[h]||(pal[h]=new THREE.Color(h));
 const WHITE=new THREE.Color(0xf2f2ee);
