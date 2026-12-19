@@ -32,12 +32,18 @@
           onStream(stream);
         },
         onState: (state) => {
-          if (state === "failed") status("EdenLive connection failed · standard graphics active");
-          else if (state === "live" && !mediaReceived) status("Connected · waiting for generated frames…");
+          if (state === "failed") {
+            status("EdenLive connection failed · restoring standard graphics…");
+            window.SlowRoadsEdenLive?.disable();
+          } else if (state === "live" && !mediaReceived) {
+            status("Connected · waiting for generated frames…");
+          }
         },
         onError: (error) => {
           fatalError = error || new Error("EdenLive realtime session failed");
           console.error("[EdenLive realtime]", fatalError);
+          status("EdenLive error · restoring standard graphics…");
+          window.SlowRoadsEdenLive?.disable();
         }
       });
 
