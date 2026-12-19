@@ -295,9 +295,8 @@ const roadMat=WEBGPU_SURFACES?WEBGPU_SURFACES.road:(new THREE.MeshStandardMateri
 const lineMat=WEBGPU_SURFACES?WEBGPU_SURFACES.line:(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.75,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));gfxPatch(lineMat,'line');
 const decorMat=WEBGPU_SURFACES?WEBGPU_SURFACES.decor:(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));gfxPatch(decorMat,'decor');
 if(WEBGPU_SURFACES)WEBGPU_SURFACES.bindState(GFX);
-const coastalWaterMat=window.__SLOWROADS_WEBGPU_ACTIVE
-  ?new THREE.MeshBasicMaterial({color:0x176b91,side:THREE.DoubleSide,fog:false,toneMapped:false,depthWrite:true})
-  :(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.24,metalness:0.08,envMapIntensity:1.15}));
+const coastalWaterMat=WEBGPU_SURFACES?WEBGPU_SURFACES.water
+  :(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.24,metalness:0.035,envMapIntensity:1.05}));
 
 const pal={}; const C=h=>pal[h]||(pal[h]=new THREE.Color(h));
 const WHITE=new THREE.Color(0xf2f2ee);
@@ -623,12 +622,14 @@ function buildChunk(ci){
 
   // road surface + lines
   const R={p:[],c:[],l:[]},L={p:[],c:[]},W={p:[],c:[],dir:[]},S={p:[],c:[]};
-  if(B.id==='coastal'){
-    const seaStart=pts[i0],seaEnd=pts[i0+N],seaHeading=(seaStart.h+seaEnd.h)*0.5;
-    stripQuadFixedHeading(W,seaStart,seaEnd,-2400,-155,0.025,C(0x176b91),seaHeading);
-  }
+  const seaHeading=B.id==='coastal'?(pts[i0].h+pts[i0+N].h)*0.5:0;
   for(let r=0;r<N;r++){
     const p=pts[i0+r],q=pts[i0+r+1];
+    if(B.id==='coastal'){
+      // Tessellate the deep ocean along the road so vertex displacement and
+      // wave normals have enough samples to animate instead of one giant quad.
+      stripQuadFixedHeading(W,p,q,-2400,-155,0.025,C(0x174d70),seaHeading);
+    }
     const sh=0.26+0.012*Math.sin((i0+r)*1.7);
     tmpC.setRGB(sh,sh+0.01,sh+0.025);
     stripQuad(R,p,q,-3.6,3.6,0,tmpC);
