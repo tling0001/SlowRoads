@@ -45,8 +45,9 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
 
   const waterTime = TSL.uniform(0);
   const water = new THREE.MeshPhysicalNodeMaterial({
-    vertexColors: true, side: THREE.DoubleSide, roughness: 0.2, metalness: 0.12,
-    clearcoat: 0.72, clearcoatRoughness: 0.16
+    vertexColors: true, side: THREE.DoubleSide, roughness: 0.4, metalness: 0,
+    clearcoat: 0.14, clearcoatRoughness: 0.38, envMapIntensity: 0.28,
+    specularIntensity: 0.28
   });
   const coastDir = TSL.attribute('aCoastDir', 'vec2');
   const coastCoordinate = TSL.dot(world.xz, coastDir);
@@ -58,15 +59,18 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
   const waterWaveA = TSL.sin(swellPhase);
   const waterWaveB = TSL.sin(ripplePhase);
   const waterWaveC = TSL.sin(crossSwell);
-  const waterHeight = waterWaveA.mul(0.13).add(waterWaveB.mul(0.035)).add(waterWaveC.mul(0.018));
+  const waterHeight = waterWaveA.mul(0.2).add(waterWaveB.mul(0.055)).add(waterWaveC.mul(0.025));
   water.positionNode = TSL.positionLocal.add(TSL.vec3(0, waterHeight, 0));
   const waterGlint = TSL.pow(TSL.max(waterWaveA.mul(0.5).add(waterWaveB.mul(0.35)).add(0.15), 0), 7);
-  const waveCrest = TSL.pow(TSL.max(waterWaveA.mul(0.5).add(0.5), 0), 18).mul(0.42)
-    .add(TSL.pow(TSL.max(waterWaveB.mul(0.5).add(0.5), 0), 22).mul(0.2));
-  const waterBase = baseColor.mul(TSL.float(0.9).add(waterWaveA.mul(0.035)).add(waterWaveC.mul(0.018)))
-    .add(TSL.vec3(0.09, 0.16, 0.19).mul(waterGlint.mul(0.16)));
-  water.colorNode = TSL.mix(waterBase, TSL.vec3(0.72, 0.84, 0.82), waveCrest);
-  water.roughnessNode = TSL.clamp(TSL.float(0.27).sub(waterGlint.mul(0.12)), 0.1, 0.34);
+  const waveCrest = TSL.pow(TSL.max(waterWaveA.mul(0.5).add(0.5), 0), 18).mul(0.2)
+    .add(TSL.pow(TSL.max(waterWaveB.mul(0.5).add(0.5), 0), 22).mul(0.1));
+  // Keep the ocean visibly blue even under a bright sky: reflections are subdued,
+  // while vertex colors retain the deep-water-to-turquoise shoreline gradient.
+  const waterBase = baseColor.mul(TSL.float(0.82).add(waterWaveA.mul(0.045)).add(waterWaveC.mul(0.025)))
+    .add(TSL.vec3(0.008, 0.025, 0.055))
+    .add(TSL.vec3(0.025, 0.09, 0.13).mul(waterGlint.mul(0.12)));
+  water.colorNode = TSL.mix(waterBase, TSL.vec3(0.34, 0.58, 0.61), waveCrest);
+  water.roughnessNode = TSL.clamp(TSL.float(0.42).sub(waterGlint.mul(0.1)), 0.28, 0.48);
   const waterSlope = waterWaveA.mul(0.075).add(waterWaveB.mul(0.04));
   water.normalNode = TSL.normalize(TSL.normalView.add(TSL.transformDirection(
     TSL.vec3(coastDir.x.mul(waterSlope), 0, coastDir.y.mul(waterSlope)), TSL.cameraViewMatrix
