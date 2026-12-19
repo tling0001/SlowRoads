@@ -1855,12 +1855,11 @@ function activateTouchControls(){
   const style=document.createElement('style');
   style.id='srTouchControlStyle';
   style.textContent=`
-    canvas#c{touch-action:none!important}
     #srTouchPad{--sr-power-ring-size:156px;position:fixed!important;left:28px!important;
       bottom:calc(92px + var(--sr-power-ring-size) + 8px)!important;right:auto!important;top:auto!important;
       transform:none!important;width:var(--sr-power-ring-size)!important;height:var(--sr-power-ring-size)!important;
       box-sizing:border-box!important;display:grid!important;place-items:center!important;
-      visibility:visible!important;opacity:1!important;z-index:9!important;pointer-events:auto!important;
+      visibility:visible!important;opacity:1!important;z-index:1!important;pointer-events:auto!important;
       touch-action:none!important;user-select:none!important;-webkit-user-select:none!important;
       border-radius:50%!important;background:rgba(16,22,30,.42)!important;
       border:1px solid rgba(255,255,255,.2)!important;
@@ -1893,13 +1892,15 @@ const placeTouchPadAt=(x,y)=>{
   touchPad.style.setProperty('right','auto','important');
   touchPad.style.setProperty('transform','translate(-50%,-50%)','important');
 };
-const touchUiSelector='button,input,select,textarea,a,[role="button"],[data-act],#tesla,#menuBtn,#gfxPanel';
+const touchUiSelector='button,input,select,textarea,a,[role="button"],[data-act],#menuBtn,#gfxPanel';
 window.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='touch'||!started)return;
   const target=e.target;
-  // Accept any non-widget gameplay surface. Do not require the canvas to be the direct event target:
-  // transparent overlays and browser hit-testing can make another non-interactive element the target.
+  // Start only on the driving surface (or the joystick itself); HUD controls sit above the joystick
+  // and keep their own pointer events. The HUD's non-interactive areas pass through to the canvas.
   if(target?.closest?.(touchUiSelector))return;
+  if(target!==canvas&&target!==document.body&&target!==document.documentElement&&
+     !target?.closest?.('#srTouchPad'))return;
   if(touchPointer!==null)return;
   e.preventDefault();
   activateTouchControls();
