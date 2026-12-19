@@ -3548,17 +3548,23 @@ fitTesla();
     const side=src&&src.side!==undefined?src.side:THREE.FrontSide;
     const color=src&&src.color?src.color:new THREE.Color(0xffffff);
     const hasVertexColors=!!(src&&src.vertexColors&&geometry&&geometry.getAttribute('color'));
-    if(kind==='depth')return new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side,alphaTest:src?.alphaTest||0});
-    if(kind==='normal')return new THREE.MeshNormalMaterial({side,flatShading:!!src?.flatShading});
+    if(kind==='depth')return new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side,alphaTest:src?.alphaTest||0,map:src?.map||null,alphaMap:src?.alphaMap||null,fog:false});
+    if(kind==='normal')return new THREE.MeshNormalMaterial({side,flatShading:!!src?.flatShading,fog:false});
     if(kind==='metallic'||kind==='roughness'){
       const value=kind==='metallic'?(Number(src?.metalness)||0):(src?.roughness===undefined?1:Number(src.roughness));
       const map=kind==='metallic'?(src?.metalnessMap||null):(src?.roughnessMap||null);
-      return new THREE.MeshBasicMaterial({color:new THREE.Color().setScalar(clamp(value,0,1)),map,side,toneMapped:false});
+      const channel=kind==='metallic'?'b':'g';
+      return new THREE.ShaderMaterial({
+        uniforms:{channelMap:{value:map},factor:{value:clamp(value,0,1)},useMap:{value:!!map}},
+        vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+        fragmentShader:'uniform sampler2D channelMap;uniform float factor;uniform bool useMap;varying vec2 vUv;void main(){float v=factor;if(useMap)v*=texture2D(channelMap,vUv).'+channel+';gl_FragColor=vec4(vec3(v),1.0);}',
+        side,depthTest:true,depthWrite:true,toneMapped:false
+      });
     }
     return new THREE.MeshBasicMaterial({
       color:color.clone(),map:src?.map||null,alphaMap:src?.alphaMap||null,
       vertexColors:hasVertexColors,side,alphaTest:src?.alphaTest||0,
-      toneMapped:false
+      toneMapped:false,fog:false
     });
   }
   function gbRenderPass(kind,target){
