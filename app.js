@@ -1867,7 +1867,7 @@ function activateTouchControls(){
     }
     #srTouchPad{
       display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;
-      z-index:2147483647!important;pointer-events:auto!important;touch-action:none!important;user-select:none!important;-webkit-user-select:none!important;
+      z-index:9!important;pointer-events:auto!important;touch-action:none!important;user-select:none!important;-webkit-user-select:none!important;
       border-radius:50%!important;background:rgba(16,22,30,.42)!important;
       border:1px solid rgba(255,255,255,.2)!important;
       box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 8px 26px rgba(0,0,0,.28)!important;
