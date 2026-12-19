@@ -18,8 +18,7 @@ function freshCanvas(previous) {
 function configureRenderer(renderer, three, pixelRatio = 2, modernLook = false) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatio));
   renderer.setSize(innerWidth, innerHeight);
-  if (three.SRGBColorSpace !== undefined) renderer.outputColorSpace = three.SRGBColorSpace;
-  else if (three.sRGBEncoding !== undefined) renderer.outputEncoding = three.sRGBEncoding;
+  if (modernLook && three.SRGBColorSpace !== undefined) renderer.outputColorSpace = three.SRGBColorSpace;
   if (modernLook) {
     renderer.toneMapping = three.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
