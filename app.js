@@ -285,10 +285,10 @@ function gfxPatch(mat,kind){
     sh.fragmentShader=fs;
   };
 }
-const terrainMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.96,metalness:0.0});gfxPatch(terrainMat,'terrain');
+const terrainMat=window.__SLOWROADS_WEBGPU_ACTIVE?new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.96,metalness:0.0}):new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});gfxPatch(terrainMat,'terrain');
 const roadMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.9,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});gfxPatch(roadMat,'road');
 const lineMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.75,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});gfxPatch(lineMat,'line');
-const decorMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.98,metalness:0.0});gfxPatch(decorMat,'decor');
+const decorMat=window.__SLOWROADS_WEBGPU_ACTIVE?new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.98,metalness:0.0}):new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});gfxPatch(decorMat,'decor');
 const coastalWaterMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.24,metalness:0.08,envMapIntensity:1.15});
 
 const pal={}; const C=h=>pal[h]||(pal[h]=new THREE.Color(h));
@@ -774,7 +774,7 @@ const skyMat=new THREE.ShaderMaterial({
     'c+=sunCol*sunVis*(pow(sd,8.0)*0.16+pow(sd,64.0)*0.35+disc*1.6);gl_FragColor=vec4(c,1.0);gl_FragColor=linearToOutputTexel(gl_FragColor);}',
   side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false
 });
-const skyGeo=new THREE.SphereGeometry(1,48,24);
+const skyGeo=new THREE.SphereGeometry(1,window.__SLOWROADS_WEBGPU_ACTIVE?48:32,window.__SLOWROADS_WEBGPU_ACTIVE?24:16);
 if(window.__SLOWROADS_WEBGPU_ACTIVE){
   const skyColors=new Float32Array(skyGeo.attributes.position.count*3);
   skyGeo.setAttribute('color',new THREE.BufferAttribute(skyColors,3));
@@ -2813,9 +2813,9 @@ function kfNum(arr,e){
 const cTop=new THREE.Color(),cHor=new THREE.Color(),cSun=new THREE.Color(),cTmp=new THREE.Color(),sunDir=new THREE.Vector3();
 let nightK=0;
 const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(28,24,16),new THREE.MeshBasicMaterial({color:0xfff2d4,toneMapped:false,fog:false,depthWrite:false}));
-sunDisc.renderOrder=-8;sunDisc.frustumCulled=false;skyGroup.add(sunDisc);
+sunDisc.renderOrder=-8;sunDisc.frustumCulled=false;sunDisc.visible=!!window.__SLOWROADS_WEBGPU_ACTIVE;skyGroup.add(sunDisc);
 const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(74,24,16),new THREE.MeshBasicMaterial({color:0xffe8c2,transparent:true,opacity:0.16,blending:THREE.AdditiveBlending,toneMapped:false,fog:false,depthWrite:false}));
-sunGlow.renderOrder=-9;sunGlow.frustumCulled=false;skyGroup.add(sunGlow);
+sunGlow.renderOrder=-9;sunGlow.frustumCulled=false;sunGlow.visible=!!window.__SLOWROADS_WEBGPU_ACTIVE;skyGroup.add(sunGlow);
 function updateEnv(dt){
   if(todAuto){tod=(tod+dt/15)%24;$('tod').value=tod;}
   rainAmt+=clamp(rainTarget-rainAmt,-dt*0.4,dt*0.4);
