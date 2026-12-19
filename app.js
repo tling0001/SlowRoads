@@ -1712,9 +1712,11 @@ function cycleCam(){
 function setBiome(id){
   if(biome.id===id)return;
   biome=BIOMES[id];
+  if(id!=='city'&&window.SlowRoadsEdenLive&&window.SlowRoadsEdenLive.isActive())window.SlowRoadsEdenLive.disable();
   const keep=Math.max(car.idx+2,2);if(pts.length>keep)pts.length=keep;ensurePoints(car.idx+4);
   document.querySelectorAll('#biomeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.b===id));
   clearChunks();if(VZ.ok)VZ.setTheme(VZ.dark);toast(biome.name);
+  if(id==='city'&&$('edenLiveToggle')?.checked&&window.SlowRoadsEdenLive)window.SlowRoadsEdenLive.enable();
 }
 document.querySelectorAll('#biomeSeg button').forEach(b=>b.addEventListener('click',()=>setBiome(b.dataset.b)));
 $('tod').addEventListener('input',e=>{tod=parseFloat(e.target.value);});
@@ -3570,7 +3572,7 @@ fitTesla();
   if(edenToggle){
     edenToggle.addEventListener('change',()=>{if(edenToggle.checked)startEdenLive();else stopEdenLive(true);});
     try{edenToggle.checked=localStorage.getItem('slowroads.edenlive')==='1';}catch(e){}
-    if(edenToggle.checked){edenToggle.checked=false;edenStatusText('EdenLive preference saved · reconnect when City is selected');}
+    if(edenToggle.checked)edenStatusText('EdenLive enabled · select City to connect');
   }
   window.SlowRoadsEdenLive={enable:startEdenLive,disable:()=>stopEdenLive(true),isActive:()=>edenActive};
 
