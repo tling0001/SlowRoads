@@ -1,4 +1,4 @@
-// EdenLive video-to-video adapter for the City biome.
+// Optional EdenLive video-to-video adapter. The game supplies the selected biome prompt.
 // Loaded as an ES module so the game itself stays framework-free.
 (async () => {
   const status = (message) => {
@@ -51,7 +51,7 @@
         if (session.ready) await session.ready;
         session.send({
           type: "configure",
-          prompt: String(prompt || "Photorealistic contemporary city driving scene; preserve the input camera motion and road layout."),
+          prompt: String(prompt || "Photorealistic driving environment; preserve the input camera motion, road layout, vehicles and obstacles."),
           enable_prompt_expansion: true
         });
       } catch (error) {
