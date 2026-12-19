@@ -67,7 +67,7 @@ function setRendererChoice(active, message) {
 async function start() {
   let canvas = canvasAtLoad;
   let renderer = null;
-  let appThree = THREE;
+  let appThree = null;
   let gpuStack = null;
   let activeMode = 'webgl';
   let message = 'Classic WebGL compatibility renderer · Three.js r128';
