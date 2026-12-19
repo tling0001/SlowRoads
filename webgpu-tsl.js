@@ -100,6 +100,10 @@ export function createSlowRoadsTSL(THREE, TSL, bloom) {
   line.roughnessNode = TSL.mix(TSL.float(0.75), TSL.float(0.3), wetness);
 
   function roundVehicleMaterial(material) {
+    const nodeMaterial = material.isMeshPhysicalMaterial
+      ? new THREE.MeshPhysicalNodeMaterial()
+      : new THREE.MeshStandardNodeMaterial();
+    nodeMaterial.copy(material);
     const box = TSL.attribute('aBox', 'vec4');
     const half = box.xyz;
     const radius = TSL.min(TSL.vec3(box.w), half);
@@ -112,8 +116,8 @@ export function createSlowRoadsTSL(THREE, TSL, bloom) {
     const localNormal = TSL.sign(localPosition).mul(rounded);
     const bevelNormal = TSL.normalize(localNormal.add(localPosition.div(TSL.max(half, TSL.vec3(0.0001))).mul(0.12)));
     const viewNormal = TSL.transformNormal(bevelNormal, TSL.highpModelNormalViewMatrix);
-    material.normalNode = TSL.select(box.w.greaterThan(0.0001), viewNormal, TSL.normalView);
-    return material;
+    nodeMaterial.normalNode = TSL.select(TSL.greaterThan(box.w, 0.0001), viewNormal, TSL.normalView);
+    return nodeMaterial;
   }
 
   function update() {
@@ -155,7 +159,8 @@ export function createPostPipeline(THREE, TSL, bloom, renderer, scene, camera, s
     console.warn('[SlowRoads TSL] SSR setup unavailable; continuing with native reflections:', error);
     output = scenePass;
   }
-  output = bloom(output, bloomStrength, 0.5, bloomThreshold);
+  const bloomOutput = bloom(output, 1.0, 0.5, 1.2);
+  output = TSL.mix(output, bloomOutput, bloomStrength);
   const screen = TSL.screenUV;
   const vignette = TSL.float(1).sub(TSL.pow(screen.sub(0.5).length().mul(1.35), 2.2).mul(0.28));
   const grain = TSL.fract(
@@ -170,7 +175,6 @@ export function createPostPipeline(THREE, TSL, bloom, renderer, scene, camera, s
     ssrEnabled,
     render() {
       bloomStrength.value = state.bloomK;
-      bloomThreshold.value = state.thr;
       pipeline.render();
     }
   };
