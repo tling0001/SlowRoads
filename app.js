@@ -2812,6 +2812,10 @@ function kfNum(arr,e){
 }
 const cTop=new THREE.Color(),cHor=new THREE.Color(),cSun=new THREE.Color(),cTmp=new THREE.Color(),sunDir=new THREE.Vector3();
 let nightK=0;
+const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(28,24,16),new THREE.MeshBasicMaterial({color:0xfff2d4,toneMapped:false,fog:false,depthWrite:false}));
+sunDisc.renderOrder=-8;sunDisc.frustumCulled=false;skyGroup.add(sunDisc);
+const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(74,24,16),new THREE.MeshBasicMaterial({color:0xffe8c2,transparent:true,opacity:0.16,blending:THREE.AdditiveBlending,toneMapped:false,fog:false,depthWrite:false}));
+sunGlow.renderOrder=-9;sunGlow.frustumCulled=false;skyGroup.add(sunGlow);
 function updateEnv(dt){
   if(todAuto){tod=(tod+dt/15)%24;$('tod').value=tod;}
   rainAmt+=clamp(rainTarget-rainAmt,-dt*0.4,dt*0.4);
@@ -2822,6 +2826,13 @@ function updateEnv(dt){
   const a=(tod-6)/24*Math.PI*2;
   sunDir.set(Math.cos(a),Math.sin(a),0.35).normalize();
   const e=sunDir.y,B=biome;
+  if(window.__SLOWROADS_WEBGPU_ACTIVE){
+    sunDisc.position.copy(sunDir).multiplyScalar(2300);sunGlow.position.copy(sunDisc.position);
+    sunDisc.material.color.copy(cSun);sunGlow.material.color.copy(cSun);
+    sunDisc.visible=sunDir.y>-0.12;sunGlow.visible=sunDisc.visible;
+    roadMat.roughness=lerp(0.94,0.4,wetAmt);roadMat.metalness=0.015+wetAmt*0.035;
+    lineMat.roughness=lerp(0.84,0.36,wetAmt);
+  }
   kfColor(KTOP,e,cTop);kfColor(KHOR,e,cHor);kfColor(KSUN,e,cSun);
   const dayK=smooth(0.0,0.3,e);nightK=1-smooth(-0.15,0.1,e);
   if(B.tintK>0)cHor.lerp(B.tint,B.tintK*dayK);
