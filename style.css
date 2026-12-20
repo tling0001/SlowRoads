@@ -864,6 +864,12 @@ body.tilt-mode #gTach,body.tilt-mode #lblPwr,body.tilt-mode #powerRing,body.tilt
    preview (the upper dashboard screen) remains visible above them. */
 body.tilt-mode #rightCol{pointer-events:none}
 body.tilt-mode #srTiltPedals{z-index:20}
+/* Settings and other control dialogs must always layer above the tilt pedals. */
+body.tilt-mode #panel,
+body.tilt-mode #gfxPanel,
+body.tilt-mode #kbPanel,
+body.tilt-mode #carPanel,
+body.tilt-mode #tunePanel{z-index:1000!important}
 
 
 /* Keep the Tesla-style dashboard anchored to its normal bottom position in Tilt mode. */
