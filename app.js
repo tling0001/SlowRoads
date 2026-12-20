@@ -2087,7 +2087,7 @@ window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
    State, UI
    ===================================================================== */
 let chillOn=false,manualGears=false,selGear='P';const CHILL_MAX=20*0.44704;   // CHILL top speed: 20 mph
-let auto=false,camMode=0,tod=15.5,todAuto=false,rainTarget=0,rainAmt=0,cruiseOn=false,cruiseSet=100,cruiseI=0,maxOn=true,maxKmh=100,time=0;
+let auto=false,camMode=0,tod=11.5,todAuto=false,rainTarget=0,rainAmt=0,cruiseOn=false,cruiseSet=100,cruiseI=0,maxOn=true,maxKmh=100,time=0;
 const FSD={msg:'',sev:0,msgT:-9,mw:'',mwT:0,sw:0,flash:'',flashSev:0,flashT:-9};   // v7.9.1: status shown in the FSD pill (same fields as v8.0)
 function fsdFlash(t,sev){FSD.flash=t;FSD.flashSev=sev;FSD.flashT=time;toast(t,sev,2200,true);}
 const camNames=['CHASE','HOOD','INTERIOR','DRONE'];
