@@ -3205,7 +3205,7 @@ function updateEnv(dt){
   lightsEff=headsOn||(autoLights&&(nightK>0.3||wx>0.3));                                          // manual on, or auto: dark / rain / storm
   if(!lightsEff)highBeam=false;
   const hb=highBeam;                                                                              // high beams: brighter and reach much farther
-  for(const s of car.spots){const webgpu=!!window.__SLOWROADS_WEBGPU_ACTIVE;s.intensity=lightsEff?(webgpu?1200:1.1+0.6*dark)*(hb?(webgpu?1.65:2):1);s.distance=webgpu?(hb?230:150):(hb?190:80);s.angle=webgpu?0.52:0.55;s.penumbra=webgpu?0.68:0.55;s.decay=webgpu?1.35:1.2;}
+  for(const s of car.spots){const webgpu=!!window.__SLOWROADS_WEBGPU_ACTIVE;s.intensity=lightsEff?(webgpu?1200:1.1+0.6*dark)*(hb?(webgpu?1.65:2):1);s.distance=webgpu?(hb?230:150):(hb?190:80);s.angle=webgpu?0.52:0.55;s.penumbra=webgpu?0.68:0.55;s.decay=webgpu?1.35:1.2;if(webgpu){s.target.position.y=-0.85;s.target.position.z=24;}else{s.target.position.y=0;s.target.position.z=20;}}
   for(const h of car.heads){if(lightsEff){if(hb)h.material.color.setRGB(8,8,8);else h.material.color.setRGB(5,4.85,4);}else h.material.color.setRGB(0.42,0.41,0.36);}
   for(const t of car.tail){                                                                       // brake lights follow the brakes
     if(car.brakeOn)t.material.color.setRGB(3.4,0.26,0.2);
