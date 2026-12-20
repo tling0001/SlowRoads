@@ -15,6 +15,7 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 - Port the custom road, lane-line, terrain, foliage, and water surface effects to Three.js Shading Language (TSL) node materials for WebGPU.
 - Port rounded vehicle-panel normals to TSL node materials while retaining the existing vehicle paint, glass, clearcoat, and material properties.
 - Add a native WebGPU post-processing pipeline with screen-space reflections, SMAA anti-aliasing, bloom, the filmic tone curve, vignette, and animated film grain.
+- Increase WebGPU color vibrance with stronger daylight saturation and brightness, plus a more vivid final color grade across terrain, vegetation, roads, and lane markings.
 - Restore dynamic image-based lighting for vehicle paint, glass, and chrome using a time-, weather-, and biome-sensitive environment map.
 - Connect WebGPU reflection and bloom quality to the graphics quality presets.
 - Keep the separate vehicle preview renderer working in WebGPU mode with its own asynchronous initialization.
@@ -35,6 +36,7 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 
 ### Driving environments
 - Expand the selectable procedural environments to six biomes: Hills, Forest, Desert, Snow, Coastal, and City.
+- Set the default time of day to 11:30 AM instead of 3:30 PM.
 - Build denser mixed Forest scenery with taller broadleaf and conifer trees, exposed roots, tapered trunks, primary and secondary branches, irregular low-poly foliage clusters, bushes, and richer ground cover.
 - Rework conifers with irregular drooping branch whorls, clustered needles, and snow accumulation in snowy conditions.
 - Develop the Coastal biome into a recognizable shoreline with blue-to-turquoise water, sandy beach, foam-colored surf, rocks, trees, and landward vegetation.
