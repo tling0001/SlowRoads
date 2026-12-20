@@ -1923,11 +1923,11 @@ function createTiltPedals(){
   if(document.getElementById('srTiltPedals'))return;
   const wrap=document.createElement('div');wrap.id='srTiltPedals';wrap.hidden=true;wrap.innerHTML='<button type="button" class="srPedal brake" data-pedal="brake" aria-label="Brake and reverse"><span>BRAKE<br>REVERSE</span></button><button type="button" class="srPedal accel" data-pedal="accel" aria-label="Accelerate"><span>ACCELERATE</span></button>';
   document.body.appendChild(wrap);
-  const update=(e,el)=>{const r=el.getBoundingClientRect(),v=clamp(1-(e.clientY-r.top)/r.height,0,1);if(pedalSide==='accel')tiltThrottle=v;else tiltBrake=v;el.style.setProperty('--pedal-level',v);el.classList.toggle('active',v>0.03);};
+  const update=(e,el)=>{const r=el.getBoundingClientRect(),v=clamp(1-(e.clientY-r.top)/r.height,0,1);if(pedalSide==='accel')tiltThrottle=v;else tiltBrake=v;el.style.setProperty('--pedal-height',(v*100)+'%');el.classList.toggle('active',v>0.03);};
   wrap.querySelectorAll('.srPedal').forEach(el=>{
     el.addEventListener('pointerdown',e=>{if(inputMode!=='tilt')return;e.preventDefault();pedalPointer=e.pointerId;pedalSide=el.dataset.pedal;el.setPointerCapture(e.pointerId);update(e,el);});
     el.addEventListener('pointermove',e=>{if(e.pointerId===pedalPointer&&pedalSide===el.dataset.pedal)update(e,el);});
-    const end=e=>{if(e.pointerId!==pedalPointer)return;pedalPointer=null;if(pedalSide==='accel')tiltThrottle=0;else tiltBrake=0;pedalSide=null;el.classList.remove('active');el.style.setProperty('--pedal-level',0);};
+    const end=e=>{if(e.pointerId!==pedalPointer)return;pedalPointer=null;if(pedalSide==='accel')tiltThrottle=0;else tiltBrake=0;pedalSide=null;el.classList.remove('active');el.style.setProperty('--pedal-height','0%');};
     el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('lostpointercapture',end);
   });
 }
@@ -2035,7 +2035,7 @@ window.addEventListener('pointerup',endTouchDrive,{capture:true});
 window.addEventListener('pointercancel',endTouchDrive,{capture:true});
 window.addEventListener('keydown',e=>{
   if(inputMode!=='keyboard'&&e.target?.closest?.('button,input,select,textarea,[role="button"]'))return;
-  if(inputMode!=='keyboard')setInputMode('keyboard');
+  if(inputMode!=='keyboard'){stopTiltSteering();setInputMode('keyboard');}
   if(!started){ if(e.code!=='ShiftLeft'&&e.code!=='ShiftRight') startGame(false); }
   if(KEYMAP[e.code]){keys[KEYMAP[e.code]]=true;e.preventDefault();return;}
   if(e.repeat)return;
