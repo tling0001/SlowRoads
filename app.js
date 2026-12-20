@@ -2937,7 +2937,7 @@ function updateCar(dt){
   const kUp=!!keys.w||(pedalMode&&tiltThrottle>0.04),kDn=!!keys.s||(pedalMode&&tiltBrake>0.04),kL=keys.a,kR=keys.d,hb=!!keys.space;
   const motionSteering=pedalMode&&Math.abs(tiltSteer)>0.08;
   if((kL||kR||kUp||kDn||motionSteering)&&auto&&!AP.wait)setAuto(false,false,kUp?'accelerator':kDn?'brake':'steering');   // manual input hands control back
-  let thr=keys.w?1:(pedalMode?tiltThrottle:0),brk=keys.s?1:(pedalMode?tiltBrake:0),st=clamp((kR?1:0)-(kL?1:0)+(pedalMode?tiltSteer:0),-1,1);
+  let thr=keys.w?1:(pedalMode?Math.max(0,tiltThrottle-tiltBrake):0),brk=keys.s?1:(pedalMode?Math.max(0,tiltBrake-tiltThrottle):0),st=clamp((kR?1:0)-(kL?1:0)+(pedalMode?tiltSteer:0),-1,1);
   if(auto&&AP.wait){   // v7.11: the driver has the controls; with no pedal pressed the car stops and stays put
     if(!kUp&&!kDn){
       if(Math.abs(car.vf)<0.35){thr=0;brk=0;car.vx=car.vz=0;car.vf=0;}
