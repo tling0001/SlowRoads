@@ -3228,13 +3228,13 @@ function updateEnv(dt){
   // WebGPU's physically based lighting is more restrained than the legacy WebGL look.
   // Add a modest, time-of-day-aware ambient lift so biome colors stay lively without flattening shadows.
   const ambientLift=window.__SLOWROADS_WEBGPU_ACTIVE?1.26:1;
-  hemi.intensity=(kfNum(KHEMI,e)*(1-0.2*wx)+nightK*(window.__SLOWROADS_WEBGPU_ACTIVE?0.52:0.28)+1.1*flash)*ambientLift;
+  hemi.intensity=(kfNum(KHEMI,e)*(1-0.2*wx)+1.1*flash)*ambientLift;
 
   starMat.opacity=clamp(nightK*1.2-0.15,0,1)*(1-wxc*0.9);
   moon.visible=e<-0.02;moon.position.copy(sunDir).multiplyScalar(-2300);
   stars.rotation.y=tod*0.05;
   cloudMat.color.copy(cHor).lerp(cTmp.setRGB(1,1,1),0.55*dayK).multiplyScalar(0.35+0.65*Math.max(dayK,0.35)).multiplyScalar(1-0.3*wx);
-  roadMat.color.setRGB(1,1,1); // Keep asphalt albedo neutral; wetness and lighting control its appearance.
+  roadMat.color.setScalar((1-0.38*Math.min(wetAmt,1)-0.08*stormAmt)*0.86);
   // v7.0 graphics state: wetness / rain for the road shader, bloom strength + threshold
   GFX.uWet.value=wetFactor();GFX.uRain.value=Math.min(1,rainAmt+0.5*stormAmt);GFX.uNight.value=nightK;GFX.uTime.value=time;
   GFX.thr=lerp(1.35,0.62,clamp(nightK+0.6*wxc,0,1));GFX.bloomK=0.28+0.62*nightK+0.2*wxc+0.5*flash;
