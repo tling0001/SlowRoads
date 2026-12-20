@@ -774,3 +774,62 @@ body.desktop-mode #srTouchPad{display:none!important}
 .roadGenerating-spinner{width:27px;height:27px;border:2px solid rgba(255,255,255,.2);
   border-top-color:#fff;border-radius:50%;animation:roadGeneratingSpin .8s linear infinite}
 @keyframes roadGeneratingSpin{to{transform:rotate(360deg)}}
+
+
+/* Touch mode: redesign the entire control surface, not just individual hit targets. */
+body.touch-mode #menuBtn,
+body.touch-mode #carBtn,
+body.touch-mode #cruiseBtn,
+body.touch-mode #engBtn,
+body.touch-mode #kbBtn,
+body.touch-mode #tbMenu,
+body.touch-mode #tbGfx,
+body.touch-mode #tbVol {
+  min-width:48px!important;min-height:48px!important;border-radius:16px!important;
+}
+body.touch-mode #tsTask{height:auto;min-height:76px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:9px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+body.touch-mode #tsTask::-webkit-scrollbar{display:none}
+body.touch-mode #tsTask button{min-width:48px;min-height:48px;flex:none}
+body.touch-mode #infoPill{height:42px;padding:0 12px;font-size:12px;gap:8px}
+body.touch-mode #leftCol,body.touch-mode #rightCol{max-width:min(42vw,300px)}
+body.touch-mode #kbPanel,
+body.touch-mode #carPanel,
+body.touch-mode #tunePanel,
+body.touch-mode #gfxPanel,
+body.touch-mode #panel{
+  position:fixed!important;left:12px!important;right:12px!important;bottom:calc(88px + env(safe-area-inset-bottom))!important;top:auto!important;
+  width:auto!important;max-width:none!important;max-height:min(72dvh,680px)!important;
+  padding:20px!important;border-radius:24px!important;overflow-y:auto!important;overscroll-behavior:contain;
+  transform-origin:bottom center!important;z-index:60!important;
+  -webkit-overflow-scrolling:touch;
+}
+body.touch-mode #panel{top:12px!important;bottom:calc(88px + env(safe-area-inset-bottom))!important;max-height:none!important}
+body.touch-mode #kbPanel .kbTitle,
+body.touch-mode #carPanel .kbTitle,
+body.touch-mode #tunePanel .kbTitle,
+body.touch-mode #gfxPanel .kbTitle{font-size:17px;padding:4px 0 15px}
+body.touch-mode #kbPanel .kbRow{padding:11px 0;font-size:15px}
+body.touch-mode #kbPanel h4,
+body.touch-mode #carPanel h4,
+body.touch-mode #tunePanel h4,
+body.touch-mode #gfxPanel h4,
+body.touch-mode #panel h3{font-size:12px;margin:22px 0 12px}
+body.touch-mode .seg{gap:8px}
+body.touch-mode .seg button,
+body.touch-mode .btn,
+body.touch-mode #gfxPanel .renderer-choice button,
+body.touch-mode .vtypes button{min-height:50px!important;padding:12px!important;font-size:14px!important;border-radius:15px!important}
+body.touch-mode input[type="range"]{height:38px;min-height:38px;touch-action:pan-y}
+body.touch-mode input[type="checkbox"]{width:23px;height:23px}
+body.touch-mode .chk{min-height:48px;gap:12px;font-size:14px}
+body.touch-mode #start .row{width:min(440px,100%);display:flex;flex-direction:column;gap:12px}
+body.touch-mode #start .row button{width:100%;min-height:54px;padding:14px 20px;border-radius:18px;font-size:16px}
+body.touch-mode #ghLink{width:50px;height:50px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom))}
+body.touch-mode #roadGenerating{z-index:100}
+@media(max-width:700px){
+  body.touch-mode #leftCol,body.touch-mode #rightCol{max-width:38vw}
+  body.touch-mode #tesla #rightCol{right:10px}
+  body.touch-mode #tesla #leftCol{left:10px}
+  body.touch-mode #tsTask{left:8px;right:8px;bottom:env(safe-area-inset-bottom)}
+  body.touch-mode #kbPanel,body.touch-mode #carPanel,body.touch-mode #tunePanel,body.touch-mode #gfxPanel,body.touch-mode #panel{left:8px!important;right:8px!important}
+}
