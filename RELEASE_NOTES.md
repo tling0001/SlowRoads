@@ -56,6 +56,7 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 - Ignore the introduction screen and preserve normal interaction with dashboard buttons and other interactive controls when detecting touch-drive gestures.
 - Keep dashboard controls and widgets above the joystick in the touch hit-testing order, so their own interactions are never intercepted.
 - In Tilt mode, show separate on-screen accelerator and brake pedals; pressing anywhere on either pedal immediately applies the corresponding amount, holding maintains it, dragging adjusts it continuously, and releasing or cancelling the touch immediately returns it to zero.
+- Allow the Tilt-mode accelerator and brake pedals to be pressed and held at the same time; their inputs offset one another, so the stronger pedal determines the remaining acceleration or braking, and equal inputs cancel out.
 - Keep Tilt-mode pedals below the settings and vehicle/graphics dialogs so those controls remain accessible, and preserve the upper park/vehicle preview while the lower driving widgets are replaced by the pedals.
 - Keep touch driving in a dedicated touch mode so reversing does not automatically flip the camera view.
 - Show the joystick only after touch interaction begins during gameplay; keep it hidden on the introduction/start screen and while idle for desktop users.
