@@ -158,11 +158,11 @@ jobs:
       - name: Prepare web assets
         run: npm run prepare:index
 
-      - name: Regenerate native app icons from the Slow Roads icon
-        run: npm exec tauri -- icon src-tauri/icons/icon.png
-
       - name: Initialize iOS project
         run: npm exec tauri -- ios init --ci
+
+      - name: Apply the shared Slow Roads icon to the initialized iOS project
+        run: npm exec tauri -- icon src-tauri/icons/icon.png -- --ios-color '#ffffff'
 
       - name: Disable iOS code signing
         shell: bash
