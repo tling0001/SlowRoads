@@ -1867,7 +1867,8 @@ function vizApply(){if(VZ.ok)VZ.apply();}
    ===================================================================== */
 const keys={};
 let tiltEnabled=false,tiltSteer=0,tiltDrive=0,tiltNeutral=null;
-let inputMode='keyboard',tiltThrottle=0,tiltBrake=0,pedalPointer=null,pedalSide=null;
+let inputMode='keyboard',tiltThrottle=0,tiltBrake=0;
+const pedalPointers=new Map();
 const tiltButton=()=>document.getElementById('tiltToggle');
 const tiltStatus=()=>document.getElementById('tiltStatus');
 function setTiltUI(message){
@@ -1900,7 +1901,8 @@ function onDeviceOrientation(e){
 function stopTiltSteering(message){
   window.removeEventListener('deviceorientation',onDeviceOrientation);
   tiltEnabled=false;tiltSteer=0;tiltDrive=0;tiltNeutral=null;setTiltUI(message||'Motion controls off.');
-  if(pedalPointer!==null){pedalPointer=null;pedalSide=null;tiltThrottle=0;tiltBrake=0;document.querySelectorAll('.srPedal').forEach(el=>{el.classList.remove('active');el.style.setProperty('--pedal-height','0%');});}
+  pedalPointers.clear();tiltThrottle=0;tiltBrake=0;
+  document.querySelectorAll('.srPedal').forEach(el=>{el.classList.remove('active');el.style.setProperty('--pedal-height','0%');});
 }
 async function enableTiltSteering(){
   if(!('DeviceOrientationEvent' in window)){setTiltUI('This browser does not expose a device-orientation sensor. Keyboard and touch controls are still available.');return;}
@@ -1925,22 +1927,23 @@ function createTiltPedals(){
   if(document.getElementById('srTiltPedals'))return;
   const wrap=document.createElement('div');wrap.id='srTiltPedals';wrap.hidden=true;wrap.innerHTML='<button type="button" class="srPedal brake" data-pedal="brake" aria-label="Brake and reverse"><span>BRAKE<br>REVERSE</span></button><button type="button" class="srPedal accel" data-pedal="accel" aria-label="Accelerate"><span>ACCELERATE</span></button>';
   document.body.appendChild(wrap);
-  const update=(e,el)=>{const r=el.getBoundingClientRect(),v=clamp(1-(e.clientY-r.top)/r.height,0,1);if(pedalSide==='accel')tiltThrottle=v;else tiltBrake=v;el.style.setProperty('--pedal-height',(v*100)+'%');el.classList.toggle('active',v>0.03);};
+  const update=(e,el)=>{const r=el.getBoundingClientRect(),v=clamp(1-(e.clientY-r.top)/r.height,0,1);if(el.dataset.pedal==='accel')tiltThrottle=v;else tiltBrake=v;el.style.setProperty('--pedal-height',(v*100)+'%');el.classList.toggle('active',v>0.03);};
   wrap.querySelectorAll('.srPedal').forEach(el=>{
     el.addEventListener('pointerdown',e=>{
-      if(inputMode!=='tilt'||pedalPointer!==null)return;
+      if(inputMode!=='tilt'||pedalPointers.has(e.pointerId))return;
       e.preventDefault();
-      pedalPointer=e.pointerId;pedalSide=el.dataset.pedal;
+      pedalPointers.set(e.pointerId,el.dataset.pedal);
       try{el.setPointerCapture(e.pointerId);}catch(_){}
-      // Set the amount from the initial press, then allow dragging to adjust it.
+      // Each pedal tracks its own pointer, allowing accelerator and brake together.
       update(e,el);
     });
     el.addEventListener('pointermove',e=>{
-      if(e.pointerId===pedalPointer&&pedalSide===el.dataset.pedal)update(e,el);
+      if(pedalPointers.get(e.pointerId)===el.dataset.pedal)update(e,el);
     });
     const end=e=>{
-      if(e.pointerId!==pedalPointer)return;
-      pedalPointer=null;tiltThrottle=0;tiltBrake=0;pedalSide=null;
+      if(pedalPointers.get(e.pointerId)!==el.dataset.pedal)return;
+      pedalPointers.delete(e.pointerId);
+      if(el.dataset.pedal==='accel')tiltThrottle=0;else tiltBrake=0;
       el.classList.remove('active');el.style.setProperty('--pedal-height','0%');
     };
     el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('lostpointercapture',end);
