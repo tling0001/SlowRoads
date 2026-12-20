@@ -37,8 +37,8 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
   const terrainFade = TSL.float(1).sub(TSL.smoothstep(25, 130, viewDistance));
   const terrainLuma = TSL.dot(baseColor.rgb, TSL.vec3(0.2126, 0.7152, 0.0722));
   const terrainTextureVisibility = TSL.float(1).sub(TSL.smoothstep(0.32, 0.76, terrainLuma));
-  const terrainShade = TSL.float(0.72).add(terrainMacro.mul(0.56))
-    .mul(TSL.float(0.84).add(terrainMid.mul(0.32)))
+  const terrainShade = TSL.float(0.80).add(terrainMacro.mul(0.40))
+    .mul(TSL.float(0.90).add(terrainMid.mul(0.20)))
     .mul(TSL.float(1).add(terrainFine.sub(0.5).mul(0.11).mul(terrainFade).mul(terrainTextureVisibility))
       .add(terrainBlades.sub(0.5).mul(0.075).mul(terrainFade).mul(terrainTextureVisibility)));
   terrain.colorNode = baseColor.mul(terrainShade).mul(TSL.float(1).sub(clamp01(wet).mul(0.22)));
@@ -85,7 +85,7 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
   const decorFade = TSL.float(1).sub(TSL.smoothstep(30, 120, viewDistance));
   const leafNoise = valueNoise(worldXZ.mul(13).add(world.y.mul(7))).mul(0.55)
     .add(valueNoise(worldXZ.mul(37).sub(world.y.mul(17))).mul(0.45));
-  decor.colorNode = baseColor.mul(TSL.float(1).add(leafNoise.sub(0.5).mul(0.28).mul(decorFade)).sub(0.025))
+  decor.colorNode = baseColor.mul(TSL.float(1).add(leafNoise.sub(0.5).mul(0.55).mul(decorFade)).sub(0.04))
     .mul(TSL.float(1).sub(clamp01(wet).mul(0.12)));
 
   const road = new THREE.MeshStandardNodeMaterial({
@@ -235,8 +235,11 @@ export function createPostPipeline(THREE, TSL, bloom, ssr, smaa, renderer, scene
   output = output.add(bloomPass.mul(bloomStrength));
   // Port the original filmic shoulder rather than applying a second tone mapper.
   const highlight = TSL.max(output.rgb.sub(0.9), TSL.vec3(0));
-  const shoulder = TSL.min(output.rgb, TSL.vec3(0.9))
-    .add(TSL.vec3(0.1).mul(TSL.float(1).sub(TSL.exp(highlight.mul(-10)))));
+  const outputGray = TSL.dot(output.rgb, TSL.vec3(0.2126, 0.7152, 0.0722));
+  const vividOutput = TSL.mix(TSL.vec3(outputGray), output.rgb, 1.10);
+  const vividHighlight = TSL.max(vividOutput.sub(0.9), TSL.vec3(0));
+  const shoulder = TSL.min(vividOutput, TSL.vec3(0.9))
+    .add(TSL.vec3(0.1).mul(TSL.float(1).sub(TSL.exp(vividHighlight.mul(-10)))));
   const screen = TSL.screenUV;
   const vignette = TSL.float(1).sub(TSL.pow(screen.sub(0.5).length().mul(1.35), 2.2).mul(0.28));
   const outputLuma = TSL.dot(output.rgb, TSL.vec3(0.2126, 0.7152, 0.0722));
