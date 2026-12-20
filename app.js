@@ -2040,7 +2040,7 @@ let toastT=0,toastUntil=0,popStatus=false;
 function showPop(msg,sev,fsd){const t=$('toast'),x=$('toastTxt');if(x.textContent!==msg)x.textContent=msg;const k='show s'+(sev||0)+(fsd?' fsd':'');if(t.className!==k)t.className=k;}
 function hidePop(){const t=$('toast');if(t.className!=='')t.className='';}
 function toast(msg,sev,ms,fsd){showPop(msg,sev,fsd);toastUntil=performance.now()+(ms||1800);clearTimeout(toastT);toastT=setTimeout(()=>{toastUntil=0;if(!popStatus)hidePop();},ms||1800);}
-(function(){const b=$('brand'),go=()=>window.open('https://github.com/cyrusibrahim13-rgb/SlowRoads','_blank','noopener');
+(function(){const b=$('brand'),go=()=>window.open('https://github.com/tling0001/SlowRoads','_blank','noopener');
   b.addEventListener('click',go);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();go();}});})();
 /* v6.9: turn signals (0 off, 1 left, 2 right) */
 let sig=0,haz=false,sigT0=0,sigOn=false,sigPeak=0,sigPrev=false;
@@ -3027,12 +3027,26 @@ const camState={h:0,y:0,look:new THREE.Vector3(),off:new THREE.Vector3(20,8,0),d
 const _sv1=new THREE.Vector3(),_sv2=new THREE.Vector3(),camVel=new THREE.Vector3(),prevCam=new THREE.Vector3(),Q_FLIP=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
 let fovT=66;
 const orb={yaw:0,pitch:0,drag:false,idle:0,ret:false,lx:0,ly:0};
-window.addEventListener('contextmenu',e=>e.preventDefault());
-window.addEventListener('mousedown',e=>{if(e.button===2&&e.target===canvas){orb.drag=true;orb.ret=false;orb.lx=e.clientX;orb.ly=e.clientY;}});
-window.addEventListener('mousemove',e=>{if(!orb.drag)return;
-  orb.yaw+=(e.clientX-orb.lx)*0.006;orb.pitch=clamp(orb.pitch+(e.clientY-orb.ly)*0.005,-0.6,1.1);orb.lx=e.clientX;orb.ly=e.clientY;});
-window.addEventListener('mouseup',e=>{if(e.button===2&&orb.drag){orb.drag=false;orb.idle=0;}});
-window.addEventListener('dblclick',e=>{if(e.target===canvas){orb.drag=false;orb.ret=true;}});
+let orbitPointer=null;
+window.addEventListener('contextmenu',e=>{if(orb.drag)e.preventDefault();});
+window.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch'||e.button!==2)return;
+  const target=e.target;
+  if(target?.closest?.('button,a,input,select,textarea,[role="button"],[data-act],#menuBtn,#gfxPanel,#start:not(.gone)'))return;
+  // The HUD has pointer-transparent areas; accept the game canvas and non-interactive overlays above it.
+  if(target!==canvas&&!target?.closest?.('#hud'))return;
+  orb.drag=true;orb.ret=false;orb.lx=e.clientX;orb.ly=e.clientY;orbitPointer=e.pointerId;
+  try{target.setPointerCapture?.(e.pointerId);}catch(_){}
+  e.preventDefault();
+},{capture:true});
+window.addEventListener('pointermove',e=>{
+  if(!orb.drag||e.pointerId!==orbitPointer)return;
+  orb.yaw+=(e.clientX-orb.lx)*0.006;orb.pitch=clamp(orb.pitch+(e.clientY-orb.ly)*0.005,-0.6,1.1);orb.lx=e.clientX;orb.ly=e.clientY;
+},{capture:true});
+const endOrbit=e=>{if(!orb.drag||e.pointerId!==orbitPointer)return;orb.drag=false;orbitPointer=null;orb.idle=0;};
+window.addEventListener('pointerup',endOrbit,{capture:true});
+window.addEventListener('pointercancel',endOrbit,{capture:true});
+window.addEventListener('dblclick',e=>{if(e.target===canvas||e.target?.closest?.('#hud')){orb.drag=false;orb.ret=true;}});
 /* ---- v3.3 zoom control ---- */
 let zoomT=1;const ZMIN=0.5,ZMAX=2,ZSTEP=0.1;
 function setZoom(z){
