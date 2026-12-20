@@ -1928,29 +1928,19 @@ function createTiltPedals(){
   const update=(e,el)=>{const r=el.getBoundingClientRect(),v=clamp(1-(e.clientY-r.top)/r.height,0,1);if(pedalSide==='accel')tiltThrottle=v;else tiltBrake=v;el.style.setProperty('--pedal-height',(v*100)+'%');el.classList.toggle('active',v>0.03);};
   wrap.querySelectorAll('.srPedal').forEach(el=>{
     el.addEventListener('pointerdown',e=>{
-      if(inputMode!=='tilt')return;
+      if(inputMode!=='tilt'||pedalPointer!==null)return;
       e.preventDefault();
       pedalPointer=e.pointerId;pedalSide=el.dataset.pedal;
       try{el.setPointerCapture(e.pointerId);}catch(_){}
-      // Treat the initial press as an absolute position, not as the start of a drag.
+      // The press location sets the pedal amount immediately; it stays fixed while held.
       update(e,el);
     });
-    el.addEventListener('pointermove',e=>{if(e.pointerId===pedalPointer&&pedalSide===el.dataset.pedal)update(e,el);});
     const end=e=>{
       if(e.pointerId!==pedalPointer)return;
-      // Apply the final position before releasing so taps and short presses are consistent.
-      if(e.type==='pointerup')update(e,el);
       pedalPointer=null;tiltThrottle=0;tiltBrake=0;pedalSide=null;
       el.classList.remove('active');el.style.setProperty('--pedal-height','0%');
     };
     el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('lostpointercapture',end);
-    el.addEventListener('click',e=>{
-      if(inputMode!=='tilt')return;
-      const r=el.getBoundingClientRect(),v=clamp(1-(e.clientY-r.top)/r.height,0,1);
-      if(el.dataset.pedal==='accel')tiltThrottle=v;else tiltBrake=v;
-      el.style.setProperty('--pedal-height',(v*100)+'%');
-      el.classList.toggle('active',v>0.03);
-    });
   });
 }
 createTiltPedals();
