@@ -27,8 +27,8 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
   const baseColor = TSL.materialColor; // NodeMaterial applies vertexColors automatically.
   const night = TSL.uniform(0);
   const dayAmount = TSL.float(1).sub(TSL.smoothstep(0.12, 0.82, night));
-  const dayBrightness = TSL.float(1).add(dayAmount.mul(0.12));
-  const daySaturation = TSL.float(1).add(dayAmount.mul(0.22));
+  const dayBrightness = TSL.float(1).add(dayAmount.mul(0.16));
+  const daySaturation = TSL.float(1).add(dayAmount.mul(0.38));
   const vividBase = (color) => {
     const luma = TSL.dot(color.rgb, TSL.vec3(0.2126, 0.7152, 0.0722));
     return TSL.mix(TSL.vec3(luma), color.rgb, daySaturation).mul(dayBrightness);
@@ -156,7 +156,7 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
   const lineShade = TSL.float(0.82).add(valueNoise(worldXZ.mul(2.2)).mul(0.22))
     .mul(TSL.float(0.96).add(hash2(TSL.floor(worldXZ.mul(50))).mul(0.08).mul(lineFade)))
     .mul(TSL.float(1).sub(TSL.step(0.7, valueNoise(worldXZ.mul(6).add(2))).mul(0.22)));
-  line.colorNode = baseColor.mul(lineShade);
+  line.colorNode = vividBase(baseColor).mul(lineShade);
   line.roughnessNode = TSL.mix(TSL.float(0.75), TSL.float(0.3), wetness);
 
   function roundVehicleMaterial(material) {
@@ -243,7 +243,7 @@ export function createPostPipeline(THREE, TSL, bloom, ssr, smaa, renderer, scene
   // Port the original filmic shoulder rather than applying a second tone mapper.
   const highlight = TSL.max(output.rgb.sub(0.9), TSL.vec3(0));
   const outputGray = TSL.dot(output.rgb, TSL.vec3(0.2126, 0.7152, 0.0722));
-  const vividOutput = TSL.mix(TSL.vec3(outputGray), output.rgb, 1.10);
+  const vividOutput = TSL.mix(TSL.vec3(outputGray), output.rgb, 1.20);
   const vividHighlight = TSL.max(vividOutput.sub(0.9), TSL.vec3(0));
   const shoulder = TSL.min(vividOutput, TSL.vec3(0.9))
     .add(TSL.vec3(0.1).mul(TSL.float(1).sub(TSL.exp(vividHighlight.mul(-10)))));
