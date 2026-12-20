@@ -848,21 +848,22 @@ body.touch-mode #roadGenerating{z-index:100}
 body.tilt-mode #gTach,body.tilt-mode #lblPwr,body.tilt-mode #powerRing,body.tilt-mode #navCard,body.tilt-mode #musicCard,body.tilt-mode #tsMap{display:none!important}
 #tsTask .srShowMore{display:none}
 @media(max-width:700px){
- body.tilt-mode #leftCol,body.tilt-mode #rightCol,body.tilt-mode #gTach,body.tilt-mode #lblPwr,body.tilt-mode #navCard,body.tilt-mode #musicCard,body.tilt-mode #tsMap{display:none!important}
+ body.tilt-mode #gTach,body.tilt-mode #lblPwr,body.tilt-mode #powerRing,body.tilt-mode #navCard,body.tilt-mode #musicCard,body.tilt-mode #tsMap{display:none!important}
  body.tilt-mode #tsTask .srShowMore{display:flex!important;align-items:center;justify-content:center;min-width:88px;padding:0 12px;border:1px solid rgba(255,255,255,.2);border-radius:14px;color:#fff;background:rgba(255,255,255,.1);font-weight:600}
  body.tilt-mode #tsTask{justify-content:center}
  body.tilt-mode #srTiltPedals{left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));gap:12px}
  .srPedal{height:clamp(145px,25vh,220px);border-radius:20px}
 }
 
-@media(max-width:700px){
- body.tilt-mode.sr-show-widgets #leftCol,body.tilt-mode.sr-show-widgets #rightCol{display:flex!important}
- body.tilt-mode.sr-show-widgets #gTach{display:block!important}
- body.tilt-mode.sr-show-widgets #lblPwr{display:block!important}
- body.tilt-mode.sr-show-widgets #navCard{display:block!important}
- body.tilt-mode.sr-show-widgets #musicCard{display:flex!important}
- body.tilt-mode.sr-show-widgets #tsMap{display:block!important}
+@media(max-height:779px){
+ body.tilt-mode #gTach,body.tilt-mode #lblPwr,body.tilt-mode #powerRing,body.tilt-mode #navCard,body.tilt-mode #musicCard,body.tilt-mode #tsMap,body.tilt-mode #tsScreen2{display:none!important}
+ body.tilt-mode #srTiltPedals{bottom:calc(86px + env(safe-area-inset-bottom))}
 }
+
+/* The bottom driving widgets are replaced by the pedals in Tilt mode. The park
+   preview (the upper dashboard screen) remains visible above them. */
+body.tilt-mode #rightCol{pointer-events:none}
+body.tilt-mode #srTiltPedals{z-index:20}
 
 
 /* Keep the Tesla-style dashboard anchored to its normal bottom position in Tilt mode. */
