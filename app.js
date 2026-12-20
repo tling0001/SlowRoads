@@ -1932,8 +1932,11 @@ function createTiltPedals(){
       e.preventDefault();
       pedalPointer=e.pointerId;pedalSide=el.dataset.pedal;
       try{el.setPointerCapture(e.pointerId);}catch(_){}
-      // The press location sets the pedal amount immediately; it stays fixed while held.
+      // Set the amount from the initial press, then allow dragging to adjust it.
       update(e,el);
+    });
+    el.addEventListener('pointermove',e=>{
+      if(e.pointerId===pedalPointer&&pedalSide===el.dataset.pedal)update(e,el);
     });
     const end=e=>{
       if(e.pointerId!==pedalPointer)return;
