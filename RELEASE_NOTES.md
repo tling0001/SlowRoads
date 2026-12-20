@@ -53,6 +53,8 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 - Let players start a touch drag on any non-interactive gameplay surface, rather than requiring the initial touch to hit the canvas specifically; move the joystick so its center appears at the initial touch point, then return it to its normal dashboard position when the touch ends or is cancelled.
 - Ignore the introduction screen and preserve normal interaction with dashboard buttons and other interactive controls when detecting touch-drive gestures.
 - Keep dashboard controls and widgets above the joystick in the touch hit-testing order, so their own interactions are never intercepted.
+- In Tilt mode, show separate on-screen accelerator and brake pedals; pressing anywhere on either pedal immediately applies the corresponding amount, holding maintains it, dragging adjusts it continuously, and releasing or cancelling the touch immediately returns it to zero.
+- Keep Tilt-mode pedals below the settings and vehicle/graphics dialogs so those controls remain accessible, and preserve the upper park/vehicle preview while the lower driving widgets are replaced by the pedals.
 - Keep touch driving in a dedicated touch mode so reversing does not automatically flip the camera view.
 - Show the joystick only after touch interaction begins during gameplay; keep it hidden on the introduction/start screen and while idle for desktop users.
 - Match the joystick ring's 156px diameter to the dashboard power ring, keeping their circles aligned with consistent spacing.
