@@ -1920,9 +1920,21 @@ async function toggleTiltSteering(){
 const KEYMAP={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',Space:'space'};
 let started=false;
 let touchMode=false,touchPointer=null,touchOrigin=null,touchPad=null,touchKnob=null;
+function setInputMode(mode){
+  touchMode=mode==='touch';
+  document.body.classList.toggle('touch-mode',touchMode);
+  document.body.classList.toggle('desktop-mode',!touchMode);
+  if(touchPad)touchPad.style.display=touchMode&&started?'grid':'none';
+  if(!touchMode&&touchPointer!==null){
+    for(const k of ['w','s','a','d'])keys[k]=false;
+    touchPointer=null;touchOrigin=null;
+    if(touchKnob)touchKnob.style.transform='translate3d(0,0,0)';
+    resetTouchPadPosition();
+  }
+}
 function activateTouchControls(){
-  if(touchPad&&touchPad.isConnected){touchMode=true;return;}
-  touchMode=true;
+  if(touchPad&&touchPad.isConnected){setInputMode('touch');return;}
+  setInputMode('touch');
   const style=document.createElement('style');
   style.id='srTouchControlStyle';
   style.textContent=`
@@ -1948,6 +1960,7 @@ function activateTouchControls(){
   if(!document.getElementById(style.id))document.head.appendChild(style);
   touchPad=document.createElement('div');touchPad.id='srTouchPad';
   touchPad.setAttribute('role','application');touchPad.setAttribute('aria-label','Touch driving joystick');
+  touchPad.style.display=touchMode&&started?'grid':'none';
   touchKnob=document.createElement('div');touchKnob.id='srTouchKnob';touchPad.appendChild(touchKnob);
   (document.body||document.documentElement).appendChild(touchPad);
 }
@@ -1965,7 +1978,10 @@ const placeTouchPadAt=(x,y)=>{
 };
 const touchUiSelector='button,input,select,textarea,a,[role="button"],[data-act],#menuBtn,#gfxPanel';
 window.addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='touch'||!started)return;
+  if(e.pointerType==='mouse'){setInputMode('desktop');return;}
+  if(e.pointerType!=='touch')return;
+  setInputMode('touch');
+  if(!started)return;
   const target=e.target;
   // Ignore the introduction and actual controls, but accept any other gameplay surface.
   // The old canvas-only target check could reject valid touchscreen events when overlays
@@ -1996,6 +2012,7 @@ const endTouchDrive=e=>{
 window.addEventListener('pointerup',endTouchDrive,{capture:true});
 window.addEventListener('pointercancel',endTouchDrive,{capture:true});
 window.addEventListener('keydown',e=>{
+  setInputMode('desktop');
   if(!started){ if(e.code!=='ShiftLeft'&&e.code!=='ShiftRight') startGame(false); }
   if(KEYMAP[e.code]){keys[KEYMAP[e.code]]=true;e.preventDefault();return;}
   if(e.repeat)return;
@@ -2320,9 +2337,32 @@ document.querySelectorAll('#vtypes button').forEach(b=>b.onclick=()=>{if(cust.ve
 document.querySelectorAll('#ptSeg button').forEach(b=>b.onclick=()=>{if(cust.pt===b.dataset.p)return;cust.pt=b.dataset.p;applyCust(true);toast(vehLabel());});
 $('carReset').onclick=()=>{Object.assign(cust,CDEF,{veh:cust.veh,pt:cust.pt});applyCust(true);toast('Colors reset');};
 applyCust(false);
+let roadGenerationOverlay=null;
+function roadIsReady(){
+  const ci=Math.floor(car.idx/N),ch=chunks.get(ci);
+  return !!(ch&&ch.meshes&&ch.meshes.some(m=>m&&m.geometry&&m.geometry.attributes&&m.geometry.attributes.position&&m.geometry.attributes.position.count>=6));
+}
+function updateRoadGenerationOverlay(){
+  if(!started)return;
+  if(roadIsReady()){
+    if(roadGenerationOverlay){roadGenerationOverlay.classList.add('done');const el=roadGenerationOverlay;roadGenerationOverlay=null;setTimeout(()=>el.remove(),420);}
+    return;
+  }
+  if(!roadGenerationOverlay){
+    roadGenerationOverlay=document.createElement('div');
+    roadGenerationOverlay.id='roadGenerating';
+    roadGenerationOverlay.setAttribute('role','status');
+    roadGenerationOverlay.setAttribute('aria-live','polite');
+    roadGenerationOverlay.innerHTML='<div class="roadGenerating-card"><span class="roadGenerating-spinner"></span><strong>Generating road…</strong><small>Preparing the road ahead</small></div>';
+    document.body.appendChild(roadGenerationOverlay);
+  }
+}
 function startGame(relax){
   if(started)return;started=true;
+  if(touchMode&&touchPad)touchPad.style.display='grid';
   $('start').classList.add('gone');
+  updateChunks();
+  updateRoadGenerationOverlay();
   enableTiltSteering();
   initAudio();
   if(relax)setAuto(true);
@@ -4282,6 +4322,7 @@ function frame(now){
   updateDebris(dt);
   updateDrift(dt);
   updateChunks();
+  updateRoadGenerationOverlay();
   updateEnv(dt);
   updateCamera(dt);
   followCamera(dt);
