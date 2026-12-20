@@ -25,6 +25,14 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
   const worldXZ = world.xz;
   const viewDistance = TSL.positionView.length();
   const baseColor = TSL.materialColor; // NodeMaterial applies vertexColors automatically.
+  const night = TSL.uniform(0);
+  const dayAmount = TSL.float(1).sub(TSL.smoothstep(0.12, 0.82, night));
+  const dayBrightness = TSL.float(1).add(dayAmount.mul(0.12));
+  const daySaturation = TSL.float(1).add(dayAmount.mul(0.22));
+  const vividBase = (color) => {
+    const luma = TSL.dot(color.rgb, TSL.vec3(0.2126, 0.7152, 0.0722));
+    return TSL.mix(TSL.vec3(luma), color.rgb, daySaturation).mul(dayBrightness);
+  };
 
   const terrain = new THREE.MeshStandardNodeMaterial({
     vertexColors: true, side: THREE.DoubleSide, roughness: 0.96, metalness: 0
@@ -41,7 +49,7 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
     .mul(TSL.float(0.90).add(terrainMid.mul(0.20)))
     .mul(TSL.float(1).add(terrainFine.sub(0.5).mul(0.11).mul(terrainFade).mul(terrainTextureVisibility))
       .add(terrainBlades.sub(0.5).mul(0.075).mul(terrainFade).mul(terrainTextureVisibility)));
-  terrain.colorNode = baseColor.mul(terrainShade).mul(TSL.float(1).sub(clamp01(wet).mul(0.22)));
+  terrain.colorNode = vividBase(baseColor).mul(terrainShade).mul(TSL.float(1).sub(clamp01(wet).mul(0.22)));
 
   const waterTime = TSL.uniform(0);
   // Keep the proven unlit WebGPU water path: MeshPhysicalNodeMaterial caused
@@ -67,7 +75,6 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
   const waveLight = TSL.pow(TSL.max(waterWaveA.mul(0.5).add(waterWaveB.mul(0.35)).add(0.15), 0), 5);
   const waveCrest = TSL.pow(TSL.max(waterWaveA.mul(0.5).add(0.5), 0), 16).mul(0.18)
     .add(TSL.pow(TSL.max(waterWaveB.mul(0.5).add(0.5), 0), 20).mul(0.09));
-  const night = TSL.uniform(0);
   const dayTint = TSL.vec3(1.0, 1.0, 1.0);
   const nightTint = TSL.vec3(0.34, 0.52, 0.72);
   const skyTint = TSL.mix(dayTint, nightTint, TSL.smoothstep(0.12, 0.82, night));
@@ -85,7 +92,7 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
   const decorFade = TSL.float(1).sub(TSL.smoothstep(30, 120, viewDistance));
   const leafNoise = valueNoise(worldXZ.mul(13).add(world.y.mul(7))).mul(0.55)
     .add(valueNoise(worldXZ.mul(37).sub(world.y.mul(17))).mul(0.45));
-  decor.colorNode = baseColor.mul(TSL.float(1).add(leafNoise.sub(0.5).mul(0.55).mul(decorFade)).sub(0.04))
+  decor.colorNode = vividBase(baseColor).mul(TSL.float(1).add(leafNoise.sub(0.5).mul(0.55).mul(decorFade)).sub(0.04))
     .mul(TSL.float(1).sub(clamp01(wet).mul(0.12)));
 
   const road = new THREE.MeshStandardNodeMaterial({
@@ -121,7 +128,7 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
   const basin = TSL.smoothstep(0.52, 0.64, basinNoise.add(polish.mul(0.07)));
   const wetness = clamp01(wet);
   const wetMask = wetness.mul(TSL.float(0.35).add(basin.mul(0.65)));
-  road.colorNode = baseColor.mul(asphalt).mul(TSL.float(1).sub(wetMask.mul(0.3)));
+  road.colorNode = vividBase(baseColor).mul(asphalt).mul(TSL.float(1).sub(wetMask.mul(0.3)));
   // Keep asphalt readable under weak WebGPU environment/direct lighting while preserving its lit response.
   road.emissiveNode = baseColor.mul(asphalt).mul(TSL.mix(TSL.float(0.08), TSL.float(0.006), TSL.smoothstep(0.12, 0.82, night)));
   road.roughnessNode = TSL.mix(
