@@ -2339,12 +2339,8 @@ $('carReset').onclick=()=>{Object.assign(cust,CDEF,{veh:cust.veh,pt:cust.pt});ap
 applyCust(false);
 let roadGenerationOverlay=null;
 function roadIsReady(){
-  // buildChunk() is synchronous: once the current chunk is in the map, its
-  // road, terrain and roadside geometry have all finished being constructed.
-  // Checking an arbitrary mesh's vertex count can fail for valid chunks
-  // (for example, an empty optional terrain/decor mesh).
-  const ci=Math.floor(car.idx/N);
-  return chunks.has(ci);
+  const ci=Math.floor(car.idx/N),ch=chunks.get(ci);
+  return !!(ch&&ch.meshes&&ch.meshes.some(m=>m&&m.geometry&&m.geometry.attributes&&m.geometry.attributes.position&&m.geometry.attributes.position.count>=6));
 }
 function updateRoadGenerationOverlay(){
   if(!started)return;
@@ -3232,13 +3228,13 @@ function updateEnv(dt){
   // WebGPU's physically based lighting is more restrained than the legacy WebGL look.
   // Add a modest, time-of-day-aware ambient lift so biome colors stay lively without flattening shadows.
   const ambientLift=window.__SLOWROADS_WEBGPU_ACTIVE?1.26:1;
-  hemi.intensity=(kfNum(KHEMI,e)*(1-0.2*wx)+1.1*flash)*ambientLift;
+  hemi.intensity=(kfNum(KHEMI,e)*(1-0.2*wx)+nightK*(window.__SLOWROADS_WEBGPU_ACTIVE?0.52:0.28)+1.1*flash)*ambientLift;
 
   starMat.opacity=clamp(nightK*1.2-0.15,0,1)*(1-wxc*0.9);
   moon.visible=e<-0.02;moon.position.copy(sunDir).multiplyScalar(-2300);
   stars.rotation.y=tod*0.05;
   cloudMat.color.copy(cHor).lerp(cTmp.setRGB(1,1,1),0.55*dayK).multiplyScalar(0.35+0.65*Math.max(dayK,0.35)).multiplyScalar(1-0.3*wx);
-  roadMat.color.setScalar((1-0.38*Math.min(wetAmt,1)-0.08*stormAmt)*0.86);
+  roadMat.color.setRGB(1,1,1); // Keep asphalt albedo neutral; wetness and lighting control its appearance.
   // v7.0 graphics state: wetness / rain for the road shader, bloom strength + threshold
   GFX.uWet.value=wetFactor();GFX.uRain.value=Math.min(1,rainAmt+0.5*stormAmt);GFX.uNight.value=nightK;GFX.uTime.value=time;
   GFX.thr=lerp(1.35,0.62,clamp(nightK+0.6*wxc,0,1));GFX.bloomK=0.28+0.62*nightK+0.2*wxc+0.5*flash;
@@ -3249,7 +3245,7 @@ function updateEnv(dt){
   lightsEff=headsOn||(autoLights&&(nightK>0.3||wx>0.3));                                          // manual on, or auto: dark / rain / storm
   if(!lightsEff)highBeam=false;
   const hb=highBeam;                                                                              // high beams: brighter and reach much farther
-  for(const s of car.spots){const webgpu=!!window.__SLOWROADS_WEBGPU_ACTIVE;s.intensity=lightsEff?(webgpu?1200:1.1+0.6*dark)*(hb?(webgpu?1.65:2):1);s.distance=webgpu?(hb?230:150):(hb?190:80);s.angle=webgpu?0.52:0.55;s.penumbra=webgpu?0.68:0.55;s.decay=webgpu?1.35:1.2;if(webgpu){s.target.position.y=-0.85;s.target.position.z=24;}else{s.target.position.y=0;s.target.position.z=20;}}
+  for(const s of car.spots){s.intensity=lightsEff?(1.1+0.6*dark)*(hb?2:1):0;s.distance=hb?190:80;}
   for(const h of car.heads){if(lightsEff){if(hb)h.material.color.setRGB(8,8,8);else h.material.color.setRGB(5,4.85,4);}else h.material.color.setRGB(0.42,0.41,0.36);}
   for(const t of car.tail){                                                                       // brake lights follow the brakes
     if(car.brakeOn)t.material.color.setRGB(3.4,0.26,0.2);
@@ -4309,7 +4305,7 @@ fitTesla();
   updateCar(0.016);
   updateCamera(0.016);
   followCamera(0.016);
-  const loading=$('loading');if(loading)loading.remove();
+  setTimeout(()=>{const l=$('loading');l.style.opacity=0;setTimeout(()=>l.remove(),700);},200);
 })();
 
 let last=performance.now(),fpsN=0,fpsT=0;const fpsEl=document.getElementById('fpsVal');
