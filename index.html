@@ -144,7 +144,7 @@
       <button class="dim" data-act="search" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
     </div>
   </div>
- <div id="tsTask">
+ <div id="tsTask"><button type="button" class="srShowMore" id="srShowMore">Show more</button>
     <div class="grp">
       <div class="tb" id="carBtn" title="Customize car"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16v-3.2l1.7-4.1A2 2 0 0 1 6.5 7.4h11a2 2 0 0 1 1.8 1.3L21 12.8V16a1 1 0 0 1-1 1h-1.2a1 1 0 0 1-1-1v-.8H6.2v.8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3.2 12.6h17.6"/><circle cx="7.2" cy="14.2" r=".7" fill="currentColor"/><circle cx="16.8" cy="14.2" r=".7" fill="currentColor"/></svg></div>
       <div class="clim"><i data-act="clim" data-s="l" data-d="-1">‹</i><span id="climL">72</span><i data-act="clim" data-s="l" data-d="1">›</i></div>
@@ -196,9 +196,14 @@
     <div class="kbRow"><span>Hide HUD</span><div class="keys"><kbd>H</kbd></div></div>
     <div class="kbRow"><span>Units (km/h ⇄ mph)</span><div class="keys"><kbd>U</kbd></div></div>
     <div class="kbRow"><span>Mute sound</span><div class="keys"><kbd>M</kbd></div></div>
-    <h4>Motion steering</h4>
-    <button class="btn" id="tiltToggle" type="button" aria-pressed="false">Enable motion controls</button>
-    <p id="tiltStatus" class="tiltStatus">Motion controls turn on automatically when you start, if your device supports motion sensors. Hold level briefly to calibrate.</p>
+    <h4>Driving mode</h4>
+    <div class="seg sr-input-modes">
+      <button type="button" data-input-mode="joystick">Joystick</button>
+      <button type="button" data-input-mode="keyboard" class="on">Keyboard</button>
+      <button type="button" data-input-mode="tilt">Tilt</button>
+    </div>
+    <button class="btn" id="tiltToggle" type="button" aria-pressed="false">Enable tilt</button>
+    <p id="tiltStatus" class="tiltStatus">Tilt left/right to steer; use the pedals to accelerate and brake/reverse.</p>
   </div>
   <div id="carPanel" class="glass hidden">
     <button class="pClose" data-close="carPanel" aria-label="Close" title="Close"></button><div class="kbTitle"><span>Vehicle</span></div>
