@@ -4305,7 +4305,7 @@ fitTesla();
   updateCar(0.016);
   updateCamera(0.016);
   followCamera(0.016);
-  setTimeout(()=>{const l=$('loading');l.style.opacity=0;setTimeout(()=>l.remove(),700);},200);
+  const loading=$('loading');if(loading)loading.remove();
 })();
 
 let last=performance.now(),fpsN=0,fpsT=0;const fpsEl=document.getElementById('fpsVal');
