@@ -1750,10 +1750,10 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
       const p=LP[shownVeh][key];_v.set(p[0],p[1],p[2]).project(cam);
       return [VZ.rect.x+(_v.x*0.5+0.5)*VZ.rect.w,VZ.rect.y+(1-(_v.y*0.5+0.5))*VZ.rect.h];
     };
-    VZ.resize=function(w,h,k){VZ.k=k;VZ.CW=w/k;VZ.CH=h/k;rd.setSize(w,h,false);layoutRects();};
+    VZ.resize=function(w,h,k){VZ.k=k;rd.setSize(w,h,false);const cr=cv.getBoundingClientRect();VZ.CW=cr.width||w/k;VZ.CH=cr.height||h/k;layoutRects();};
 
     const RD={x:0,y:0,w:460,h:400},RP={x:0,y:96,w:460,h:330};   // v8.0: RD = the map card (proximity / bird's-eye card while driving), RP = the whole viewport (park)
-    function readDriveRect(){const m=document.getElementById('tsScreen2');if(!m)return;const b=m.getBoundingClientRect();if(b.width>20){RD.x=b.left;RD.y=b.top;RD.w=b.width;RD.h=b.height;const x2=RD.x+RD.w,y2=RD.y+RD.h;RP.x=RD.x;RP.y=RD.y;RP.w=RD.w;RP.h=RD.h;}}   // v8.3: the park preview keeps the drive card's size   // v8.2: the park preview grows up and to the left of the map card so the whole car fits   // v8.1: park car view uses the exact same card as the drive view
+    function readDriveRect(){const m=document.getElementById('tsScreen2'),cb=cv.getBoundingClientRect();if(!m||cb.width<2||cb.height<2)return;const b=m.getBoundingClientRect();if(b.width>20&&b.height>20){RD.x=b.left-cb.left;RD.y=b.top-cb.top;RD.w=b.width;RD.h=b.height;}else{RD.x=0;RD.y=0;RD.w=cb.width;RD.h=cb.height;}RP.x=RD.x;RP.y=RD.y;RP.w=RD.w;RP.h=RD.h;}   // v8.3: the park preview keeps the drive card's size   // v8.2: the park preview grows up and to the left of the map card so the whole car fits   // v8.1: park car view uses the exact same card as the drive view
     function layoutRects(){readDriveRect();}
     function parkDist(asp){const rr=Math.hypot(VC.cl,VC.cw)+0.6,fv=28*Math.PI/180,half=Math.min(fv/2,Math.atan(Math.tan(fv/2)*asp));return rr/Math.sin(half)*0.97;}   // v8.2: camera distance that keeps the whole vehicle (and open lids) in frame
     const carPt=new THREE.Vector3(0,0.9,0);
@@ -1824,8 +1824,8 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
       {const bg=VZ.bgEl||(VZ.bgEl=document.getElementById('tsBgDrive')),rad='26px';
        {const k2=r.x.toFixed(1)+'|'+r.y.toFixed(1)+'|'+r.w.toFixed(1)+'|'+r.h.toFixed(1)+'|'+(vis?(VZ.tgt===1?clamp(pk*6,0,1):ca):0).toFixed(2);if(bg._k!==k2){bg._k=k2;bg.style.left=r.x.toFixed(1)+'px';bg.style.top=r.y.toFixed(1)+'px';bg.style.width=r.w.toFixed(1)+'px';bg.style.height=r.h.toFixed(1)+'px';bg.style.opacity=(vis?(VZ.tgt===1?clamp(pk*6,0,1):ca):0).toFixed(2);bg.style.borderRadius=rad;}}
        {const cp='inset('+r.y.toFixed(1)+'px '+(VZ.CW-r.x-r.w).toFixed(1)+'px '+(VZ.CH-r.y-r.h).toFixed(1)+'px '+r.x.toFixed(1)+'px round '+rad+')';if(cv._cp!==cp){cv._cp=cp;cv.style.clipPath=cp;}}}
-      if(vis&&VZ.ok){rd.setViewport(Math.round(r.x*k),Math.round((VZ.CH-r.y-r.h)*k),Math.round(r.w*k),Math.round(r.h*k));
-        rd.render(sc,cam);}
+      if(vis&&VZ.ok){const vx=Math.max(0,Math.round(r.x*k)),vy=Math.max(0,Math.round((VZ.CH-r.y-r.h)*k)),vw=Math.max(1,Math.round(r.w*k)),vh=Math.max(1,Math.round(r.h*k));
+        rd.setViewport(vx,vy,vw,vh);if(rd.setScissor){rd.setScissor(vx,vy,vw,vh);rd.setScissorTest(true);}rd.render(sc,cam);}
     };
     // Keep the preview hidden until its renderer is ready, and preserve drag-to-orbit
     // if WebGPU initialization fails and the preview needs its own WebGL fallback.
