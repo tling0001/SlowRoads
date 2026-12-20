@@ -43,8 +43,9 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.setSize(innerWidth,innerHeight);
 if(renderer.shadowMap){renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;}
 if(window.__SLOWROADS_WEBGPU_ACTIVE){
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.12;
+  // The WebGPU render pipeline applies its own filmic shoulder; avoid a second ACES pass.
+  renderer.toneMapping=THREE.NoToneMapping;
+  renderer.toneMappingExposure=1.0;
   renderer.outputColorSpace=THREE.SRGBColorSpace;
 }
 
@@ -1885,7 +1886,7 @@ function onDeviceOrientation(e){
   if(!Number.isFinite(x)||!Number.isFinite(y))return;
   if(tiltNeutral===null){
     tiltNeutral={x,y};
-    setTiltUI('Motion controls ready · hold comfortably level, then tilt left/right to steer and forward/back to drive.');
+    setTiltUI('Motion controls ready · tilt left/right to steer. Use the pedals to drive.');
     return;
   }
   const axis=(delta,dead,max)=>{
@@ -1899,6 +1900,7 @@ function onDeviceOrientation(e){
 function stopTiltSteering(message){
   window.removeEventListener('deviceorientation',onDeviceOrientation);
   tiltEnabled=false;tiltSteer=0;tiltDrive=0;tiltNeutral=null;setTiltUI(message||'Motion controls off.');
+  if(pedalPointer!==null){pedalPointer=null;pedalSide=null;tiltThrottle=0;tiltBrake=0;document.querySelectorAll('.srPedal').forEach(el=>{el.classList.remove('active');el.style.setProperty('--pedal-height','0%');});}
 }
 async function enableTiltSteering(){
   if(!('DeviceOrientationEvent' in window)){setTiltUI('This browser does not expose a device-orientation sensor. Keyboard and touch controls are still available.');return;}
@@ -1911,7 +1913,7 @@ async function enableTiltSteering(){
     tiltEnabled=true;tiltSteer=0;tiltDrive=0;tiltNeutral=null;
     setInputMode('tilt');
     window.addEventListener('deviceorientation',onDeviceOrientation,{passive:true});
-    setTiltUI('Tilt mode enabled · hold level briefly to calibrate, then tilt side to side to steer.');
+    setTiltUI('Tilt mode enabled · tilt side to side to steer. Use the pedals to drive.');
   }catch(err){stopTiltSteering('Could not access the motion sensor: '+(err&&err.message?err.message:'permission unavailable'));}
 }
 async function toggleTiltSteering(){
@@ -1927,7 +1929,7 @@ function createTiltPedals(){
   wrap.querySelectorAll('.srPedal').forEach(el=>{
     el.addEventListener('pointerdown',e=>{if(inputMode!=='tilt')return;e.preventDefault();pedalPointer=e.pointerId;pedalSide=el.dataset.pedal;el.setPointerCapture(e.pointerId);update(e,el);});
     el.addEventListener('pointermove',e=>{if(e.pointerId===pedalPointer&&pedalSide===el.dataset.pedal)update(e,el);});
-    const end=e=>{if(e.pointerId!==pedalPointer)return;pedalPointer=null;if(pedalSide==='accel')tiltThrottle=0;else tiltBrake=0;pedalSide=null;el.classList.remove('active');el.style.setProperty('--pedal-height','0%');};
+    const end=e=>{if(e.pointerId!==pedalPointer)return;pedalPointer=null;tiltThrottle=0;tiltBrake=0;pedalSide=null;el.classList.remove('active');el.style.setProperty('--pedal-height','0%');};
     el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('lostpointercapture',end);
   });
 }
@@ -1938,11 +1940,11 @@ const KEYMAP={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a'
 let started=false;
 let touchMode=false,touchPointer=null,touchOrigin=null,touchPad=null,touchKnob=null;
 function setInputMode(mode){
-  inputMode=mode;touchMode=mode==='joystick';
+  inputMode=mode;touchMode=mode==='joystick'||mode==='tilt';
   document.body.classList.toggle('touch-mode',touchMode);
   document.body.classList.toggle('desktop-mode',mode==='keyboard');
   document.body.classList.toggle('tilt-mode',mode==='tilt');
-  if(touchPad)touchPad.style.display=touchMode&&started?'grid':'none';
+  if(touchPad)touchPad.style.display=mode==='joystick'&&started?'grid':'none';
   if(mode!=='joystick'&&touchPointer!==null){
     for(const k of ['w','s','a','d'])keys[k]=false;
     touchPointer=null;touchOrigin=null;
@@ -1955,7 +1957,7 @@ function setInputMode(mode){
   document.querySelectorAll('[data-input-mode]').forEach(b=>b.classList.toggle('on',b.dataset.inputMode===mode));
 }
 function activateTouchControls(){
-  if(touchPad&&touchPad.isConnected){setInputMode('touch');return;}
+  if(touchPad&&touchPad.isConnected){setInputMode('joystick');return;}
   setInputMode('joystick');
   const style=document.createElement('style');
   style.id='srTouchControlStyle';
@@ -2000,9 +2002,10 @@ const placeTouchPadAt=(x,y)=>{
 };
 const touchUiSelector='button,input,select,textarea,a,[role="button"],[data-act],#menuBtn,#gfxPanel';
 window.addEventListener('pointerdown',e=>{
-  if(e.pointerType==='mouse'){if(inputMode==='joystick')setInputMode('keyboard');return;}
+  if(e.pointerType==='mouse'){if(inputMode!=='keyboard'){stopTiltSteering();setInputMode('keyboard');}return;}
   if(e.pointerType!=='touch')return;
-  if(inputMode!=='joystick')return;
+  if(inputMode==='tilt')return;
+  if(inputMode!=='joystick')setInputMode('joystick');
   if(!started)return;
   const target=e.target;
   // Ignore the introduction and actual controls, but accept any other gameplay surface.
@@ -2034,7 +2037,7 @@ const endTouchDrive=e=>{
 window.addEventListener('pointerup',endTouchDrive,{capture:true});
 window.addEventListener('pointercancel',endTouchDrive,{capture:true});
 window.addEventListener('keydown',e=>{
-  if(inputMode!=='keyboard'&&e.target?.closest?.('button,input,select,textarea,[role="button"]'))return;
+  if(e.target?.closest?.('button,input,select,textarea,[role="button"]'))return;
   if(inputMode!=='keyboard'){stopTiltSteering();setInputMode('keyboard');}
   if(!started){ if(e.code!=='ShiftLeft'&&e.code!=='ShiftRight') startGame(false); }
   if(KEYMAP[e.code]){keys[KEYMAP[e.code]]=true;e.preventDefault();return;}
