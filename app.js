@@ -1299,8 +1299,8 @@ function mwheel(M,parent,x,z,r,w,front){
   return pivot;
 }
 function mspot(M,x,y,z){
-  const s=new THREE.SpotLight(0xfff3df,0,150,0.48,0.72,1.0);
-  s.position.set(x,y,z-0.07);const tg=new THREE.Object3D();tg.position.set(x,-0.85,z+24);
+  const s=new THREE.SpotLight(0xfff0d0,0,80,0.55,0.55,1.2);
+  s.position.set(x,y,z-0.07);const tg=new THREE.Object3D();tg.position.set(x,0,z+20);
   M.group.add(tg);s.target=tg;M.group.add(s);M.spots.push(s);
 }
 // v6.9: amber turn-signal lamp (left of the car is +x); colour is driven every frame
@@ -3179,7 +3179,7 @@ function updateEnv(dt){
   skyMat.uniforms.sunVis.value=smooth(-0.08,0.04,e)*(1-0.85*wxc);
   updateWebGPUSky();
 
-  dirLight.color.copy(cSun);dirLight.intensity=kfNum(KSUNI,e)*(1-0.5*wx)*(1-0.92*nightK);
+  dirLight.color.copy(cSun);dirLight.intensity=kfNum(KSUNI,e)*(1-0.5*wx);
   const ld=e<-0.04?-1:1;
   dirLight.position.set(car.x+sunDir.x*ld*120,car.y+sunDir.y*ld*120,car.z+sunDir.z*ld*120);
   dirLight.target.position.set(car.x,car.y,car.z);
@@ -3188,13 +3188,13 @@ function updateEnv(dt){
   // WebGPU's physically based lighting is more restrained than the legacy WebGL look.
   // Add a modest, time-of-day-aware ambient lift so biome colors stay lively without flattening shadows.
   const ambientLift=window.__SLOWROADS_WEBGPU_ACTIVE?1.26:1;
-  hemi.intensity=(kfNum(KHEMI,e)*(1-0.2*wx)+nightK*(window.__SLOWROADS_WEBGPU_ACTIVE?0.52:0.28)+1.1*flash)*ambientLift;
+  hemi.intensity=(kfNum(KHEMI,e)*(1-0.2*wx)+1.1*flash)*ambientLift;
 
   starMat.opacity=clamp(nightK*1.2-0.15,0,1)*(1-wxc*0.9);
   moon.visible=e<-0.02;moon.position.copy(sunDir).multiplyScalar(-2300);
   stars.rotation.y=tod*0.05;
   cloudMat.color.copy(cHor).lerp(cTmp.setRGB(1,1,1),0.55*dayK).multiplyScalar(0.35+0.65*Math.max(dayK,0.35)).multiplyScalar(1-0.3*wx);
-  roadMat.color.setRGB(1,1,1); // Keep asphalt albedo neutral; wetness and lighting control its appearance.
+  roadMat.color.setScalar((1-0.38*Math.min(wetAmt,1)-0.08*stormAmt)*0.86);
   // v7.0 graphics state: wetness / rain for the road shader, bloom strength + threshold
   GFX.uWet.value=wetFactor();GFX.uRain.value=Math.min(1,rainAmt+0.5*stormAmt);GFX.uNight.value=nightK;GFX.uTime.value=time;
   GFX.thr=lerp(1.35,0.62,clamp(nightK+0.6*wxc,0,1));GFX.bloomK=0.28+0.62*nightK+0.2*wxc+0.5*flash;
@@ -3205,7 +3205,7 @@ function updateEnv(dt){
   lightsEff=headsOn||(autoLights&&(nightK>0.3||wx>0.3));                                          // manual on, or auto: dark / rain / storm
   if(!lightsEff)highBeam=false;
   const hb=highBeam;                                                                              // high beams: brighter and reach much farther
-  for(const s of car.spots){s.intensity=lightsEff?(window.__SLOWROADS_WEBGPU_ACTIVE?1450:28)*(1+0.25*dark)*(hb?1.8:1):0;s.distance=hb?230:150;s.angle=hb?0.56:0.48;s.penumbra=0.72;s.decay=window.__SLOWROADS_WEBGPU_ACTIVE?1.35:1.0;}
+  for(const s of car.spots){const webgpu=!!window.__SLOWROADS_WEBGPU_ACTIVE;s.intensity=lightsEff?(webgpu?1200:1.1+0.6*dark)*(hb?(webgpu?1.65:2):1);s.distance=webgpu?(hb?230:150):(hb?190:80);s.angle=webgpu?0.52:0.55;s.penumbra=webgpu?0.68:0.55;s.decay=webgpu?1.35:1.2;}
   for(const h of car.heads){if(lightsEff){if(hb)h.material.color.setRGB(8,8,8);else h.material.color.setRGB(5,4.85,4);}else h.material.color.setRGB(0.42,0.41,0.36);}
   for(const t of car.tail){                                                                       // brake lights follow the brakes
     if(car.brakeOn)t.material.color.setRGB(3.4,0.26,0.2);
