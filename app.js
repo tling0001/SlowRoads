@@ -1866,12 +1866,13 @@ function vizApply(){if(VZ.ok)VZ.apply();}
    ===================================================================== */
 const keys={};
 let tiltEnabled=false,tiltSteer=0,tiltDrive=0,tiltNeutral=null;
+let inputMode='keyboard',tiltThrottle=0,tiltBrake=0,pedalPointer=null,pedalSide=null;
 const tiltButton=()=>document.getElementById('tiltToggle');
 const tiltStatus=()=>document.getElementById('tiltStatus');
 function setTiltUI(message){
   const b=tiltButton(),s=tiltStatus();
-  if(b){b.textContent=tiltEnabled?'Disable motion controls':'Enable motion controls';b.classList.toggle('on',tiltEnabled);b.setAttribute('aria-pressed',String(tiltEnabled));}
-  if(s)s.textContent=message||(tiltEnabled?'Motion controls active · tilt left/right to steer and the top edge forward/back to accelerate or brake.':'Motion controls turn on automatically when you start, if your device supports motion sensors.');
+  if(b){b.textContent=tiltEnabled?'Tilt enabled':'Enable tilt';b.classList.toggle('on',tiltEnabled);b.setAttribute('aria-pressed',String(tiltEnabled));}
+  if(s)s.textContent=message||(tiltEnabled?'Tilt left/right to steer. Use the left and right pedals to drive.':'Choose Tilt mode on a supported device to steer by tilting.');
 }
 function onDeviceOrientation(e){
   if(!tiltEnabled||!started||e.gamma==null||e.beta==null)return;
@@ -1892,9 +1893,8 @@ function onDeviceOrientation(e){
     return Math.sign(delta)*magnitude;
   };
   const targetSteer=axis(x-tiltNeutral.x,3.5,24);
-  const targetDrive=axis(y-tiltNeutral.y,4,28);
   tiltSteer+=(targetSteer-tiltSteer)*0.28;
-  tiltDrive+=(targetDrive-tiltDrive)*0.22;
+  tiltDrive=0;
 }
 function stopTiltSteering(message){
   window.removeEventListener('deviceorientation',onDeviceOrientation);
@@ -1909,32 +1909,54 @@ async function enableTiltSteering(){
       if(permission!=='granted'){setTiltUI('Motion sensor permission was not granted. Tap Enable motion controls to try again.');return;}
     }
     tiltEnabled=true;tiltSteer=0;tiltDrive=0;tiltNeutral=null;
+    setInputMode('tilt');
     window.addEventListener('deviceorientation',onDeviceOrientation,{passive:true});
-    setTiltUI('Motion controls enabled · hold level briefly to calibrate.');
+    setTiltUI('Tilt mode enabled · hold level briefly to calibrate, then tilt side to side to steer.');
   }catch(err){stopTiltSteering('Could not access the motion sensor: '+(err&&err.message?err.message:'permission unavailable'));}
 }
 async function toggleTiltSteering(){
   if(tiltEnabled){stopTiltSteering();return;}
   await enableTiltSteering();
 }
+
+function createTiltPedals(){
+  if(document.getElementById('srTiltPedals'))return;
+  const wrap=document.createElement('div');wrap.id='srTiltPedals';wrap.hidden=true;wrap.innerHTML='<button type="button" class="srPedal brake" data-pedal="brake" aria-label="Brake and reverse"><span>BRAKE<br>REVERSE</span></button><button type="button" class="srPedal accel" data-pedal="accel" aria-label="Accelerate"><span>ACCELERATE</span></button>';
+  document.body.appendChild(wrap);
+  const update=(e,el)=>{const r=el.getBoundingClientRect(),v=clamp(1-(e.clientY-r.top)/r.height,0,1);if(pedalSide==='accel')tiltThrottle=v;else tiltBrake=v;el.style.setProperty('--pedal-level',v);el.classList.toggle('active',v>0.03);};
+  wrap.querySelectorAll('.srPedal').forEach(el=>{
+    el.addEventListener('pointerdown',e=>{if(inputMode!=='tilt')return;e.preventDefault();pedalPointer=e.pointerId;pedalSide=el.dataset.pedal;el.setPointerCapture(e.pointerId);update(e,el);});
+    el.addEventListener('pointermove',e=>{if(e.pointerId===pedalPointer&&pedalSide===el.dataset.pedal)update(e,el);});
+    const end=e=>{if(e.pointerId!==pedalPointer)return;pedalPointer=null;if(pedalSide==='accel')tiltThrottle=0;else tiltBrake=0;pedalSide=null;el.classList.remove('active');el.style.setProperty('--pedal-level',0);};
+    el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('lostpointercapture',end);
+  });
+}
+createTiltPedals();
+document.getElementById('srShowMore')?.addEventListener('click',()=>{document.body.classList.toggle('sr-show-widgets');document.getElementById('srShowMore').textContent=document.body.classList.contains('sr-show-widgets')?'Show less':'Show more';});
+document.querySelectorAll('[data-input-mode]').forEach(b=>b.addEventListener('click',async()=>{const mode=b.dataset.inputMode;if(mode==='tilt'){await enableTiltSteering();}else{stopTiltSteering();setInputMode(mode);}}));
 const KEYMAP={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',Space:'space'};
 let started=false;
 let touchMode=false,touchPointer=null,touchOrigin=null,touchPad=null,touchKnob=null;
 function setInputMode(mode){
-  touchMode=mode==='touch';
+  inputMode=mode;touchMode=mode==='joystick';
   document.body.classList.toggle('touch-mode',touchMode);
-  document.body.classList.toggle('desktop-mode',!touchMode);
+  document.body.classList.toggle('desktop-mode',mode==='keyboard');
+  document.body.classList.toggle('tilt-mode',mode==='tilt');
   if(touchPad)touchPad.style.display=touchMode&&started?'grid':'none';
-  if(!touchMode&&touchPointer!==null){
+  if(mode!=='joystick'&&touchPointer!==null){
     for(const k of ['w','s','a','d'])keys[k]=false;
     touchPointer=null;touchOrigin=null;
     if(touchKnob)touchKnob.style.transform='translate3d(0,0,0)';
     resetTouchPadPosition();
   }
+  if(mode!=='tilt'){tiltThrottle=0;tiltBrake=0;}
+  const pedals=document.getElementById('srTiltPedals');
+  if(pedals)pedals.hidden=mode!=='tilt'||!started;
+  document.querySelectorAll('[data-input-mode]').forEach(b=>b.classList.toggle('on',b.dataset.inputMode===mode));
 }
 function activateTouchControls(){
   if(touchPad&&touchPad.isConnected){setInputMode('touch');return;}
-  setInputMode('touch');
+  setInputMode('joystick');
   const style=document.createElement('style');
   style.id='srTouchControlStyle';
   style.textContent=`
@@ -1978,9 +2000,9 @@ const placeTouchPadAt=(x,y)=>{
 };
 const touchUiSelector='button,input,select,textarea,a,[role="button"],[data-act],#menuBtn,#gfxPanel';
 window.addEventListener('pointerdown',e=>{
-  if(e.pointerType==='mouse'){setInputMode('desktop');return;}
+  if(e.pointerType==='mouse'){if(inputMode==='joystick')setInputMode('keyboard');return;}
   if(e.pointerType!=='touch')return;
-  setInputMode('touch');
+  if(inputMode!=='joystick')return;
   if(!started)return;
   const target=e.target;
   // Ignore the introduction and actual controls, but accept any other gameplay surface.
@@ -2012,7 +2034,8 @@ const endTouchDrive=e=>{
 window.addEventListener('pointerup',endTouchDrive,{capture:true});
 window.addEventListener('pointercancel',endTouchDrive,{capture:true});
 window.addEventListener('keydown',e=>{
-  setInputMode('desktop');
+  if(inputMode!=='keyboard'&&e.target?.closest?.('button,input,select,textarea,[role="button"]'))return;
+  if(inputMode!=='keyboard')setInputMode('keyboard');
   if(!started){ if(e.code!=='ShiftLeft'&&e.code!=='ShiftRight') startGame(false); }
   if(KEYMAP[e.code]){keys[KEYMAP[e.code]]=true;e.preventDefault();return;}
   if(e.repeat)return;
@@ -2360,6 +2383,7 @@ function updateRoadGenerationOverlay(){
 function startGame(relax){
   if(started)return;started=true;
   if(touchMode&&touchPad)touchPad.style.display='grid';
+  const pedals=document.getElementById('srTiltPedals');if(pedals)pedals.hidden=inputMode!=='tilt';
   $('start').classList.add('gone');
   updateChunks();
   updateRoadGenerationOverlay();
@@ -2886,10 +2910,11 @@ function updateCar(dt){
   const wetK=wetFactor();
   car.gripMul=Math.max(0.4,1-0.33*wetK);              // wet asphalt: less lateral grip
   const brakeMul=(tune.brake/100)*(1-0.36*wetK);          // ...and longer braking distances
-  const kUp=!!keys.w||(tiltEnabled&&tiltDrive>0.08),kDn=!!keys.s||(tiltEnabled&&tiltDrive< -0.08),kL=keys.a,kR=keys.d,hb=!!keys.space;
-  const motionSteering=tiltEnabled&&(Math.abs(tiltSteer)>0.08||Math.abs(tiltDrive)>0.08);
-  if((kL||kR||kUp||kDn||motionSteering)&&auto&&!AP.wait)setAuto(false,false,kUp?'accelerator':kDn?'brake':'steering');   // v7.3: gas / brake / steering hands control back
-  let thr=keys.w?1:Math.max(0,tiltEnabled?tiltDrive:0),brk=keys.s?1:Math.max(0,tiltEnabled?-tiltDrive:0),st=clamp((kR?1:0)-(kL?1:0)+(tiltEnabled?tiltSteer:0),-1,1);
+  const pedalMode=inputMode==='tilt';
+  const kUp=!!keys.w||(pedalMode&&tiltThrottle>0.04),kDn=!!keys.s||(pedalMode&&tiltBrake>0.04),kL=keys.a,kR=keys.d,hb=!!keys.space;
+  const motionSteering=pedalMode&&Math.abs(tiltSteer)>0.08;
+  if((kL||kR||kUp||kDn||motionSteering)&&auto&&!AP.wait)setAuto(false,false,kUp?'accelerator':kDn?'brake':'steering');   // manual input hands control back
+  let thr=keys.w?1:(pedalMode?tiltThrottle:0),brk=keys.s?1:(pedalMode?tiltBrake:0),st=clamp((kR?1:0)-(kL?1:0)+(pedalMode?tiltSteer:0),-1,1);
   if(auto&&AP.wait){   // v7.11: the driver has the controls; with no pedal pressed the car stops and stays put
     if(!kUp&&!kDn){
       if(Math.abs(car.vf)<0.35){thr=0;brk=0;car.vx=car.vz=0;car.vf=0;}
