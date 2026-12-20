@@ -2339,8 +2339,12 @@ $('carReset').onclick=()=>{Object.assign(cust,CDEF,{veh:cust.veh,pt:cust.pt});ap
 applyCust(false);
 let roadGenerationOverlay=null;
 function roadIsReady(){
-  const ci=Math.floor(car.idx/N),ch=chunks.get(ci);
-  return !!(ch&&ch.meshes&&ch.meshes.some(m=>m&&m.geometry&&m.geometry.attributes&&m.geometry.attributes.position&&m.geometry.attributes.position.count>=6));
+  // buildChunk() is synchronous: once the current chunk is in the map, its
+  // road, terrain and roadside geometry have all finished being constructed.
+  // Checking an arbitrary mesh's vertex count can fail for valid chunks
+  // (for example, an empty optional terrain/decor mesh).
+  const ci=Math.floor(car.idx/N);
+  return chunks.has(ci);
 }
 function updateRoadGenerationOverlay(){
   if(!started)return;
