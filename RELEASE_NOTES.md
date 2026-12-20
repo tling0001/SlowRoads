@@ -45,8 +45,9 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 - Replace full-world synchronous biome rebuilds with incremental chunk generation to reduce browser hangs when switching environments.
 
 ### Touch controls
-- Add optional device-tilt steering for phones and tablets with motion sensors, including an explicit enable/permission step, neutral-position calibration, and smooth left/right steering.
-- Keep keyboard and virtual-joystick steering available alongside tilt steering; disable motion input from the same control in the Shortcuts panel.
+- Add default device-motion controls for supported phones and tablets; request motion permission when required and calibrate the device's neutral position when gameplay begins.
+- Use tilt on both axes: roll left/right to steer and pitch the top edge forward/back to accelerate/brake, with dead zones and smoothing for stable control.
+- Keep keyboard and virtual-joystick controls available alongside motion controls; disable or re-enable motion input from the Shortcuts panel.
 
 - Add an on-screen, glass-styled virtual joystick for touchscreen driving; drag from its center to steer left/right and accelerate/reverse.
 - Let players start a touch drag on any non-interactive gameplay surface, rather than requiring the initial touch to hit the canvas specifically; move the joystick so its center appears at the initial touch point, then return it to its normal dashboard position when the touch ends or is cancelled.
