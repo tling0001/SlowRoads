@@ -841,7 +841,7 @@ body.touch-mode #roadGenerating{z-index:100}
 #srTiltPedals{position:fixed;z-index:8;left:18px;right:18px;bottom:calc(92px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;gap:clamp(20px,12vw,180px);pointer-events:none}
 #srTiltPedals[hidden]{display:none!important}
 .srPedal{position:relative;overflow:hidden;flex:1;max-width:190px;height:clamp(150px,28vh,270px);border:1px solid rgba(255,255,255,.25);border-radius:24px;background:rgba(12,17,24,.42);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#fff;touch-action:none;pointer-events:auto;box-shadow:0 10px 30px rgba(0,0,0,.28),inset 0 0 0 1px rgba(255,255,255,.08)}
-.srPedal:before{content:"";position:absolute;inset:auto 0 0;height:calc(var(--pedal-level,0)*100%);background:linear-gradient(0deg,rgba(255,255,255,.3),rgba(255,255,255,.06));border-radius:inherit;transition:height .04s}
+.srPedal:before{content:"";position:absolute;inset:auto 0 0;height:var(--pedal-height,0%);background:linear-gradient(0deg,rgba(255,255,255,.3),rgba(255,255,255,.06));border-radius:inherit;transition:height .04s}
 .srPedal span{position:relative;z-index:1;font-size:12px;font-weight:700;letter-spacing:.1em;text-shadow:0 1px 5px #000}
 .srPedal.brake{border-color:rgba(255,105,105,.5)}.srPedal.brake:before{background:linear-gradient(0deg,rgba(235,65,75,.65),rgba(235,65,75,.12))}
 .srPedal.accel{border-color:rgba(100,210,150,.48)}.srPedal.accel:before{background:linear-gradient(0deg,rgba(55,190,125,.6),rgba(55,190,125,.1))}
@@ -853,4 +853,13 @@ body.tilt-mode #gTach,body.tilt-mode #lblPwr,body.tilt-mode #powerRing,body.tilt
  body.tilt-mode #tsTask{justify-content:center}
  body.tilt-mode #srTiltPedals{left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));gap:12px}
  .srPedal{height:clamp(145px,25vh,220px);border-radius:20px}
+}
+
+@media(max-width:700px){
+ body.tilt-mode.sr-show-widgets #leftCol,body.tilt-mode.sr-show-widgets #rightCol{display:flex!important}
+ body.tilt-mode.sr-show-widgets #gTach{display:block!important}
+ body.tilt-mode.sr-show-widgets #lblPwr{display:block!important}
+ body.tilt-mode.sr-show-widgets #navCard{display:block!important}
+ body.tilt-mode.sr-show-widgets #musicCard{display:flex!important}
+ body.tilt-mode.sr-show-widgets #tsMap{display:block!important}
 }
