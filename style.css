@@ -863,3 +863,15 @@ body.tilt-mode #gTach,body.tilt-mode #lblPwr,body.tilt-mode #powerRing,body.tilt
  body.tilt-mode.sr-show-widgets #musicCard{display:flex!important}
  body.tilt-mode.sr-show-widgets #tsMap{display:block!important}
 }
+
+
+/* Keep the park/vehicle preview clear of the right-hand tilt accelerator.
+   Lift the whole preview only on viewports tall enough to provide the space. */
+@media (min-height: 780px) {
+  body.tilt-mode #tesla {
+    bottom: calc(8px + clamp(150px, 28vh, 270px) + 92px + 18px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 779px) {
+  body.tilt-mode #tesla { display: none !important; }
+}
