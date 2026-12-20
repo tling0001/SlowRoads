@@ -123,7 +123,7 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
   const wetMask = wetness.mul(TSL.float(0.35).add(basin.mul(0.65)));
   road.colorNode = baseColor.mul(asphalt).mul(TSL.float(1).sub(wetMask.mul(0.3)));
   // Keep asphalt readable under weak WebGPU environment/direct lighting while preserving its lit response.
-  road.emissiveNode = baseColor.mul(asphalt).mul(TSL.float(0.08));
+  road.emissiveNode = baseColor.mul(asphalt).mul(TSL.mix(TSL.float(0.08), TSL.float(0.006), TSL.smoothstep(0.12, 0.82, night)));
   road.roughnessNode = TSL.mix(
     TSL.float(0.92).sub(polish.mul(0.25)),
     TSL.mix(TSL.float(0.42), TSL.float(0.04), basin),
