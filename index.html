@@ -196,14 +196,6 @@
     <div class="kbRow"><span>Hide HUD</span><div class="keys"><kbd>H</kbd></div></div>
     <div class="kbRow"><span>Units (km/h ⇄ mph)</span><div class="keys"><kbd>U</kbd></div></div>
     <div class="kbRow"><span>Mute sound</span><div class="keys"><kbd>M</kbd></div></div>
-    <h4>Driving mode</h4>
-    <div class="seg sr-input-modes">
-      <button type="button" data-input-mode="joystick">Joystick</button>
-      <button type="button" data-input-mode="keyboard" class="on">Keyboard</button>
-      <button type="button" data-input-mode="tilt">Tilt</button>
-    </div>
-    <button class="btn" id="tiltToggle" type="button" aria-pressed="false">Enable tilt</button>
-    <p id="tiltStatus" class="tiltStatus">Tilt left/right to steer; use the pedals to accelerate and brake/reverse.</p>
   </div>
   <div id="carPanel" class="glass hidden">
     <button class="pClose" data-close="carPanel" aria-label="Close" title="Close"></button><div class="kbTitle"><span>Vehicle</span></div>
@@ -296,6 +288,14 @@
   <input type="range" id="fog" min="0.0012" max="0.009" step="0.0001" value="0.0032">
 
   <h3>Drive</h3>
+  <h3>Driving controls</h3>
+  <p class="tiltStatus">Touchscreen and mouse/keyboard controls switch automatically. Choose Tilt to steer with device motion.</p>
+  <div class="seg sr-input-modes">
+    <button type="button" data-input-mode="joystick">Joystick</button>
+    <button type="button" data-input-mode="keyboard" class="on">Keyboard / mouse</button>
+    <button type="button" data-input-mode="tilt">Tilt</button>
+  </div>
+  <p id="tiltStatus" class="tiltStatus">Tilt left/right to steer. Use the left and right pedals to brake/reverse and accelerate.</p>
   <label class="chk"><input type="checkbox" id="auto"> FSD (Full Self-Driving)</label>
   <label class="chk"><input type="checkbox" id="hdChk"> Headlights (L)</label>
   <label class="chk"><input type="checkbox" id="boostChk"> Sport boost (Shift)</label>
