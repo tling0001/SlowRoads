@@ -3227,7 +3227,7 @@ function updateEnv(dt){
   hemi.groundColor.copy(B.ground).lerp(cTmp.set(0x1a2238),nightK*0.8);
   // WebGPU's physically based lighting is more restrained than the legacy WebGL look.
   // Add a modest, time-of-day-aware ambient lift so biome colors stay lively without flattening shadows.
-  const ambientLift=window.__SLOWROADS_WEBGPU_ACTIVE?1.26:1;
+  const ambientLift=window.__SLOWROADS_WEBGPU_ACTIVE?0.9:1;
   hemi.intensity=(kfNum(KHEMI,e)*(1-0.2*wx)+1.1*flash)*ambientLift;
 
   starMat.opacity=clamp(nightK*1.2-0.15,0,1)*(1-wxc*0.9);
@@ -3237,7 +3237,7 @@ function updateEnv(dt){
   roadMat.color.setScalar((1-0.38*Math.min(wetAmt,1)-0.08*stormAmt)*0.86);
   // v7.0 graphics state: wetness / rain for the road shader, bloom strength + threshold
   GFX.uWet.value=wetFactor();GFX.uRain.value=Math.min(1,rainAmt+0.5*stormAmt);GFX.uNight.value=nightK;GFX.uTime.value=time;
-  GFX.thr=lerp(1.35,0.62,clamp(nightK+0.6*wxc,0,1));GFX.bloomK=0.28+0.62*nightK+0.2*wxc+0.5*flash;
+  GFX.thr=window.__SLOWROADS_WEBGPU_ACTIVE?lerp(1.35,0.95,clamp(nightK+0.6*wxc,0,1)):lerp(1.35,0.62,clamp(nightK+0.6*wxc,0,1));GFX.bloomK=window.__SLOWROADS_WEBGPU_ACTIVE?(0.28+0.28*nightK+0.12*wxc+0.35*flash):(0.28+0.62*nightK+0.2*wxc+0.5*flash);
   cloudMat.opacity=0.8+0.2*Math.min(wx,1);
 
   // headlights
@@ -3245,7 +3245,7 @@ function updateEnv(dt){
   lightsEff=headsOn||(autoLights&&(nightK>0.3||wx>0.3));                                          // manual on, or auto: dark / rain / storm
   if(!lightsEff)highBeam=false;
   const hb=highBeam;                                                                              // high beams: brighter and reach much farther
-  for(const s of car.spots){s.intensity=lightsEff?(1.1+0.6*dark)*(hb?2:1):0;s.distance=hb?190:80;}
+  for(const s of car.spots){s.intensity=lightsEff?(window.__SLOWROADS_WEBGPU_ACTIVE?(180+100*dark):(1.1+0.6*dark))*(hb?2:1):0;s.distance=hb?190:80;}
   for(const h of car.heads){if(lightsEff){if(hb)h.material.color.setRGB(8,8,8);else h.material.color.setRGB(5,4.85,4);}else h.material.color.setRGB(0.42,0.41,0.36);}
   for(const t of car.tail){                                                                       // brake lights follow the brakes
     if(car.brakeOn)t.material.color.setRGB(3.4,0.26,0.2);
