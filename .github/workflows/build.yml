@@ -162,7 +162,7 @@ jobs:
         run: npm exec tauri -- ios init --ci
 
       - name: Apply the shared Slow Roads icon to the initialized iOS project
-        run: npm exec tauri -- icon src-tauri/icons/icon.png -- --ios-color '#ffffff'
+        run: npm exec tauri -- icon src-tauri/icons/icon.png
 
       - name: Disable iOS code signing
         shell: bash
