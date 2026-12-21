@@ -2443,7 +2443,7 @@ function updateRoadWarn(dt,g){
   if(!m){stopWarnSound('danger','road');return;}
   RW.t=(auto&&AP.wait)?0:RW.t+dt;RW.beep-=dt;
   if(RW.beep<=0){playWarnSound('danger',0.25,'road');RW.beep=0.25;}
-  if(RW.t>=10){resetCar();return true;}
+  // Keep the warning active without automatically resetting the car.
 }
 /* v6.9: parking-sensor style proximity: nearest solid things around the car box, in the car's local frame (x = left, z = forward) */
 const PX={list:[],stop:false,beepT:0,min:9};   // covers every side of the car: front, rear and both flanks
@@ -3060,7 +3060,7 @@ function updateCar(dt){
   const g=groundAt(car.x,car.z,car.idx);car.idx=g.i;
   checkCollisions(g,dt);
   if(car.parked){car.x=car.pkX;car.z=car.pkZ;car.vx=car.vz=0;car.vf=0;}   // v7.8: nothing can push a parked car
-  if(Math.abs(g.d)>165){resetCar();toast('Back on the road');return;}
+  // Allow driving off-road indefinitely; reset only on manual request.
   updateProx(dt,g);
   if(updateRoadWarn(dt,g))return;
   const fx2=Math.sin(car.h),fz2=Math.cos(car.h),rx2=-Math.cos(car.h),rz2=Math.sin(car.h);
