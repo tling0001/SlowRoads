@@ -1288,11 +1288,9 @@ const CARFX=(function(){
            'if(ll>0.001){ln=normalize(ln/ll+0.12*vLP/hb);vec3 wn=normalize(vNM*ln);if(wn.x==wn.x&&wn.y==wn.y&&wn.z==wn.z){normal=wn;geometryNormal=wn;}}}';
   function round(m){
     if(window.__SLOWROADS_WEBGPU_ACTIVE){const helper=window.__SLOWROADS_TSL_HELPERS;return helper?helper.roundVehicleMaterial(m):m;}
-    // The rounded-normal shader depended on Three.js internal shader chunks.
-    // Three.js is intentionally loaded at the latest revision, so avoid
-    // replacing those internals: a failed material program made the exterior
-    // panels disappear while non-rounded cockpit meshes continued rendering.
-    // Keep the original physically based material and its actual box silhouette.
+    // Rounded shading is baked into mboxR geometry normals, so every renderer
+    // (Three.js WebGL/WebGPU and the Babylon bridge) receives the same lighting.
+    // Keep this material hook shader-free: latest Three.js may change shader chunks.
     return m;
   }
   return {
@@ -1303,10 +1301,10 @@ const CARFX=(function(){
 /* shared materials: colour edits apply to every vehicle at once */
 /* ===================== v7.0 · PBR vehicle materials ===================== */
 const SH={
-  body:CARFX.round(new THREE.MeshPhysicalMaterial({color:0xd8432f,metalness:0.38,roughness:0.3,clearcoat:1,clearcoatRoughness:0.035,envMapIntensity:1.35})),
-  roof:CARFX.round(new THREE.MeshPhysicalMaterial({color:0xe8e4da,metalness:0.16,roughness:0.32,clearcoat:1,clearcoatRoughness:0.035,envMapIntensity:1.25})),
+  body:CARFX.round(new THREE.MeshPhysicalMaterial({color:0xd8432f,metalness:0.62,roughness:0.34,clearcoat:1,clearcoatRoughness:0.025,envMapIntensity:1.2})),
+  roof:CARFX.round(new THREE.MeshPhysicalMaterial({color:0xe8e4da,metalness:0.4,roughness:0.34,clearcoat:1,clearcoatRoughness:0.025,envMapIntensity:1.1})),
   dark:CARFX.round(new THREE.MeshStandardMaterial({color:0x23272c,metalness:0.2,roughness:0.5,envMapIntensity:0.9})),
-  glass:CARFX.round(new THREE.MeshPhysicalMaterial({color:0x182b3a,metalness:0.28,roughness:0.14,clearcoat:1,clearcoatRoughness:0.025,envMapIntensity:1.45})),
+  glass:CARFX.round(new THREE.MeshPhysicalMaterial({color:0x0f1821,metalness:0.92,roughness:0.035,clearcoat:1,clearcoatRoughness:0.01,envMapIntensity:1.6})),
   tyre:new THREE.MeshStandardMaterial({color:0xffffff,map:CARFX.treadMap,bumpMap:CARFX.treadH,bumpScale:1.6,metalness:0,roughness:0.93,envMapIntensity:0.45}),
   wheelFace:new THREE.MeshStandardMaterial({color:0xffffff,map:CARFX.wheelMap,metalnessMap:CARFX.wheelMR,roughnessMap:CARFX.wheelMR,metalness:1,roughness:1,bumpMap:CARFX.wheelH,bumpScale:2.2,envMapIntensity:1.35}),
   hub:new THREE.MeshStandardMaterial({color:0xc4c8ce,metalness:1,roughness:0.18,envMapIntensity:1.5}),
@@ -1398,9 +1396,27 @@ function buildRiderHands(M,fp,s){
   I.traverse(o=>{o.castShadow=false;});G.traverse(o=>{o.castShadow=false;});
 }
 function newModel(glow){return {group:new THREE.Group(),wheelsSpin:[],frontPivots:[],cabin:new THREE.Group(),tail:[],rev:[],heads:[],spots:[],sigL:[],sigR:[],gasParts:[],evParts:[],glow:glow,arms:[],intObjs:[],wheel:null,lock:0};}
-// v7.1: same box, same size - but with a per-vertex size/radius so the shader can round the shading at the edges
-function mboxR(parent,w,h,d,mat,x,y,z,rad){const m=mbox(parent,w,h,d,mat,x,y,z);const n=m.geometry.attributes.position.count,a=new Float32Array(n*4);
-  for(let i=0;i<n;i++){a[i*4]=w/2;a[i*4+1]=h/2;a[i*4+2]=d/2;a[i*4+3]=rad;}m.geometry.setAttribute('aBox',new THREE.BufferAttribute(a,4));return m;}
+// v7.1: preserve box dimensions and silhouette while interpolating rounded-box
+// normals. Standard geometry normals work in WebGL, WebGPU, and Babylon.js.
+function mboxR(parent,w,h,d,mat,x,y,z,rad){
+  const segments=8;
+  const geo=new THREE.BoxGeometry(w,h,d,segments,segments,segments);
+  const positions=geo.getAttribute('position');
+  const normals=new Float32Array(positions.count*3);
+  const radius=Math.max(0,Math.min(rad,w*0.5,h*0.5,d*0.5)*0.95);
+  const bx=w*0.5-radius,by=h*0.5-radius,bz=d*0.5-radius;
+  for(let i=0;i<positions.count;i++){
+    const px=positions.getX(i),py=positions.getY(i),pz=positions.getZ(i);
+    const nx=Math.sign(px)*Math.max(Math.abs(px)-bx,0);
+    const ny=Math.sign(py)*Math.max(Math.abs(py)-by,0);
+    const nz=Math.sign(pz)*Math.max(Math.abs(pz)-bz,0);
+    const length=Math.hypot(nx,ny,nz)||1;
+    normals[i*3]=nx/length;normals[i*3+1]=ny/length;normals[i*3+2]=nz/length;
+  }
+  geo.setAttribute('normal',new THREE.BufferAttribute(normals,3));
+  const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);
+  return m;
+}
 function mboxA(parent,w,h,d,mat,x,y,z){
   if(mat===SH.body||mat===SH.roof||mat===SH.dark||mat===SH.glass)return mboxR(parent,w,h,d,mat,x,y,z,Math.min(0.16,Math.min(w,h,d)*0.5));
   return mbox(parent,w,h,d,mat,x,y,z);}
