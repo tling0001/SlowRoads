@@ -873,3 +873,49 @@ body.tilt-mode #tunePanel{z-index:1000!important}
 
 
 /* Keep the Tesla-style dashboard anchored to its normal bottom position in Tilt mode. */
+
+/* Touch panels: compact sheets, not edge-to-edge phone-sized overlays on tablets. */
+body.touch-mode #kbPanel,body.touch-mode #carPanel,body.touch-mode #tunePanel,
+body.touch-mode #gfxPanel,body.touch-mode #panel {
+  box-sizing:border-box!important;
+  left:50%!important;right:auto!important;
+  width:min(560px,calc(100vw - 32px))!important;
+  max-width:calc(100vw - 32px)!important;
+  translate:-50% 0;
+  bottom:calc(88px + env(safe-area-inset-bottom))!important;
+  top:auto!important;
+  max-height:calc(100dvh - 116px - env(safe-area-inset-bottom))!important;
+}
+body.touch-mode #panel .settings-section{min-width:0;break-inside:avoid}
+body.touch-mode #panel .pClose,body.touch-mode .glass .pClose{
+  width:44px!important;height:44px!important;
+  min-width:44px!important;min-height:44px!important;
+  max-width:44px!important;max-height:44px!important;
+  aspect-ratio:1!important;flex:0 0 44px!important;
+  border-radius:50%!important;padding:0!important;
+}
+body.touch-mode .vtypes button{
+  width:100%;height:auto;aspect-ratio:1!important;
+  min-height:0!important;min-width:0!important;
+  border-radius:16px!important;
+}
+@media(min-width:760px) and (min-height:500px){
+  body.touch-mode #panel{
+    width:min(850px,calc(100vw - 64px))!important;
+    max-width:calc(100vw - 64px)!important;
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:0 24px;align-content:start;
+  }
+  body.touch-mode #panel.hidden{display:none!important}
+  body.touch-mode #panel .pClose{
+    position:absolute;top:20px;right:20px;margin:0;
+  }
+  body.touch-mode #panel .settings-section{padding:0 4px 12px}
+  body.touch-mode #panel .settings-section:first-of-type{padding-right:44px}
+}
+@media(max-width:480px){
+  body.touch-mode #kbPanel,body.touch-mode #carPanel,body.touch-mode #tunePanel,
+  body.touch-mode #gfxPanel,body.touch-mode #panel{
+    width:calc(100vw - 24px)!important;max-width:calc(100vw - 24px)!important;
+  }
+}
