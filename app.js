@@ -2470,6 +2470,56 @@ document.querySelectorAll('#vtypes button').forEach(b=>b.onclick=()=>{if(cust.ve
 document.querySelectorAll('#ptSeg button').forEach(b=>b.onclick=()=>{if(cust.pt===b.dataset.p)return;cust.pt=b.dataset.p;applyCust(true);toast(vehLabel());});
 $('carReset').onclick=()=>{Object.assign(cust,CDEF,{veh:cust.veh,pt:cust.pt});applyCust(true);toast('Colors reset');};
 applyCust(false);
+
+/* Mandatory first-run setup. Graphics presets are applied directly; no benchmark runs. */
+let setupComplete=false;
+try{setupComplete=localStorage.getItem('slowroads.setup.v1')==='1';}catch(e){}
+(function initFirstRunSetup(){
+  const root=document.getElementById('firstRunSetup');if(!root)return;
+  let step=0;
+  let qualityChoice=savedGraphicsQuality({low:1,medium:1,high:1,ultra:1});
+  const worldInput=document.getElementById('setupWorldDistance');
+  const worldValue=document.getElementById('setupWorldDistanceValue');
+  const steps=[...root.querySelectorAll('[data-setup-step]')];
+  const back=document.getElementById('setupBack'),next=document.getElementById('setupNext');
+  function sync(){
+    steps.forEach(el=>el.hidden=Number(el.dataset.setupStep)!==step);
+    root.querySelectorAll('[data-setup-step-dot]').forEach(el=>{const n=Number(el.dataset.setupStepDot);el.classList.toggle('active',n===step);el.classList.toggle('complete',n<step);});
+    const bar=root.querySelector('[data-setup-progress]');if(bar)bar.style.width=((step+1)/3*100)+'%';
+    back.disabled=step===0;next.textContent=step===2?'Finish setup':'Continue';
+  }
+  const select=(selector,key,value)=>root.querySelectorAll(selector).forEach(el=>el.classList.toggle('selected',el.dataset[key]===value));
+  root.querySelectorAll('[data-setup-vehicle]').forEach(b=>b.addEventListener('click',()=>{cust.veh=b.dataset.setupVehicle;applyCust(false);select('[data-setup-vehicle]','setupVehicle',cust.veh);}));
+  root.querySelectorAll('[data-setup-power]').forEach(b=>b.addEventListener('click',()=>{cust.pt=b.dataset.setupPower;applyCust(false);select('[data-setup-power]','setupPower',cust.pt);}));
+  root.querySelectorAll('[data-setup-quality]').forEach(b=>b.addEventListener('click',()=>{qualityChoice=b.dataset.setupQuality;select('[data-setup-quality]','setupQuality',qualityChoice);}));
+  const color=document.getElementById('setupBodyColor');
+  color?.addEventListener('input',e=>{cust.body=e.target.value;applyCust(false);});
+  if(worldInput){worldInput.value=document.getElementById('worldDistance')?.value||'250';worldInput.addEventListener('input',()=>{if(worldValue)worldValue.textContent=worldInput.value;});}
+  ['steer','accel','top','brake'].forEach(k=>{
+    const id='setupTune'+k[0].toUpperCase()+k.slice(1),input=document.getElementById(id),value=document.getElementById(id+'Value');
+    if(input){input.value=tune[k];input.addEventListener('input',()=>{tune[k]=Number(input.value);if(value)value.textContent=tune[k]+'%';});}
+    if(value)value.textContent=tune[k]+'%';
+  });
+  back.addEventListener('click',()=>{if(step>0){step--;sync();}});
+  next.addEventListener('click',()=>{
+    if(step<2){step++;sync();return;}
+    applyCust(true);syncTune();saveTune();
+    const world=document.getElementById('worldDistance');
+    if(world&&worldInput){world.value=worldInput.value;world.dispatchEvent(new Event('change',{bubbles:true}));}
+    if(typeof GFX.setQuality==='function')GFX.setQuality(qualityChoice);
+    try{localStorage.setItem('slowroads.setup.v1','1');}catch(e){}
+    setupComplete=true;root.hidden=true;
+  });
+  if(!setupComplete){
+    root.hidden=false;
+    select('[data-setup-vehicle]','setupVehicle',cust.veh);
+    select('[data-setup-power]','setupPower',cust.pt);
+    select('[data-setup-quality]','setupQuality',qualityChoice);
+    if(color)color.value=cust.body;
+    if(worldValue&&worldInput)worldValue.textContent=worldInput.value;
+    sync();
+  }
+})();
 let roadGenerationOverlay=null;
 function roadIsReady(){
   const ci=Math.floor(car.idx/N),ch=chunks.get(ci);
@@ -2491,7 +2541,7 @@ function updateRoadGenerationOverlay(){
   }
 }
 function startGame(relax){
-  if(started)return;started=true;
+  if(started||!setupComplete)return;started=true;
   if(touchMode&&touchPad)touchPad.style.display='grid';
   const pedals=document.getElementById('srTiltPedals');if(pedals)pedals.hidden=inputMode!=='tilt';
   $('start').classList.add('gone');
@@ -3969,39 +4019,16 @@ function updateHUD(dt){
 }
 fitTesla();
 
-function runStartupGraphicsTest(levels,applyQuality){
-  let saved=null;try{saved=localStorage.getItem('slowroads.gfx');}catch(e){}
-  if(saved&&levels[saved]){applyQuality(saved);return;}
-  const order=['low','medium','high','ultra'].filter(name=>levels[name]);
-  const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-  (async()=>{
-    // Keep the benchmark out of boot and road generation. Quality changes can
-    // trigger expensive renderer reconfiguration while the first chunks build.
-    while(!started||!roadIsReady())await nextFrame();
-    for(let i=0;i<90;i++)await nextFrame();
-    let best='low';
-    applyQuality('low');
-    for(let i=0;i<30;i++)await nextFrame();
-    for(const name of order){
-      applyQuality(name);
-      const start=performance.now();let frames=0,now=start;
-      while(frames<60){await nextFrame();frames++;now=performance.now();}
-      if(frames*1000/Math.max(1,now-start)>=30)best=name;
-      else break;
-    }
-    applyQuality(best);
-    try{localStorage.setItem('slowroads.gfx',best);}catch(e){}
-    const status=document.getElementById('rendererStatus');
-    if(status)status.textContent='Automatic graphics test selected '+best+' quality (30 FPS target).';
-  })().catch(error=>console.warn('[SlowRoads graphics test]',error));
-}
-
 function detectGraphicsQuality(){
   const cores=navigator.hardwareConcurrency||4,mem=navigator.deviceMemory||4;
   const compact=matchMedia('(max-width: 900px), (pointer: coarse)').matches;
   if(cores<=4||mem<=4)return 'low';
   if(compact||cores<=8||mem<=8)return 'medium';
   return 'high';
+}
+function savedGraphicsQuality(levels){
+  let saved=null;try{saved=localStorage.getItem('slowroads.gfx');}catch(e){}
+  return saved&&levels[saved]?saved:detectGraphicsQuality();
 }
 
 /* =====================================================================
@@ -4034,7 +4061,7 @@ function detectGraphicsQuality(){
       document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===name));
     }
     document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.addEventListener('click',()=>quality(b.dataset.q)));
-    runStartupGraphicsTest(levels,quality);GFX.setQuality=quality;
+    GFX.setQuality=quality;quality(savedGraphicsQuality(levels));
     return;
   }
   if(window.__SLOWROADS_WEBGPU_ACTIVE){
@@ -4052,7 +4079,7 @@ function detectGraphicsQuality(){
       document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===name));
     }
     document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.addEventListener('click',()=>{setWebGPUQuality(b.dataset.q);if(typeof toast==='function')toast('Graphics: '+b.textContent);}));
-    runStartupGraphicsTest(levels,setWebGPUQuality);
+    const initialQuality=savedGraphicsQuality(levels);
     const status=document.getElementById('gbufferStatus');if(status)status.textContent='G-buffer export remains WebGL-only; the WebGPU renderer now uses TSL surface materials, rounded vehicle normals and native SSR/bloom post-processing.';
     const exportButton=document.getElementById('gbufferExport');if(exportButton)exportButton.disabled=true;
     const tsl=window.__SLOWROADS_TSL_HELPERS;
@@ -4089,7 +4116,7 @@ function detectGraphicsQuality(){
       updateWebGPUEnvironment(true);
       window.__SLOWROADS_UPDATE_ENVIRONMENT=updateWebGPUEnvironment;
     }catch(error){console.warn('[SlowRoads WebGPU PMREM] Environment lighting unavailable:',error);webgpuPMREM=null;}
-    if(post)post.setQuality(initial);
+    setWebGPUQuality(initialQuality);
     let postFailed=false;
     GFX.render=()=>{
       if(WEBGPU_SURFACES)WEBGPU_SURFACES.update();
@@ -4242,7 +4269,7 @@ function detectGraphicsQuality(){
   }
   GFX.setQuality=setQuality;
   document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.addEventListener('click',()=>{setQuality(b.dataset.q);if(typeof toast==='function')toast('Graphics: '+b.textContent);}));
-  runStartupGraphicsTest(QL,setQuality);
+  setQuality(savedGraphicsQuality(QL));
 
   /* ---------- AlayaRenderer experiment: five-channel, 16-frame G-buffer export ---------- */
   const GBW=832,GBH=448,GBN=16,GBChannels=['albedo','depth','metallic','normal','roughness'];
