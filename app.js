@@ -1665,7 +1665,7 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
       const g=x.createRadialGradient(R,R,0,R,R,R*0.9);
       if(dark){g.addColorStop(0,'#3b4052');g.addColorStop(1,'#1f222c');}else{g.addColorStop(0,'#ffffff');g.addColorStop(1,'#d3d6e0');}
       x.fillStyle=g;x.beginPath();x.arc(R,R,R*0.9,0,Math.PI*2);x.fill();
-      const line=dark?'rgba(255,255,255,.16)':'rgba(30,36,52,.16)',acc=dark?'#7fa0ff':'#3e6ae1';
+      const line=dark?'rgba(255,255,255,.16)':'rgba(30,36,52,.16)',acc=dark?'#aeb2bc':'#aeb2bc';
       x.lineWidth=2;x.strokeStyle=line;
       for(const f of [0.3,0.5,0.7]){x.beginPath();x.arc(R,R,R*f,0,Math.PI*2);x.stroke();}
       for(let i=0;i<72;i++){const a=i/72*Math.PI*2,l=(i%6===0)?0.07:0.035;x.lineWidth=(i%6===0)?2.5:1.5;
