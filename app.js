@@ -2520,13 +2520,18 @@ try{setupComplete=localStorage.getItem('slowroads.setup.v1')==='1';}catch(e){}
   back.addEventListener('click',()=>{if(step>0){step--;sync();}});
   next.addEventListener('click',()=>{
     if(step<2){step++;sync();return;}
-    applyCust(true);syncTune();saveTune();
-    const world=document.getElementById('worldDistance');
-    if(world&&worldInput){world.value=worldInput.value;world.dispatchEvent(new Event('change',{bubbles:true}));}
-    if(typeof GFX.setQuality==='function')GFX.setQuality(qualityChoice);
-    try{localStorage.setItem('slowroads.setup.v1','1');}catch(e){}
-    setupComplete=true;root.hidden=true;
-    if(setupRequested){const relax=setupRelax;setupRequested=false;startGame(relax);}
+    // Close the wizard immediately; settings application must not leave the modal stuck
+    // if an individual setting handler fails.
+    const shouldStart=setupRequested,relax=setupRelax;
+    setupRequested=false;setupComplete=true;root.hidden=true;
+    try{
+      applyCust(true);syncTune();saveTune();
+      const world=document.getElementById('worldDistance');
+      if(world&&worldInput){world.value=worldInput.value;world.dispatchEvent(new Event('change',{bubbles:true}));}
+      if(typeof GFX.setQuality==='function')GFX.setQuality(qualityChoice);
+      try{localStorage.setItem('slowroads.setup.v1','1');}catch(e){}
+    }catch(error){console.error('[SlowRoads setup] Could not apply one or more settings',error);}
+    if(shouldStart)startGame(relax);
   });
   root.hidden=true;
 })();
