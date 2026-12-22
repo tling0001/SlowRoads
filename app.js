@@ -437,6 +437,7 @@ const POSTGEO={'-1':makePostGeo(0xe03030),'1':makePostGeo(0xff8a2a)};
 const dummyO=new THREE.Object3D();
 const debris=[];
 const chunks=new Map();
+const lateralRebuildQueue=new Set();
 let fastBuild=false;
 
 /* ===================== v7.0 · realistic roadside geometry (smooth foliage, tapered trunks, layered pines, ribbed cacti, strata rocks) ===================== */
@@ -1001,11 +1002,23 @@ function updateChunks(){
   PLAYER_LATERAL=carD;
   const expanded=ensureLateralWorldExtent(carD);
   const lateralShift=Math.abs(carD-lastLateralBuild)>Math.max(100,WORLD_RADIUS*0.5);
+  if(expanded||lateralShift){for(const ci of chunks.keys())lateralRebuildQueue.add(ci);lastLateralBuild=carD;}
   const cc=Math.floor(car.idx/N),lo=Math.max(0,cc-BACK),hi=cc+AHEAD;
-  for(const [ci,ch] of chunks){if(ci<lo||ci>hi){disposeChunk(ch);chunks.delete(ci);}}
+  for(const [ci,ch] of chunks){if(ci<lo||ci>hi){disposeChunk(ch);chunks.delete(ci);lateralRebuildQueue.delete(ci);}}
   // Build incrementally: city chunks are geometry-heavy and must never trigger a
   // synchronous full-world rebuild on a biome click.
   let budget=biome.id==='city'?1:2;
+  // Refresh resident scenery around the player's new lateral position.
+  // Chunk builds sample a wide procedural band, keeping off-road exploration populated.
+  while(budget>0&&lateralRebuildQueue.size){
+    const ci=Array.from(lateralRebuildQueue).sort((a,b)=>Math.abs(a-cc)-Math.abs(b-cc))[0];
+    lateralRebuildQueue.delete(ci);
+    const old=chunks.get(ci);if(old)disposeChunk(old);
+    ROAD_DEBUG.buildAttempts++;ROAD_DEBUG.lastBuildIndex=ci;const t0=performance.now();
+    try{const built=buildChunk(ci);chunks.set(ci,built);ROAD_DEBUG.buildSuccesses++;ROAD_DEBUG.lastBuildMs=Math.round(performance.now()-t0);ROAD_DEBUG.lastError='';}
+    catch(error){chunks.delete(ci);ROAD_DEBUG.buildErrors++;ROAD_DEBUG.lastBuildMs=Math.round(performance.now()-t0);ROAD_DEBUG.lastError=String(error&&error.stack||error);console.error('[SlowRoads lateral chunk '+ci+']',error);}
+    budget--;
+  }
   for(let d=0;d<=Math.max(AHEAD,BACK)&&budget>0;d++){
     const a=cc+d;
     if(a<=hi&&!chunks.has(a)){
@@ -1856,7 +1869,7 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
     VZ.resize=function(w,h,k){VZ.k=k;rd.setSize(w,h,false);const cr=cv.getBoundingClientRect();VZ.CW=cr.width||w/k;VZ.CH=cr.height||h/k;layoutRects();};
 
     const RD={x:0,y:0,w:460,h:400},RP={x:0,y:96,w:460,h:330};   // v8.0: RD = the map card (proximity / bird's-eye card while driving), RP = the whole viewport (park)
-    function readDriveRect(){const m=document.getElementById('tsScreen2'),cb=cv.getBoundingClientRect();if(!m||cb.width<2||cb.height<2)return;const b=m.getBoundingClientRect();if(b.width>20&&b.height>20){RD.x=b.left-cb.left;RD.y=b.top-cb.top;RD.w=b.width;RD.h=b.height;}else{RD.x=0;RD.y=0;RD.w=cb.width;RD.h=cb.height;}RP.x=RD.x;RP.y=RD.y;RP.w=RD.w;RP.h=RD.h;}   // v8.3: the park preview keeps the drive card's size   // v8.2: the park preview grows up and to the left of the map card so the whole car fits   // v8.1: park car view uses the exact same card as the drive view
+    function readDriveRect(){const drive=document.getElementById('tsScreen2'),park=document.getElementById('tsScreen'),cb=cv.getBoundingClientRect();if(cb.width<2||cb.height<2)return;const setRect=(target,el)=>{if(!el)return;const b=el.getBoundingClientRect();if(b.width>20&&b.height>20){target.x=b.left-cb.left;target.y=b.top-cb.top;target.w=b.width;target.h=b.height;}};setRect(RD,drive);setRect(RP,park);if(RD.w<2||RD.h<2){RD.x=0;RD.y=0;RD.w=cb.width;RD.h=cb.height;}if(RP.w<2||RP.h<2){RP.x=RD.x;RP.y=RD.y;RP.w=RD.w;RP.h=RD.h;}}   // v8.3: the park preview keeps the drive card's size   // v8.2: the park preview grows up and to the left of the map card so the whole car fits   // v8.1: park car view uses the exact same card as the drive view
     function layoutRects(){readDriveRect();}
     function parkDist(asp){const rr=Math.hypot(VC.cl,VC.cw)+0.6,fv=28*Math.PI/180,half=Math.min(fv/2,Math.atan(Math.tan(fv/2)*asp));return rr/Math.sin(half)*0.97;}   // v8.2: camera distance that keeps the whole vehicle (and open lids) in frame
     const carPt=new THREE.Vector3(0,0.9,0);
