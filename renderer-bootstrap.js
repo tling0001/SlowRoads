@@ -94,7 +94,7 @@ async function start() {
   if (requestedMode === 'webgpu' && 'gpu' in navigator) {
     try {
       gpuStack = await loadWebGPUStack();
-      renderer = new gpuStack.THREEGPU.WebGPURenderer({ canvas, antialias: true });
+      renderer = new gpuStack.THREEGPU.WebGPURenderer({ canvas, antialias: true, powerPreference: undefined });
       configureRenderer(renderer, gpuStack.THREEGPU, 1.75, true);
       await renderer.init();
       if (!renderer.backend?.isWebGPUBackend) throw new Error('Native WebGPU backend was not selected');
