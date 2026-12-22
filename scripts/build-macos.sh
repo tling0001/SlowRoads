@@ -2,6 +2,7 @@
 set -euo pipefail
 
 rustup target add x86_64-apple-darwin
+npm run icons:generate
 npm run prepare:index
 
 npx tauri build --target universal-apple-darwin --no-bundle
