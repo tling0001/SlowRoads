@@ -437,7 +437,6 @@ const POSTGEO={'-1':makePostGeo(0xe03030),'1':makePostGeo(0xff8a2a)};
 const dummyO=new THREE.Object3D();
 const debris=[];
 const chunks=new Map();
-const lateralRebuildQueue=new Set();
 let fastBuild=false;
 
 /* ===================== v7.0 · realistic roadside geometry (smooth foliage, tapered trunks, layered pines, ribbed cacti, strata rocks) ===================== */
@@ -1000,25 +999,15 @@ function updateChunks(){
   const rcx=rp.x+rsx*rt,rcz=rp.z+rsz*rt;
   const carD=(car.x-rcx)*(-rsz/rl)+(car.z-rcz)*(rsx/rl);
   PLAYER_LATERAL=carD;
-  const expanded=ensureLateralWorldExtent(carD);
-  const lateralShift=Math.abs(carD-lastLateralBuild)>Math.max(100,WORLD_RADIUS*0.5);
-  if(expanded||lateralShift){for(const ci of chunks.keys())lateralRebuildQueue.add(ci);lastLateralBuild=carD;}
+  // Expand the terrain sampling range as the player explores sideways, but
+  // never rebuild resident chunks. Their trees and other scenery must remain
+  // stable; newly-created forward chunks use the expanded range naturally.
+  ensureLateralWorldExtent(carD);
   const cc=Math.floor(car.idx/N),lo=Math.max(0,cc-BACK),hi=cc+AHEAD;
-  for(const [ci,ch] of chunks){if(ci<lo||ci>hi){disposeChunk(ch);chunks.delete(ci);lateralRebuildQueue.delete(ci);}}
-  // Build incrementally: city chunks are geometry-heavy and must never trigger a
-  // synchronous full-world rebuild on a biome click.
+  for(const [ci,ch] of chunks){if(ci<lo||ci>hi){disposeChunk(ch);chunks.delete(ci);}}
+  // Build only missing chunks. Existing geometry is immutable for its entire
+  // residency, avoiding frame spikes and sudden tree/rock replacements.
   let budget=biome.id==='city'?1:2;
-  // Refresh resident scenery around the player's new lateral position.
-  // Chunk builds sample a wide procedural band, keeping off-road exploration populated.
-  while(budget>0&&lateralRebuildQueue.size){
-    const ci=Array.from(lateralRebuildQueue).sort((a,b)=>Math.abs(a-cc)-Math.abs(b-cc))[0];
-    lateralRebuildQueue.delete(ci);
-    const old=chunks.get(ci);if(old)disposeChunk(old);
-    ROAD_DEBUG.buildAttempts++;ROAD_DEBUG.lastBuildIndex=ci;const t0=performance.now();
-    try{const built=buildChunk(ci);chunks.set(ci,built);ROAD_DEBUG.buildSuccesses++;ROAD_DEBUG.lastBuildMs=Math.round(performance.now()-t0);ROAD_DEBUG.lastError='';}
-    catch(error){chunks.delete(ci);ROAD_DEBUG.buildErrors++;ROAD_DEBUG.lastBuildMs=Math.round(performance.now()-t0);ROAD_DEBUG.lastError=String(error&&error.stack||error);console.error('[SlowRoads lateral chunk '+ci+']',error);}
-    budget--;
-  }
   for(let d=0;d<=Math.max(AHEAD,BACK)&&budget>0;d++){
     const a=cc+d;
     if(a<=hi&&!chunks.has(a)){
@@ -1407,9 +1396,18 @@ function mboxR(parent,w,h,d,mat,x,y,z,rad){
   const bx=w*0.5-radius,by=h*0.5-radius,bz=d*0.5-radius;
   for(let i=0;i<positions.count;i++){
     const px=positions.getX(i),py=positions.getY(i),pz=positions.getZ(i);
-    const nx=Math.sign(px)*Math.max(Math.abs(px)-bx,0);
-    const ny=Math.sign(py)*Math.max(Math.abs(py)-by,0);
-    const nz=Math.sign(pz)*Math.max(Math.abs(pz)-bz,0);
+    // Match the original rounded-panel shader: ease the normal from each
+    // flat face into the rounded edge, then add a restrained panel-curvature
+    // term so broad surfaces retain a soft, continuous highlight.
+    const ease=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
+    let nx=Math.sign(px)*ease((Math.abs(px)-bx)/Math.max(radius,1e-4));
+    let ny=Math.sign(py)*ease((Math.abs(py)-by)/Math.max(radius,1e-4));
+    let nz=Math.sign(pz)*ease((Math.abs(pz)-bz)/Math.max(radius,1e-4));
+    const edgeLength=Math.hypot(nx,ny,nz);
+    if(edgeLength>1e-4){nx/=edgeLength;ny/=edgeLength;nz/=edgeLength;}
+    nx+=0.12*px/Math.max(w*0.5,1e-4);
+    ny+=0.12*py/Math.max(h*0.5,1e-4);
+    nz+=0.12*pz/Math.max(d*0.5,1e-4);
     const length=Math.hypot(nx,ny,nz)||1;
     normals[i*3]=nx/length;normals[i*3+1]=ny/length;normals[i*3+2]=nz/length;
   }
