@@ -2549,6 +2549,14 @@ function slowRoadsDiagnostics(){
   return {time:new Date().toISOString(),renderer:window.__SLOWROADS_RENDERER_MODE||'webgl',started,setupComplete,inputMode,quality:(()=>{try{return localStorage.getItem('slowroads.gfx')}catch(e){return null}})(),device:{userAgent:navigator.userAgent,cores:navigator.hardwareConcurrency||null,memoryGB:navigator.deviceMemory||null,viewport:[innerWidth,innerHeight],pixelRatio:devicePixelRatio},road:r,build:{calls:ROAD_DEBUG.updateCalls,attempts:ROAD_DEBUG.buildAttempts,successes:ROAD_DEBUG.buildSuccesses,errors:ROAD_DEBUG.buildErrors,lastBuildMs:ROAD_DEBUG.lastBuildMs,lastBuildIndex:ROAD_DEBUG.lastBuildIndex,lastError:ROAD_DEBUG.lastError,lastUpdateAgeMs:ROAD_DEBUG.lastUpdate?Math.round(performance.now()-ROAD_DEBUG.lastUpdate):null},world:{detailRadius:WORLD_RADIUS,terrainExtent:typeof terrainExtent==='number'?terrainExtent:null,pointsGenerated:pts.length}};
 }
 window.getSlowRoadsDiagnostics=slowRoadsDiagnostics;
+window.addEventListener('error',event=>{
+  ROAD_DEBUG.lastError='Uncaught: '+String(event.message||event.error||'unknown error')+(event.filename?' @ '+event.filename.split('/').pop()+':'+event.lineno:'');
+  console.error('[SlowRoads diagnostics] uncaught error',event.error||event.message);
+});
+window.addEventListener('unhandledrejection',event=>{
+  ROAD_DEBUG.lastError='Unhandled promise rejection: '+String(event.reason&&event.reason.stack||event.reason||'unknown rejection');
+  console.error('[SlowRoads diagnostics] unhandled rejection',event.reason);
+});
 function updateRoadGenerationOverlay(){
   if(!started)return;
   const status=roadGenerationStatus();
