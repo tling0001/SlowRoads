@@ -1033,3 +1033,11 @@ body.tilt-mode #tesla #rightCol {
   max-height: max(0px, calc(100dvh - 86px - env(safe-area-inset-bottom) - var(--sr-tilt-pedal-height) - 18px - 72px));
   height: min(calc(396px * var(--ms)), max(0px, calc(100dvh - 86px - env(safe-area-inset-bottom) - var(--sr-tilt-pedal-height) - 18px - 72px))) !important;
 }
+
+/* Maximum right dashboard height, including the map/preview and music card. */
+#tesla #rightCol {
+  max-height: min(420px, max(0px, calc(100dvh - 88px - 72px)));
+}
+body.tilt-mode #tesla #rightCol {
+  max-height: min(300px, max(0px, calc(100dvh - 86px - env(safe-area-inset-bottom) - var(--sr-tilt-pedal-height) - 18px - 72px)));
+}
