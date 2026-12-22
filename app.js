@@ -287,6 +287,14 @@ function gfxPatch(mat,kind){
         .replace('#include <tonemapping_fragment>',GL_REFLECT(road?'1.0':'0.6')+'#include <tonemapping_fragment>');
       if(road)fs=fs.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+GL_ROAD_BUMP);
     }
+    // The WebGL path intentionally keeps Three.js' default NoToneMapping output.
+    // Add a restrained daylight lift and chroma boost to the scene surfaces so
+    // grass, foliage, road paint and scenery retain the bright, cheerful palette
+    // already achieved by the native WebGPU materials.
+    const saturation = kind === 'road' ? 1.12 : 1.2;
+    const brightness = kind === 'road' ? 1.08 : 1.12;
+    fs=fs.replace('#include <tonemapping_fragment',
+      '#include <tonemapping_fragment\\nfloat sr7Luma=dot(gl_FragColor.rgb,vec3(0.2126,0.7152,0.0722));\\ngl_FragColor.rgb=mix(vec3(sr7Luma),gl_FragColor.rgb,'+saturation.toFixed(2)+')*'+brightness.toFixed(2)+';');
     sh.fragmentShader=fs;
   };
 }
