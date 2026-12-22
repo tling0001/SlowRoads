@@ -734,7 +734,16 @@ function buildChunk(ci,lateralBand=null){
   const placeAt=(dMin,dSpan,pw,forcedSide=0)=>{
     const rr=rnd()*N,ri=Math.floor(rr),fr=rr-ri;
     const p=pts[i0+ri],q=pts[i0+ri+1];
-    const side=forcedSide|| (rnd()<0.5?-1:1),d=side*(dMin+Math.pow(rnd(),pw)*dSpan);
+    let d;
+    if(decorationOnly){
+      const bandMin=forcedSide>0?Math.max(0,lateralBand.min):forcedSide<0?lateralBand.min:lateralBand.min;
+      const bandMax=forcedSide<0?Math.min(0,lateralBand.max):lateralBand.max;
+      d=bandMax>bandMin?lerp(bandMin,bandMax,Math.pow(rnd(),pw)): (forcedSide||1)*(dMin+Math.pow(rnd(),pw)*dSpan);
+    }else{
+      const side=forcedSide||(rnd()<0.5?-1:1);
+      d=side*(dMin+Math.pow(rnd(),pw)*dSpan);
+    }
+    const side=forcedSide||(d<0?-1:1);
     const bx=lerp(p.x,q.x,fr),bz=lerp(p.z,q.z,fr),by=lerp(p.y,q.y,fr),hh=lerp(p.h,q.h,fr);
     const x=bx+(-Math.cos(hh))*d,z=bz+Math.sin(hh)*d;
     // Sample the same triangulated terrain grid used by the visible ground.
