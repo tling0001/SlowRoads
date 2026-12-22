@@ -55,8 +55,8 @@ scene.background=new THREE.Color(0xbfe0f5);
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,0.6,3600);
 scene.add(camera);
 
-const hemi=new THREE.HemisphereLight(0xffffff,0x6b6450,0.6); scene.add(hemi);
-const dirLight=new THREE.DirectionalLight(0xffffff,1);
+const hemi=new THREE.HemisphereLight(0xffffff,0x85806f,0.82); scene.add(hemi);
+const dirLight=new THREE.DirectionalLight(0xffffff,1.12);
 dirLight.castShadow=true;
 dirLight.shadow.mapSize.set(2048,2048);
 const sc=dirLight.shadow.camera; sc.left=-70;sc.right=70;sc.top=70;sc.bottom=-70;sc.near=10;sc.far=320;
@@ -1188,13 +1188,11 @@ const CARFX=(function(){
            'if(ll>0.001){ln=normalize(ln/ll+0.12*vLP/hb);vec3 wn=normalize(vNM*ln);if(wn.x==wn.x&&wn.y==wn.y&&wn.z==wn.z){normal=wn;geometryNormal=wn;}}}';
   function round(m){
     if(window.__SLOWROADS_WEBGPU_ACTIVE){const helper=window.__SLOWROADS_TSL_HELPERS;return helper?helper.roundVehicleMaterial(m):m;}
-    m.defaultAttributeValues={aBox:[0,0,0,0]};
-    m.onBeforeCompile=function(sh){
-      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aBox;\nvarying vec4 vBox;\nvarying vec3 vLP;\nvarying mat3 vNM;')
-        .replace('#include <begin_vertex>','#include <begin_vertex>\nvBox=aBox;vLP=position;vNM=mat3(normalMatrix);');
-      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vBox;\nvarying vec3 vLP;\nvarying mat3 vNM;')
-        .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n'+GL);
-    };
+    // The rounded-normal shader depended on Three.js internal shader chunks.
+    // Three.js is intentionally loaded at the latest revision, so avoid
+    // replacing those internals: a failed material program made the exterior
+    // panels disappear while non-rounded cockpit meshes continued rendering.
+    // Keep the original physically based material and its actual box silhouette.
     return m;
   }
   return {
@@ -1205,10 +1203,10 @@ const CARFX=(function(){
 /* shared materials: colour edits apply to every vehicle at once */
 /* ===================== v7.0 · PBR vehicle materials ===================== */
 const SH={
-  body:CARFX.round(new THREE.MeshPhysicalMaterial({color:0xd8432f,metalness:0.62,roughness:0.34,clearcoat:1,clearcoatRoughness:0.025,envMapIntensity:1.2})),
-  roof:CARFX.round(new THREE.MeshPhysicalMaterial({color:0xe8e4da,metalness:0.4,roughness:0.34,clearcoat:1,clearcoatRoughness:0.025,envMapIntensity:1.1})),
+  body:CARFX.round(new THREE.MeshPhysicalMaterial({color:0xd8432f,metalness:0.38,roughness:0.3,clearcoat:1,clearcoatRoughness:0.035,envMapIntensity:1.35})),
+  roof:CARFX.round(new THREE.MeshPhysicalMaterial({color:0xe8e4da,metalness:0.16,roughness:0.32,clearcoat:1,clearcoatRoughness:0.035,envMapIntensity:1.25})),
   dark:CARFX.round(new THREE.MeshStandardMaterial({color:0x23272c,metalness:0.2,roughness:0.5,envMapIntensity:0.9})),
-  glass:CARFX.round(new THREE.MeshPhysicalMaterial({color:0x0f1821,metalness:0.92,roughness:0.035,clearcoat:1,clearcoatRoughness:0.01,envMapIntensity:1.6})),
+  glass:CARFX.round(new THREE.MeshPhysicalMaterial({color:0x182b3a,metalness:0.28,roughness:0.14,clearcoat:1,clearcoatRoughness:0.025,envMapIntensity:1.45})),
   tyre:new THREE.MeshStandardMaterial({color:0xffffff,map:CARFX.treadMap,bumpMap:CARFX.treadH,bumpScale:1.6,metalness:0,roughness:0.93,envMapIntensity:0.45}),
   wheelFace:new THREE.MeshStandardMaterial({color:0xffffff,map:CARFX.wheelMap,metalnessMap:CARFX.wheelMR,roughnessMap:CARFX.wheelMR,metalness:1,roughness:1,bumpMap:CARFX.wheelH,bumpScale:2.2,envMapIntensity:1.35}),
   hub:new THREE.MeshStandardMaterial({color:0xc4c8ce,metalness:1,roughness:0.18,envMapIntensity:1.5}),
@@ -3284,7 +3282,7 @@ function updateEnv(dt){
   skyMat.uniforms.sunVis.value=smooth(-0.08,0.04,e)*(1-0.85*wxc);
   updateWebGPUSky();
 
-  dirLight.color.copy(cSun);dirLight.intensity=kfNum(KSUNI,e)*(1-0.5*wx)*1.08;
+  dirLight.color.copy(cSun);dirLight.intensity=kfNum(KSUNI,e)*(1-0.42*wx)*1.2;
   const ld=e<-0.04?-1:1;
   dirLight.position.set(car.x+sunDir.x*ld*120,car.y+sunDir.y*ld*120,car.z+sunDir.z*ld*120);
   dirLight.target.position.set(car.x,car.y,car.z);
@@ -3293,7 +3291,7 @@ function updateEnv(dt){
   // WebGPU's physically based lighting is more restrained than the legacy WebGL look.
   // Add a modest, time-of-day-aware ambient lift so biome colors stay lively without flattening shadows.
   const ambientLift=window.__SLOWROADS_WEBGPU_ACTIVE?0.9:1;
-  hemi.intensity=(kfNum(KHEMI,e)*(1-0.2*wx)+1.1*flash)*ambientLift*1.14;
+  hemi.intensity=(kfNum(KHEMI,e)*(1-0.14*wx)+1.1*flash)*ambientLift*1.32;
 
   starMat.opacity=clamp(nightK*1.2-0.15,0,1)*(1-wxc*0.9);
   moon.visible=e<-0.02;moon.position.copy(sunDir).multiplyScalar(-2300);
