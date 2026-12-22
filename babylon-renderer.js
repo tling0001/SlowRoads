@@ -24,6 +24,8 @@ export async function createBabylonRenderer(canvas, THREE) {
   const objects = new Map();
   let frame = 0;
   const matrix = B.Matrix.Identity();
+  scene.clearColor = new B.Color4(0.55, 0.73, 0.88, 1);
+  scene.ambientColor = new B.Color3(0.25, 0.25, 0.25);
   const color = (c, fallback = 1) => c ? new B.Color3(c.r, c.g, c.b) : new B.Color3(fallback, fallback, fallback);
   function geometry(g) {
     let entry = geometryCache.get(g);
@@ -44,7 +46,7 @@ export async function createBabylonRenderer(canvas, THREE) {
     data.indices = g.index ? Array.from(g.index.array) : Array.from({length:p.count}, (_, i) => i);
     const source = new B.Mesh('geometry', scene);
     data.applyToMesh(source, true);
-    if (!n) source.createNormals(true);
+    if (!n) { const normals = []; B.VertexData.ComputeNormals(data.positions, data.indices, normals); source.setVerticesData(B.VertexBuffer.NormalKind, normals); }
     source.setEnabled(false);
     entry = {source, version:p.version, count:p.count};
     geometryCache.set(g, entry);
@@ -59,6 +61,8 @@ export async function createBabylonRenderer(canvas, THREE) {
       materialCache.set(m, out);
     }
     if (m.color) out.diffuseColor = color(m.color);
+    // Basic materials are unlit in Three; Babylon needs emissive color when lighting is disabled.
+    if (m.isMeshBasicMaterial) out.emissiveColor = color(m.color);
     if (m.emissive) out.emissiveColor = color(m.emissive).scale(m.emissiveIntensity ?? 1);
     out.alpha = m.opacity ?? 1;
     out.backFaceCulling = m.side !== THREE.DoubleSide;
@@ -85,8 +89,9 @@ export async function createBabylonRenderer(canvas, THREE) {
     const mesh = item.mesh;
     mesh.material = material(o.material);
     mesh.isVisible = o.material.visible !== false;
+    mesh.useVertexColors = !!o.material.vertexColors;
     // Babylon and Three both use column-major arrays in right-handed mode.
-    matrix.copyFromArray(o.matrixWorld.elements);
+    B.Matrix.FromArrayToRef(o.matrixWorld.elements, 0, matrix);
     mesh.freezeWorldMatrix(matrix.clone());
     if (o.isInstancedMesh) {
       // Reuse a single mesh and GPU thin instances for repeated scenery.
@@ -94,7 +99,7 @@ export async function createBabylonRenderer(canvas, THREE) {
       if (count > 0) {
         const buf = new Float32Array(count * 16);
         for (let i = 0; i < count; i++) {
-          const local = new B.Matrix();
+          const local = B.Matrix.Identity();
           B.Matrix.FromArrayToRef(o.instanceMatrix.array, i * 16, local);
           local.multiplyToRef(matrix, local);
           local.copyToArray(buf, i * 16);
@@ -116,6 +121,7 @@ export async function createBabylonRenderer(canvas, THREE) {
       world.updateMatrixWorld(true);
       view.updateMatrixWorld(true);
       camera.position.set(view.position.x, view.position.y, view.position.z);
+      camera.upVector.set(0, 1, 0);
       camera.rotationQuaternion.copyFromFloats(view.quaternion.x, view.quaternion.y, view.quaternion.z, view.quaternion.w);
       camera.fov = view.fov * Math.PI / 180;
       camera.minZ = view.near;
