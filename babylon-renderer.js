@@ -30,11 +30,23 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
   if (!engine) engine = new B.Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true });
   const scene = new B.Scene(engine);
   scene.useRightHandedSystem = true;
+  // PBR metal surfaces need an environment to reflect. Without one, vehicle
+  // paint, wheels and chrome become nearly black even when direct lights work.
+  // Use Babylon's small prefiltered studio environment; keep it invisible as a
+  // background so the game's own sky remains authoritative.
+  try {
+    scene.environmentTexture = B.CubeTexture.CreateFromPrefilteredData(
+      'https://assets.babylonjs.com/environments/environmentSpecular.env', scene
+    );
+    scene.environmentIntensity = 0.9;
+  } catch (error) {
+    console.warn('[SlowRoads Babylon] Reflection environment unavailable:', error);
+  }
   const camera = new B.FreeCamera('game-camera', B.Vector3.Zero(), scene);
   camera.rotationQuaternion = B.Quaternion.Identity();
   scene.activeCamera = camera;
   const ambient = new B.HemisphericLight('ambient', new B.Vector3(0, 1, 0), scene);
-  ambient.intensity = 1.12;
+  ambient.intensity = 1.24;
   const sun = new B.DirectionalLight('sun', new B.Vector3(0, -1, 0), scene);
   sun.intensity = 1.08;
   sun.position.set(-40, 90, -35);
@@ -57,8 +69,8 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
       postPipeline.bloomKernel = 64;
       postPipeline.bloomScale = 0.5;
       postPipeline.imageProcessingEnabled = true;
-      postPipeline.imageProcessing.exposure = 1.04;
-      postPipeline.imageProcessing.contrast = 1.08;
+      postPipeline.imageProcessing.exposure = 1.12;
+      postPipeline.imageProcessing.contrast = 1.1;
       postPipeline.imageProcessing.toneMappingEnabled = true;
     }
   } catch (error) {
@@ -112,9 +124,11 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
     const uv = g.getAttribute('uv');
     if (uv) data.uvs = Array.from(uv.array);
     const col = g.getAttribute('color');
-    if (col && col.itemSize === 3) {
+    if (col && (col.itemSize === 3 || col.itemSize === 4)) {
       data.colors = [];
-      for (let i = 0; i < col.count; i++) data.colors.push(col.getX(i), col.getY(i), col.getZ(i), 1);
+      for (let i = 0; i < col.count; i++) {
+        data.colors.push(col.getX(i), col.getY(i), col.getZ(i), col.itemSize === 4 ? col.getW(i) : 1);
+      }
     }
     data.indices = g.index ? Array.from(g.index.array) : Array.from({length:p.count}, (_, i) => i);
     const source = new B.Mesh('geometry', scene);
@@ -207,8 +221,13 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
     if (out.albedoTexture !== undefined) out.albedoTexture = texture(m.map);
     out.opacityTexture = texture(m.alphaMap);
     out.bumpTexture = texture(m.normalMap || m.bumpMap);
+    if (out.bumpTexture && m.normalScale) {
+      out.bumpTexture.level = Math.max(Math.abs(m.normalScale.x), Math.abs(m.normalScale.y));
+    }
     out.emissiveTexture = texture(m.emissiveMap);
     out.metallicTexture = texture(m.metalnessMap);
+    if ('microSurfaceTexture' in out) out.microSurfaceTexture = texture(m.roughnessMap);
+    if (out.clearCoat && m.clearcoatMap) out.clearCoat.texture = texture(m.clearcoatMap);
     out.useAlphaFromDiffuseTexture = !!m.transparent && !!out.diffuseTexture;
     if ('useAlphaFromAlbedoTexture' in out) out.useAlphaFromAlbedoTexture = !!m.transparent && !!out.albedoTexture;
     out.alpha = m.opacity ?? 1;
@@ -457,11 +476,11 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
       world.traverseVisible(o => {
         if (o.isHemisphereLight) {
           ambient.diffuse = color(o.color); ambient.groundColor = color(o.groundColor);
-          ambient.intensity = o.intensity * 1.14;
+          ambient.intensity = o.intensity * 1.28;
         } else if (o.isDirectionalLight) {
           const p=o.position, t=o.target.position;
           sun.direction.set(t.x-p.x,t.y-p.y,t.z-p.z);
-          sun.diffuse=color(o.color); sun.intensity=o.intensity; shadowsEnabled = !!o.castShadow;
+          sun.diffuse=color(o.color); sun.intensity=o.intensity * 1.08; shadowsEnabled = !!o.castShadow;
         } else syncObject(o);
       });
       for (const [o,item] of objects) {
