@@ -2,7 +2,7 @@ const STORAGE_KEY = 'slowroads.renderer';
 const canvasAtLoad = document.getElementById('c');
 const status = document.getElementById('rendererStatus');
 const requestedMode = (() => {
-  try { return localStorage.getItem(STORAGE_KEY) === 'webgl' ? 'webgl' : 'webgpu'; }
+  try { const mode = localStorage.getItem(STORAGE_KEY); return mode === 'webgl' || mode === 'babylon' ? mode : 'webgpu'; }
   catch (_) { return 'webgpu'; }
 })();
 
@@ -65,6 +65,20 @@ async function start() {
   let activeMode = 'webgl';
   let message = 'WebGL compatibility renderer · latest Three.js';
 
+  if (requestedMode === 'babylon') {
+    try {
+      appThree = await loadWebGLThree();
+      const { createBabylonRenderer } = await import('./babylon-renderer.js');
+      renderer = await createBabylonRenderer(canvas, appThree);
+      activeMode = 'babylon';
+      message = 'Experimental Babylon.js · live scene bridge (limited materials)';
+    } catch (error) {
+      canvas = freshCanvas(canvas);
+      renderer = null;
+      message = 'Babylon.js unavailable (' + String(error?.message || error) + ') · using WebGL';
+    }
+  }
+
   if (requestedMode === 'webgpu' && 'gpu' in navigator) {
     try {
       gpuStack = await loadWebGPUStack();
@@ -109,7 +123,7 @@ async function start() {
     button.addEventListener('click', () => {
       const next = button.dataset.renderer;
       try { localStorage.setItem(STORAGE_KEY, next); } catch (_) {}
-      if (status) status.textContent = 'Switching to ' + (next === 'webgpu' ? 'WebGPU' : 'WebGL') + '…';
+      if (status) status.textContent = 'Switching to ' + (next === 'webgpu' ? 'WebGPU' : next === 'babylon' ? 'Babylon.js' : 'WebGL') + '…';
       location.reload();
     });
   });
