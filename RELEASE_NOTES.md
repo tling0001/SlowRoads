@@ -27,6 +27,11 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 ### Tablet settings
 - Replace the tablet settings panel's CSS multi-column flow with a two-column grid so every settings section remains in the scrollable panel instead of being clipped or misplaced by column balancing.
 
+### Follow-up dashboard layout corrections
+- Restore the original vehicle/profile symbol in the in-game status pill; put the current SlowRoads app icon on the welcome-screen GitHub repository link instead.
+- Keep the parked-car preview visible in Tilt mode on short screens, position it above the accelerator/brake pedals, and constrain it to the available vertical space. Use a more-specific layout rule so the pedal clearance is not overridden by the dashboard's base positioning.
+- Remove the obsolete directions-widget height allowance from responsive dashboard scaling so the remaining widgets can use more of the available screen height.
+
 ### Driving interface and world detail
 - In Tilt mode, move the parked-vehicle preview above the accelerator and brake pedals with spacing based on the pedals' actual responsive height.
 - Replace the in-game top status pill's generic profile glyph with the current SlowRoads app icon.
