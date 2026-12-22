@@ -1866,12 +1866,12 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
       const p=LP[shownVeh][key];_v.set(p[0],p[1],p[2]).project(cam);
       return [VZ.rect.x+(_v.x*0.5+0.5)*VZ.rect.w,VZ.rect.y+(1-(_v.y*0.5+0.5))*VZ.rect.h];
     };
-    VZ.resize=function(w,h,k){VZ.k=k;rd.setSize(w,h,false);const cr=cv.getBoundingClientRect();VZ.CW=cr.width||w/k;VZ.CH=cr.height||h/k;layoutRects();};
+    VZ.resize=function(w,h,k){VZ.k=k;layoutRects();};
 
     const RD={x:0,y:0,w:460,h:400},RP={x:0,y:96,w:460,h:330};   // v8.0: RD = the map card (proximity / bird's-eye card while driving), RP = the whole viewport (park)
-    function readDriveRect(){const drive=document.getElementById('tsScreen2'),cb=cv.getBoundingClientRect();if(cb.width<2||cb.height<2)return;const b=drive&&drive.getBoundingClientRect();if(b&&b.width>20&&b.height>20){RD.x=b.left-cb.left;RD.y=b.top-cb.top;RD.w=b.width;RD.h=b.height;}else{RD.x=0;RD.y=0;RD.w=cb.width;RD.h=cb.height;}/* The parked vehicle preview is a picture-in-widget, not the full-screen dashboard overlay. Keep its viewport exactly inside the normal dashboard screen card. */RP.x=RD.x;RP.y=RD.y;RP.w=RD.w;RP.h=RD.h;}   // v8.3: the park preview keeps the drive card's size   // v8.2: the park preview grows up and to the left of the map card so the whole car fits   // v8.1: park car view uses the exact same card as the drive view
+    function readDriveRect(){const drive=document.getElementById('tsScreen2'),b=drive&&drive.getBoundingClientRect();if(!b||b.width<20||b.height<20)return;/* Size and position the actual preview canvas to the widget itself. Do not render a full-window canvas and rely on a crop: that leaves the camera projection full-screen and shows only a corner of the scene. */const w=b.width,h=b.height,k=VZ.k||1;cv.style.position='fixed';cv.style.left=b.left+'px';cv.style.top=b.top+'px';cv.style.width=w+'px';cv.style.height=h+'px';cv.style.clipPath='none';const pw=Math.max(1,Math.round(w*k)),ph=Math.max(1,Math.round(h*k));if(cv.width!==pw||cv.height!==ph)rd.setSize(pw,ph,false);VZ.CW=w;VZ.CH=h;RD.x=RP.x=0;RD.y=RP.y=0;RD.w=RP.w=w;RD.h=RP.h=h;}   // v8.3: the park preview keeps the drive card's size   // v8.2: the park preview grows up and to the left of the map card so the whole car fits   // v8.1: park car view uses the exact same card as the drive view
     function layoutRects(){readDriveRect();}
-    function parkDist(asp){const rr=Math.hypot(VC.cl,VC.cw,1.35)+0.45,fv=28*Math.PI/180,half=Math.min(fv/2,Math.atan(Math.tan(fv/2)*asp));return rr/Math.sin(half)*1.28;}   // Keep the entire vehicle, including its height and open lids, comfortably inside the parked-preview card.
+    function parkDist(asp){const rr=Math.hypot(VC.cl,VC.cw)+0.6,fv=28*Math.PI/180,half=Math.min(fv/2,Math.atan(Math.tan(fv/2)*asp));return rr/Math.sin(half)*0.97;}   // v8.2: camera distance that keeps the whole vehicle (and open lids) in frame
     const carPt=new THREE.Vector3(0,0.9,0);
     const lerp3=(a,b,e,o)=>{o.set(a.x+(b.x-a.x)*e,a.y+(b.y-a.y)*e,a.z+(b.z-a.z)*e);return o;};
     let topE=0;const tPos=new THREE.Vector3(),tTgt=new THREE.Vector3();
@@ -1939,9 +1939,9 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
       const ca=Math.max(clamp(pk*2.5,0,1),clamp((VZ.topK||0)*4,0,1));{const o=ca.toFixed(2);if(cv._o!==o){cv._o=o;cv.style.opacity=o;}}   // fade out instead of morphing across the screen
       {const bg=VZ.bgEl||(VZ.bgEl=document.getElementById('tsBgDrive')),rad='26px';
        {const k2=r.x.toFixed(1)+'|'+r.y.toFixed(1)+'|'+r.w.toFixed(1)+'|'+r.h.toFixed(1)+'|'+(vis?(VZ.tgt===1?clamp(pk*6,0,1):ca):0).toFixed(2);if(bg._k!==k2){bg._k=k2;bg.style.left=r.x.toFixed(1)+'px';bg.style.top=r.y.toFixed(1)+'px';bg.style.width=r.w.toFixed(1)+'px';bg.style.height=r.h.toFixed(1)+'px';bg.style.opacity=(vis?(VZ.tgt===1?clamp(pk*6,0,1):ca):0).toFixed(2);bg.style.borderRadius=rad;}}
-       {const cp='inset('+r.y.toFixed(1)+'px '+(VZ.CW-r.x-r.w).toFixed(1)+'px '+(VZ.CH-r.y-r.h).toFixed(1)+'px '+r.x.toFixed(1)+'px round '+rad+')';if(cv._cp!==cp){cv._cp=cp;cv.style.clipPath=cp;}}}
-      if(vis&&VZ.ok){const vx=Math.max(0,Math.round(r.x*k)),vy=Math.max(0,Math.round((VZ.CH-r.y-r.h)*k)),vw=Math.max(1,Math.round(r.w*k)),vh=Math.max(1,Math.round(r.h*k));
-        rd.setViewport(vx,vy,vw,vh);if(rd.setScissor){rd.setScissor(vx,vy,vw,vh);rd.setScissorTest(true);}rd.render(sc,cam);}
+       cv.style.borderRadius=rad;}
+      if(vis&&VZ.ok){const vw=Math.max(1,Math.round(r.w*k)),vh=Math.max(1,Math.round(r.h*k));
+        rd.setViewport(0,0,vw,vh);if(rd.setScissor){rd.setScissor(0,0,vw,vh);rd.setScissorTest(true);}rd.render(sc,cam);}
     };
     // Keep the preview hidden until its renderer is ready, and preserve drag-to-orbit
     // if WebGPU initialization fails and the preview needs its own WebGL fallback.
