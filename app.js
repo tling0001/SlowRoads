@@ -2525,7 +2525,9 @@ try{setupComplete=localStorage.getItem('slowroads.setup.v1')==='1';}catch(e){}
     // Close the wizard immediately; settings application must not leave the modal stuck
     // if an individual setting handler fails.
     const shouldStart=setupRequested,relax=setupRelax;
-    setupRequested=false;setupComplete=true;root.hidden=true;root.setAttribute('aria-hidden','true');root.style.setProperty('display','none','important');
+    // Keep the request latched until startGame consumes it; clearing it here
+    // would make startGame reopen this same wizard immediately after closing it.
+    setupRequested=shouldStart;setupComplete=true;root.hidden=true;root.setAttribute('aria-hidden','true');root.style.setProperty('display','none','important');
     try{
       applyCust(true);syncTune();saveTune();
       const world=document.getElementById('worldDistance');
