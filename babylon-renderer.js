@@ -1,6 +1,6 @@
 // Experimental Babylon.js backend. Mirrors the live game scene, not the renderer lab.
 // Three.js remains the simulation/scene authoring API; Babylon owns the canvas.
-export async function createBabylonRenderer(canvas, THREE) {
+export async function createBabylonRenderer(canvas, THREE, options = {}) {
   if (!window.BABYLON) {
     await new Promise((resolve, reject) => {
       const script = document.createElement('script');
@@ -15,7 +15,7 @@ export async function createBabylonRenderer(canvas, THREE) {
   // and requires a fresh canvas if initialization fails.
   let engine;
   let backend = 'webgl';
-  const useWebGPU = new URLSearchParams(location.search).get('babylonBackend') === 'webgpu';
+  const useWebGPU = !options.forceWebGL && new URLSearchParams(location.search).get('babylonBackend') === 'webgpu';
   if (useWebGPU && B.WebGPUEngine && await B.WebGPUEngine.IsSupportedAsync) {
     try {
       engine = new B.WebGPUEngine(canvas, { antialias: true, stencil: true });
