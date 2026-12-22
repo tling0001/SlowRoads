@@ -4073,7 +4073,7 @@ function updateHUD(dt){
       const f=VZ.labels('f'),t=VZ.labels('t'),r=VZ.labels('r'),c=VZ.labels('c');
       const put=(id,p,dx,dy)=>{const el=$(id);el.style.left=(p[0]+dx).toFixed(1)+'px';el.style.top=(p[1]+dy).toFixed(1)+'px';};
       {const R=VZ.rect,pw=$('lblPwr'),fr=$('lblFrunk'),tr=$('lblTrunk'),w0=pw.offsetWidth||34,w1=fr.offsetWidth||90,w2=tr.offsetWidth||90,g=8,x0=R.x+R.w/2-(w0+w1+w2+2*g)/2,y=R.y+16;   // static row at the top of the card: powertrain icon, Frunk, Trunk
-        pw.classList.toggle('ev',!!PW.isEV);pw.firstElementChild.title=PW.isEV?'Electric':'Gas';
+        pw.classList.toggle('ev',!!PW.isEV);if(pw.firstElementChild)pw.firstElementChild.title=PW.isEV?'Electric':'Gas';
         pw.style.left=x0.toFixed(1)+'px';pw.style.top=y.toFixed(1)+'px';
         fr.style.left=(x0+w0+g).toFixed(1)+'px';fr.style.top=y.toFixed(1)+'px';tr.style.left=(x0+w0+w1+2*g).toFixed(1)+'px';tr.style.top=y.toFixed(1)+'px';}
     }
@@ -4099,7 +4099,7 @@ function updateHUD(dt){
   $('cruiseNum').textContent=Math.round(cruiseSet*UF);$('maxNum').textContent=Math.round(maxKmh*UF);
   $('chips2').classList.toggle('show',cruiseOn||maxAct);
   const mc=$('mkCruise'),mx=$('mkMax');
-  if(mc){mc.style.display=cruiseOn?'':'none';mx.style.display=maxAct?'':'none';
+  if(mc&&mx){mc.style.display=cruiseOn?'':'none';mx.style.display=maxAct?'':'none';
     mc.setAttribute('transform','rotate('+(GA0+(GA1-GA0)*clamp(cruiseSet*UF/GE.spdMax,0,1)).toFixed(1)+' 100 100)');
     mx.setAttribute('transform','rotate('+(GA0+(GA1-GA0)*clamp(maxKmh*UF/GE.spdMax,0,1)).toFixed(1)+' 100 100)');}
   {  // v7.9.1 (from v8.0): FSD indicator: blue = active, amber = working on it, red = needs the driver, grey = unavailable. Pill: only when there is something to say.
@@ -4120,7 +4120,7 @@ function updateHUD(dt){
   $('thrF').style.width=(dThr*100).toFixed(0)+'%';$('brkF').style.width=(dBrk*100).toFixed(0)+'%';
   $('vig').style.opacity=(0.3+Math.min(kmh/180,1)*0.5).toFixed(2);
   $('lsLow').classList.toggle('on',lightsEff);$('lsAuto').classList.toggle('on',autoLights);$('lsHigh').classList.toggle('on',highBeam&&lightsEff);
-  $('lsBelt').classList.toggle('on',beltOn);$('beltDr').classList.toggle('on',beltOn);
+  $('beltDr').classList.toggle('on',beltOn);
   $('tbLow').classList.toggle('on',lightsEff);$('tbAuto').classList.toggle('on',autoLights);$('tbHigh').classList.toggle('on',highBeam&&lightsEff);
   {const a=haz?3:sig,l=sigOn&&(a&1)>0,r=sigOn&&(a&2)>0;$('lsSigL').classList.toggle('on',l);$('tbSigL').classList.toggle('on',l);$('lsSigR').classList.toggle('on',r);$('tbSigR').classList.toggle('on',r);$('tbHaz').classList.toggle('on',haz&&sigOn);$('lsHaz').classList.toggle('on',haz&&sigOn);}
   // battery / fuel
@@ -4138,16 +4138,8 @@ function updateHUD(dt){
   const pi=$('mute').checked?ICON_PLAY:ICON_PAUSE;if(pi!==playIcon){playIcon=pi;mediaPlay.forEach(b=>b.innerHTML=pi);}
   $('volWaves').style.opacity=$('mute').checked?0.2:1;
   if(document.activeElement!==$('volRange'))$('volRange').value=$('vol').value;
-  // nav card (next bend)
-  navT++;if(navT%4===1){
-    ensurePoints(car.idx+410);
-    let dir='straight',dist=1600;
-    for(let m=2;m<400;m++){const p=pts[car.idx+m];if(Math.abs(p.k)>0.0018){dir=p.k>0?'left':'right';dist=m*STEP;break;}}
-    $('navArrow').setAttribute('d',NAV_PATH[dir]);$('navDist').textContent=(dir==='straight'?'> ':'')+fmtDist(dist);
-    $('navRoad').textContent=dir==='straight'?'Continue on Slow Road':'Slow Road · '+(dir==='left'?'bend left':'bend right');
-    $('navClock').textContent=fmt12(tod);$('navMin').textContent=Math.floor(tripT/60)+' min';$('navDst').textContent=fmtDist(tripM);
-    $('mapRoad').textContent=biome.name;
-  }
+  // The directions widget was removed; keep the map's biome label in sync.
+  $('mapRoad').textContent=biome.name;
 }
 fitTesla();
 
