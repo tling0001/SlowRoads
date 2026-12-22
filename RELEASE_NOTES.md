@@ -11,7 +11,11 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 ### Rendering
 - Use the latest Three.js release for both WebGPU and WebGL, rather than pinning separate revisions.
 - Keep WebGL available as the fallback when WebGPU is unavailable. The renderer lab also follows the latest Three.js release.
+- Improve Three.js WebGL vehicle material handling so exterior body panels render correctly, and brighten daylight with more vivid surface color grading.
 - Add an experimental, separate Babylon.js driving renderer lab; the main game still uses Three.js.
+- Improve Babylon.js vehicle PBR materials, environment reflections, vertex-color fidelity, and synchronization of dynamic point and vehicle spotlight lighting.
+- Restore Babylon.js roadside posts and reflector details by correctly handling vertex colors and thin-instance bounds.
+- Improve Babylon.js night rendering with adaptive ambient illumination, stronger local lights, and balanced exposure, contrast, and bloom.
 
 ### World generation
 - Prevent roadside rocks, bushes and ground cover from overlapping the road.
