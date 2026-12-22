@@ -27,8 +27,9 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
   const baseColor = TSL.materialColor; // NodeMaterial applies vertexColors automatically.
   const night = TSL.uniform(0);
   const dayAmount = TSL.float(1).sub(TSL.smoothstep(0.12, 0.82, night));
-  const dayBrightness = TSL.float(1).add(dayAmount.mul(0.16));
-  const daySaturation = TSL.float(1).add(dayAmount.mul(0.38));
+  // Keep clear-weather daylight lively without flattening night and storm palettes.
+  const dayBrightness = TSL.float(1.025).add(dayAmount.mul(0.20));
+  const daySaturation = TSL.float(1.08).add(dayAmount.mul(0.48));
   const vividBase = (color) => {
     const luma = TSL.dot(color.rgb, TSL.vec3(0.2126, 0.7152, 0.0722));
     return TSL.mix(TSL.vec3(luma), color.rgb, daySaturation).mul(dayBrightness);
@@ -243,12 +244,16 @@ export function createPostPipeline(THREE, TSL, bloom, ssr, smaa, renderer, scene
   // Port the original filmic shoulder rather than applying a second tone mapper.
   const highlight = TSL.max(output.rgb.sub(0.9), TSL.vec3(0));
   const outputGray = TSL.dot(output.rgb, TSL.vec3(0.2126, 0.7152, 0.0722));
-  const vividOutput = TSL.mix(TSL.vec3(outputGray), output.rgb, 1.20);
+  const vividOutput = TSL.mix(TSL.vec3(outputGray), output.rgb, 1.28);
   const vividHighlight = TSL.max(vividOutput.sub(0.9), TSL.vec3(0));
   const shoulder = TSL.min(vividOutput, TSL.vec3(0.9))
     .add(TSL.vec3(0.1).mul(TSL.float(1).sub(TSL.exp(vividHighlight.mul(-10)))));
+  // Restore a little chroma after the highlight shoulder: compressing bright RGB
+  // channels independently tends to make sunny greens, blues and paint look faded.
+  const shoulderLuma = TSL.dot(shoulder, TSL.vec3(0.2126, 0.7152, 0.0722));
+  const vividShoulder = TSL.mix(TSL.vec3(shoulderLuma), shoulder, 1.22);
   const screen = TSL.screenUV;
-  const vignette = TSL.float(1).sub(TSL.pow(screen.sub(0.5).length().mul(1.35), 2.2).mul(0.28));
+  const vignette = TSL.float(1).sub(TSL.pow(screen.sub(0.5).length().mul(1.35), 2.2).mul(0.18));
   const outputLuma = TSL.dot(output.rgb, TSL.vec3(0.2126, 0.7152, 0.0722));
   const grainVisibility = TSL.float(1).sub(TSL.smoothstep(0.28, 0.78, outputLuma));
   const grain = TSL.fract(
@@ -257,7 +262,7 @@ export function createPostPipeline(THREE, TSL, bloom, ssr, smaa, renderer, scene
       TSL.vec2(12.9898, 78.233)
     )).mul(43758.5453)
   ).sub(0.5).mul(0.0025).mul(grainVisibility);
-  pipeline.outputNode = TSL.vec4(shoulder.mul(vignette).add(TSL.vec3(grain)), output.a);
+  pipeline.outputNode = TSL.vec4(vividShoulder.mul(vignette).add(TSL.vec3(grain)), output.a);
   return {
     pipeline,
     ssrEnabled: !!ssrPass,
