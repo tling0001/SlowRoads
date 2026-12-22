@@ -77,7 +77,10 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
   function geometry(g) {
     let entry = geometryCache.get(g);
     const currentPosition = g.getAttribute('position');
-    if (entry && currentPosition && entry.version === currentPosition.version && entry.count === currentPosition.count) return entry;
+    const signature = [currentPosition?.version, currentPosition?.count,
+      g.getAttribute('normal')?.version, g.getAttribute('uv')?.version,
+      g.getAttribute('color')?.version, g.index?.version].join(':');
+    if (entry && currentPosition && entry.signature === signature) return entry;
     if (entry) { entry.source.dispose(); geometryCache.delete(g); }
     const p = g.getAttribute('position');
     if (!p) return null;
@@ -97,7 +100,7 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
     data.applyToMesh(source, true);
     if (!n) { const normals = []; B.VertexData.ComputeNormals(data.positions, data.indices, normals); source.setVerticesData(B.VertexBuffer.NormalKind, normals); }
     source.setEnabled(false);
-    entry = {source, version:p.version, count:p.count};
+    entry = {source, signature, count:p.count};
     geometryCache.set(g, entry);
     return entry;
   }
@@ -113,6 +116,8 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
     if (!entry || entry.width !== width || entry.height !== height) {
       entry?.texture.dispose();
       const tex = new B.DynamicTexture('game-texture', {width, height}, scene, true);
+      tex.gammaSpace = t.colorSpace === THREE.SRGBColorSpace;
+      tex.anisotropicFilteringLevel = Math.max(1, t.anisotropy || 1);
       entry = {texture:tex, width, height, version:-1};
       textureCache.set(t, entry);
     }
@@ -143,14 +148,19 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
     }
     let out = materialCache.get(m);
     if (!out) {
-      out = new B.StandardMaterial('game-material', scene);
-      out.specularColor = B.Color3.Black();
+      out = (m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) && B.PBRMaterial
+        ? new B.PBRMaterial('game-pbr-material', scene)
+        : new B.StandardMaterial('game-material', scene);
+      if (out instanceof B.StandardMaterial) out.specularColor = B.Color3.Black();
       materialCache.set(m, out);
     }
     const shaderUniforms = m.uniforms || {};
     const shaderFallback = m.isShaderMaterial || m.isRawShaderMaterial;
     const baseColor = m.color || shaderUniforms.horizon?.value || shaderUniforms.color?.value;
-    if (baseColor) out.diffuseColor = color(baseColor);
+    if (baseColor) {
+      out.diffuseColor = color(baseColor);
+      if (out.albedoColor) out.albedoColor = color(baseColor);
+    }
     // Approximate custom Three shader materials until each effect has a native Babylon implementation.
     // Preserve their visible geometry instead of silently dropping the entire object.
     if (shaderFallback) {
@@ -167,11 +177,13 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
       if (m.emissive) out.emissiveColor = color(m.emissive).scale(m.emissiveIntensity ?? 1);
     }
     out.diffuseTexture = texture(m.map);
+    if (out.albedoTexture !== undefined) out.albedoTexture = texture(m.map);
     out.opacityTexture = texture(m.alphaMap);
     out.bumpTexture = texture(m.normalMap || m.bumpMap);
     out.emissiveTexture = texture(m.emissiveMap);
     out.metallicTexture = texture(m.metalnessMap);
     out.useAlphaFromDiffuseTexture = !!m.transparent && !!out.diffuseTexture;
+    if ('useAlphaFromAlbedoTexture' in out) out.useAlphaFromAlbedoTexture = !!m.transparent && !!out.albedoTexture;
     out.alpha = m.opacity ?? 1;
     out.backFaceCulling = m.side !== THREE.DoubleSide;
     out.sideOrientation = m.side === THREE.BackSide ? B.Material.ClockWiseSideOrientation : B.Material.CounterClockWiseSideOrientation;
@@ -184,6 +196,11 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
     out.specularPower = 2 + Math.pow(1 - roughness, 2) * 126;
     out.roughness = roughness;
     out.metallic = metalness;
+    if (m.clearcoat > 0 && out.clearCoat) {
+      out.clearCoat.isEnabled = true;
+      out.clearCoat.intensity = m.clearcoat;
+      out.clearCoat.roughness = m.clearcoatRoughness ?? 0.1;
+    }
     out.alphaCutOff = m.alphaTest || 0;
     out.transparencyMode = m.transparent ? B.Material.MATERIAL_ALPHABLEND : B.Material.MATERIAL_OPAQUE;
     return out;
