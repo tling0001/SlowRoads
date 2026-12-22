@@ -43,6 +43,27 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
   shadows.blurKernel = 16;
   shadows.bias = 0.0005;
   shadows.normalBias = 0.02;
+  // Native Babylon post stack: soft bloom and FXAA are enabled on both backends.
+  let postPipeline = null;
+  try {
+    if (B.DefaultRenderingPipeline) {
+      postPipeline = new B.DefaultRenderingPipeline('slowroads-post', true, scene, [camera]);
+      postPipeline.fxaaEnabled = true;
+      postPipeline.samples = 4;
+      postPipeline.bloomEnabled = true;
+      postPipeline.bloomThreshold = 0.92;
+      postPipeline.bloomWeight = 0.16;
+      postPipeline.bloomKernel = 64;
+      postPipeline.bloomScale = 0.5;
+      postPipeline.imageProcessingEnabled = true;
+      postPipeline.imageProcessing.exposure = 1.04;
+      postPipeline.imageProcessing.contrast = 1.08;
+      postPipeline.imageProcessing.toneMappingEnabled = true;
+    }
+  } catch (error) {
+    console.warn('[SlowRoads Babylon] Native post-processing unavailable:', error);
+    postPipeline = null;
+  }
   const geometryCache = new WeakMap();
   const materialCache = new WeakMap();
   const shadowCasters = new WeakSet();
@@ -111,6 +132,15 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
   }
   function material(m) {
     if (!m) return null;
+    if (Array.isArray(m)) {
+      let multi = materialCache.get(m);
+      if (!multi) {
+        multi = new B.MultiMaterial('game-multi-material', scene);
+        multi.subMaterials = m.map(entry => material(entry));
+        materialCache.set(m, multi);
+      }
+      return multi;
+    }
     let out = materialCache.get(m);
     if (!out) {
       out = new B.StandardMaterial('game-material', scene);
@@ -254,8 +284,9 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
     if (o.isSprite) { syncSprite(o); return; }
     if (o.isPoints) { syncPoints(o); return; }
     if (o.isLine || o.isLineSegments) { syncLines(o); return; }
-    // Shader-only sky and post-processing are not translated yet.
-    if (!o.isMesh || !o.geometry || !o.material || Array.isArray(o.material)) return;
+    // Shader-only post-processing is implemented by Babylon's native pipeline;
+    // custom mesh shaders are represented by the material and sky fallbacks below.
+    if (!o.isMesh || !o.geometry || !o.material) return;
     const g = geometry(o.geometry);
     if (!g) return;
     let item = objects.get(o);
@@ -263,6 +294,13 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
       if (item) item.mesh.dispose();
       const mesh = g.source.clone('game-mesh', null, true);
       mesh.setEnabled(true);
+      if (Array.isArray(o.material) && o.geometry.groups?.length) {
+        mesh.subMeshes = [];
+        for (const group of o.geometry.groups) {
+          new B.SubMesh(group.materialIndex, 0, o.geometry.getAttribute('position').count,
+            group.start, group.count, mesh);
+        }
+      }
       item = {mesh, geometry:g, seen:frame};
       objects.set(o, item);
     }
