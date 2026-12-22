@@ -145,7 +145,9 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
     out.alpha = m.opacity ?? 1;
     out.backFaceCulling = m.side !== THREE.DoubleSide;
     out.sideOrientation = m.side === THREE.BackSide ? B.Material.ClockWiseSideOrientation : B.Material.CounterClockWiseSideOrientation;
-    out.disableLighting = !!m.isMeshBasicMaterial;
+    // Preserve shader fallbacks and unlit/basic materials; do not overwrite the
+    // decisions made above for custom sky and shader-backed surfaces.
+    if (!shaderFallback) out.disableLighting = !!m.isMeshBasicMaterial;
     const roughness = Math.max(0.04, Math.min(1, m.roughness ?? 0.72));
     const metalness = Math.max(0, Math.min(1, m.metalness ?? 0));
     out.specularColor = new B.Color3(0.12 + metalness * 0.58, 0.12 + metalness * 0.58, 0.12 + metalness * 0.58);
@@ -200,12 +202,13 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
         }
         colors.set([r, g, b, 1], i * 4);
       }
-      mesh.setVerticesData(B.VertexBuffer.ColorKind, colors, true, 4);
+      if (mesh.isVerticesDataPresent(B.VertexBuffer.ColorKind)) mesh.updateVerticesData(B.VertexBuffer.ColorKind, colors, false, false);
+      else mesh.setVerticesData(B.VertexBuffer.ColorKind, colors, true, 4);
       mesh.useVertexColors = true;
       mesh.material.useVertexColors = true;
       mesh.material.disableLighting = true;
     } else {
-      mesh.useVertexColors = !!o.material.vertexColors;
+      mesh.useVertexColors = !!o.material.vertexColors || !!o.geometry.getAttribute('color');
     }
     mesh.isVisible = o.material.visible !== false && o.visible !== false;
     mesh.visibility = o.visible ? 1 : 0;
@@ -215,7 +218,7 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
       shadows.addShadowCaster(mesh, true);
       shadowCasters.add(mesh);
     }
-    mesh.useVertexColors = !!o.material.vertexColors;
+    // Keep geometry vertex colors (including the generated sky gradient) enabled.
     // Babylon and Three both use column-major arrays in right-handed mode.
     B.Matrix.FromArrayToRef(o.matrixWorld.elements, 0, matrix);
     mesh.freezeWorldMatrix(matrix.clone());
