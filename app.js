@@ -41,7 +41,7 @@ const canvas=document.getElementById('c');
 const renderer=window.__SLOWROADS_RENDERER;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.setSize(innerWidth,innerHeight);
-if(renderer.shadowMap){renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;}
+if(renderer.shadowMap){renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;}
 if(window.__SLOWROADS_WEBGPU_ACTIVE){
   // The WebGPU render pipeline applies its own filmic shoulder; avoid a second ACES pass.
   renderer.toneMapping=THREE.NoToneMapping;
@@ -725,6 +725,14 @@ function buildChunk(ci,lateralBand=null){
     }
   }
   const nObj=B.id==='city'?8:B.id==='forest'?330:B.id==='hills'?110:B.id==='coastal'?170:B.id==='desert'?85:38;
+  const objDMin=B.id==='city'?6.8:B.id==='forest'?7:8;
+  const objDSpan=B.id==='city'?2.5:Math.max(B.id==='hills'?860:870,terrainExtent-30);
+  const objPower=B.id==='forest'?1.15:B.id==='coastal'?1.25:B.id==='city'?1.1:1.5;
+  const lateralDensity=(count,dMin,dSpan,power)=>{
+    const near=clamp((WORLD_RADIUS-dMin)/dSpan,0,1);
+    return count*Math.pow(near,1/power)/Math.max(1,2*WORLD_RADIUS);
+  };
+  const objCount=decorationOnly?Math.max(1,Math.round(lateralDensity(nObj,objDMin,objDSpan,objPower)*(lateralBand.max-lateralBand.min))):nObj;
   // Check the whole footprint against nearby road segments, not just the
   // lateral offset at the spawn point (curves and large clusters can overlap).
   const roadClear=(x,z,radius,margin=4.5)=>{
@@ -743,7 +751,7 @@ function buildChunk(ci,lateralBand=null){
     if(decorationOnly){
       const bandMin=forcedSide>0?Math.max(0,lateralBand.min):forcedSide<0?lateralBand.min:lateralBand.min;
       const bandMax=forcedSide<0?Math.min(0,lateralBand.max):lateralBand.max;
-      d=bandMax>bandMin?lerp(bandMin,bandMax,Math.pow(rnd(),pw)): (forcedSide||1)*(dMin+Math.pow(rnd(),pw)*dSpan);
+      d=bandMax>bandMin?lerp(bandMin,bandMax,rnd()): (forcedSide||1)*(dMin+Math.pow(rnd(),pw)*dSpan);
     }else{
       const side=forcedSide||(rnd()<0.5?-1:1);
       d=side*(dMin+Math.pow(rnd(),pw)*dSpan);
@@ -765,7 +773,7 @@ function buildChunk(ci,lateralBand=null){
     const y0=lerp(y00,y01,u),y1=lerp(y10,y11,u);
     return {x:x,z:z,y:lerp(y0,y1,fr),d:d};
   };
-  for(let n=0;n<nObj;n++){
+  for(let n=0;n<objCount;n++){
     const P=B.id==='city'?placeAt(6.8,2.5,1.1):(B.id==='forest'?placeAt(7,Math.max(870,terrainExtent-30),1.15):B.id==='hills'?placeAt(8,Math.max(860,terrainExtent-30),1.5):B.id==='coastal'?placeAt(8,Math.max(870,terrainExtent-30),1.25,1):placeAt(8,Math.max(870,terrainExtent-30),1.5)),x=P.x,z=P.z,y=P.y;
     if(decorationOnly?!inBand(P.d):Math.abs(P.d-PLAYER_LATERAL)>WORLD_RADIUS)continue;
     const sc=0.8+rnd()*1.1,yaw=rnd()*6.28,kind=rnd();
@@ -963,7 +971,11 @@ function buildChunk(ci,lateralBand=null){
   }
   // v7.0: ground cover close to the road: grass / scrub tufts, flowers, bushes
   const nCov=B.id==='city'?0:B.id==='forest'?1250:B.id==='desert'?260:B.id==='coastal'?360:220;
-  for(let n=0;n<nCov;n++){
+  const covDMin=B.id==='forest'?5.5:5.8;
+  const covDSpan=Math.max(850,terrainExtent-30);
+  const covPower=B.id==='forest'?1.15:B.id==='coastal'?1.25:1.4;
+  const covCount=decorationOnly?Math.max(1,Math.round(lateralDensity(nCov,covDMin,covDSpan,covPower)*(lateralBand.max-lateralBand.min))):nCov;
+  for(let n=0;n<covCount;n++){
     const P=B.id==='forest'?placeAt(5.5,Math.max(850,terrainExtent-30),1.15):B.id==='coastal'?placeAt(5.8,Math.max(850,terrainExtent-30),1.25,1):placeAt(5.8,Math.max(850,terrainExtent-30),1.4),k=rnd(),sc=0.7+rnd()*0.9;
     if(decorationOnly?!inBand(P.d):Math.abs(P.d)>WORLD_RADIUS)continue;
     if(!roadClear(P.x,P.z,sc*1.5))continue;
