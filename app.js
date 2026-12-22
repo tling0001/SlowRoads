@@ -1743,7 +1743,7 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
       A[0]=ax+(dx-ax)*t0;A[1]=az+(dz-az)*t0;B[0]=bx+(cx-bx)*t0;B[1]=bz+(cz-bz)*t0;
       CC[0]=bx+(cx-bx)*t1;CC[1]=bz+(cz-bz)*t1;D[0]=ax+(dx-ax)*t1;D[1]=az+(dz-az)*t1;
       quadAt(R,i,A,B,CC,D,y+LY[j]+(LY[j+1]-LY[j])*t0,y+LY[j]+(LY[j+1]-LY[j])*t1);
-      const al=z=>z<0?Math.pow(clamp(1+z/PATH_BACK,0,1),1.3):clamp((PATH_LEN-z)/25,0,1),q=R.col,o=i*24,zz=[A[1],B[1],C[1],A[1],C[1],D[1]];
+      const al=z=>z<0?Math.pow(clamp(1+z/PATH_BACK,0,1),1.3):clamp((PATH_LEN-z)/25,0,1),q=R.col,o=i*24,zz=[A[1],B[1],CC[1],A[1],CC[1],D[1]];
       for(let k=0;k<6;k++)q[o+k*4+3]=al(zz[k])*(am||1);
     }
     function wall(R,i,j,d,h){at(A,j,d);at(B,j+1,d);const p=R.pos,o=i*18,y0=LY[j],y1=LY[j+1];
