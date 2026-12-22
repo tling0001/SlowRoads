@@ -11,7 +11,7 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 ### Rendering
 - Use the latest Three.js release for both WebGPU and WebGL, rather than pinning separate revisions.
 - Keep WebGL available as the fallback when WebGPU is unavailable. The renderer lab also follows the latest Three.js release.
-- Document Babylon.js as a possible future renderer; it is not yet integrated.
+- Add an experimental, separate Babylon.js driving renderer lab; the main game still uses Three.js.
 
 ### World generation
 - Prevent roadside rocks, bushes and ground cover from overlapping the road.
