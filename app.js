@@ -2158,6 +2158,7 @@ function setInputMode(mode){
   document.body.classList.toggle('touch-mode',touchMode);
   document.body.classList.toggle('desktop-mode',mode==='keyboard');
   document.body.classList.toggle('tilt-mode',mode==='tilt');
+  fitTesla();
   if(touchPad)touchPad.style.display=mode==='joystick'&&started?'grid':'none';
   if(mode!=='joystick'&&touchPointer!==null){
     for(const k of ['w','s','a','d'])keys[k]=false;
@@ -3929,7 +3930,7 @@ let TSK=1;
 function fitTesla(){
   const W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
   const tilt=document.body.classList.contains('tilt-mode');
-  const pedal=tilt?Math.min(H*0.28,270):0;
+  const pedal=tilt?($('srTiltPedals')?.getBoundingClientRect().height || Math.min(H*0.28,270)):0;
   const available=H-88-24-(tilt?pedal+18:112);
   const ms=clamp(Math.min(W*0.34/460,available/396),0.20,1.15); // fit the right-hand widgets to the remaining height
   document.documentElement.style.setProperty('--ms',ms.toFixed(4));
