@@ -683,6 +683,7 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight
 #ghLink{position:absolute;right:22px;bottom:20px;width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:50%;color:#343a3d;background:rgba(255,255,255,.4);box-shadow:inset 0 0 0 1px rgba(52,58,61,.14);transition:background .25s,transform .25s}
 #ghLink:hover{background:rgba(255,255,255,.75);transform:translateY(-2px)}
 #ghLink svg{width:22px;height:22px}
+#ghLink img{width:25px;height:25px}
 #tesla #tsBgDrive{box-shadow:0 10px 30px rgba(0,0,0,.34),0 0 0 1px rgba(255,255,255,.16)}
 
 #start h1#bigPill{display:inline-flex;align-items:center;gap:.36em;font-size:clamp(34px,7.4vw,92px);line-height:1;height:1.9em;padding:0 .3em 0 .5em;border-radius:1em;text-transform:none;letter-spacing:-.02em;font-weight:600;color:#fff;white-space:nowrap;
@@ -856,7 +857,7 @@ body.tilt-mode #gTach,body.tilt-mode #lblPwr,body.tilt-mode #powerRing,body.tilt
 }
 
 @media(max-height:779px){
- body.tilt-mode #gTach,body.tilt-mode #lblPwr,body.tilt-mode #powerRing,body.tilt-mode #navCard,body.tilt-mode #musicCard,body.tilt-mode #tsMap,body.tilt-mode #tsScreen2{display:none!important}
+ body.tilt-mode #gTach,body.tilt-mode #lblPwr,body.tilt-mode #powerRing,body.tilt-mode #navCard,body.tilt-mode #musicCard,body.tilt-mode #tsMap{display:none!important}
  body.tilt-mode #srTiltPedals{bottom:calc(86px + env(safe-area-inset-bottom))}
 }
 
@@ -1001,8 +1002,23 @@ body.tilt-mode #rightCol{bottom:calc(86px + env(safe-area-inset-bottom) + var(--
 @media(max-width:700px){
   body.tilt-mode{--sr-tilt-pedal-height:clamp(145px,25vh,220px)}
 }
-/* Use the current SlowRoads app mark in the in-game top status pill. */
-#tsProfile img{display:block;width:20px;height:20px;flex:none;object-fit:cover;border-radius:5px;box-shadow:0 2px 7px rgba(0,0,0,.22)}
+/* Keep the in-game vehicle/profile status symbol unchanged; use the app mark on the repository link. */
+#tsProfile svg{width:20px;height:20px;flex:none}
+#ghLink img{display:block;width:25px;height:25px;object-fit:contain;border-radius:6px}
 /* Keep the splash GitHub shortcut in the centered content flow so it cannot
    drift over the edge or collide with the welcome actions at short sizes. */
 #ghLink{position:relative;right:auto;bottom:auto;align-self:center;margin-top:clamp(20px,3vh,30px);flex:none}
+
+/* Correct the park-preview placement in Tilt mode. The earlier rule lost to
+   the more-specific #tesla #rightCol bottom declaration; this selector wins.
+   Keep the preview visible on short displays and constrain its height to the
+   actual free space above the pedals. */
+body.tilt-mode #tesla #rightCol{
+  top:auto!important;
+  bottom:calc(86px + env(safe-area-inset-bottom) + var(--sr-tilt-pedal-height) + 18px)!important;
+  height:min(calc(396px*var(--ms)),calc(100dvh - 86px - env(safe-area-inset-bottom) - var(--sr-tilt-pedal-height) - 42px))!important;
+}
+body.tilt-mode #tesla #tsScreen2{height:100%!important;min-height:0}
+@media(max-height:779px){
+  body.tilt-mode #tesla #tsScreen2{display:block!important}
+}
