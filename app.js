@@ -4409,7 +4409,21 @@ function frame(now){
   followCamera(dt);
   updateAudio(dt);
   updateHUD(dt);
-  if(GFX.render)GFX.render();else renderer.render(scene,camera);
+  try {
+    if(GFX.render)GFX.render();else renderer.render(scene,camera);
+  } catch(error) {
+    if(window.__SLOWROADS_RENDERER_MODE !== 'babylon') throw error;
+    console.error('[SlowRoads Babylon renderer]',error);
+    // Recover rather than leaving the game running with a black canvas.
+    if(!window.__SLOWROADS_BABYLON_FAILED) {
+      window.__SLOWROADS_BABYLON_FAILED=true;
+      try { localStorage.setItem('slowroads.renderer','webgl');
+        sessionStorage.setItem('slowroads.babylonError',String(error?.message||error)); } catch(e) {}
+      const status=document.getElementById('rendererStatus');
+      if(status) status.textContent='Babylon.js failed; switching to WebGL';
+      location.reload();
+    }
+  }
 }
 requestAnimationFrame(frame);
 
