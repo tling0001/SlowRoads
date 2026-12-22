@@ -35,6 +35,7 @@ export async function createBabylonRenderer(canvas, THREE) {
   const sun = new B.DirectionalLight('sun', new B.Vector3(0, -1, 0), scene);
   const geometryCache = new WeakMap();
   const materialCache = new WeakMap();
+  const textureCache = new WeakMap();
   const objects = new Map();
   let frame = 0;
   const matrix = B.Matrix.Identity();
@@ -66,6 +67,35 @@ export async function createBabylonRenderer(canvas, THREE) {
     geometryCache.set(g, entry);
     return entry;
   }
+  // Translate ordinary image-backed Three textures. Shader materials and custom
+  // render targets need dedicated Babylon implementations.
+  function texture(t) {
+    if (!t || !t.image || t.isRenderTargetTexture) return null;
+    const image = t.image;
+    const width = image.width || image.videoWidth;
+    const height = image.height || image.videoHeight;
+    if (!width || !height) return null;
+    let entry = textureCache.get(t);
+    if (!entry || entry.width !== width || entry.height !== height) {
+      entry?.texture.dispose();
+      const tex = new B.DynamicTexture('game-texture', {width, height}, scene, true);
+      entry = {texture:tex, width, height, version:-1};
+      textureCache.set(t, entry);
+    }
+    if (entry.version !== t.version) {
+      const ctx = entry.texture.getContext();
+      try {
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(image, 0, 0, width, height);
+        entry.texture.update(t.flipY !== false);
+        entry.version = t.version;
+      } catch (error) {
+        console.warn('Unable to copy Babylon texture', error);
+        return null;
+      }
+    }
+    return entry.texture;
+  }
   function material(m) {
     if (!m) return null;
     let out = materialCache.get(m);
@@ -78,8 +108,11 @@ export async function createBabylonRenderer(canvas, THREE) {
     // Basic materials are unlit in Three; Babylon needs emissive color when lighting is disabled.
     if (m.isMeshBasicMaterial) out.emissiveColor = color(m.color);
     if (m.emissive) out.emissiveColor = color(m.emissive).scale(m.emissiveIntensity ?? 1);
+    out.diffuseTexture = texture(m.map);
+    out.useAlphaFromDiffuseTexture = !!m.transparent && !!out.diffuseTexture;
     out.alpha = m.opacity ?? 1;
     out.backFaceCulling = m.side !== THREE.DoubleSide;
+    out.sideOrientation = m.side === THREE.BackSide ? B.Material.ClockWiseSideOrientation : B.Material.CounterClockWiseSideOrientation;
     out.disableLighting = !!m.isMeshBasicMaterial;
     out.specularColor = new B.Color3(0.12, 0.12, 0.12);
     out.specularPower = 32;
