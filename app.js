@@ -3975,13 +3975,17 @@ function runStartupGraphicsTest(levels,applyQuality){
   const order=['low','medium','high','ultra'].filter(name=>levels[name]);
   const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
   (async()=>{
+    // Keep the benchmark out of boot and road generation. Quality changes can
+    // trigger expensive renderer reconfiguration while the first chunks build.
+    while(!started||!roadIsReady())await nextFrame();
+    for(let i=0;i<90;i++)await nextFrame();
     let best='low';
     applyQuality('low');
-    for(let i=0;i<45;i++)await nextFrame();
+    for(let i=0;i<30;i++)await nextFrame();
     for(const name of order){
       applyQuality(name);
       const start=performance.now();let frames=0,now=start;
-      while(frames<90){await nextFrame();frames++;now=performance.now();}
+      while(frames<60){await nextFrame();frames++;now=performance.now();}
       if(frames*1000/Math.max(1,now-start)>=30)best=name;
       else break;
     }
