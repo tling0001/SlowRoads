@@ -9,8 +9,8 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 ## [9.5.0] - 2026-12-22
 
 ### Dashboard follow-up
-- Keep the GitHub logo on the welcome link and use it on the in-game SlowRoads repository pill.
-- Scale right-side widgets to available screen height, accounting for tilt pedals and the music card; recalculate when switching control modes.
+- Keep the GitHub logo on the welcome link and the SlowRoads icon on the in-game repository pill.
+- Scale right-side widgets to available screen height, accounting for tilt pedals and the music card; reserve clearance below the top HUD controls and recalculate when switching control modes.
 
 ### Rendering and vehicle visuals
 - Restore the original lit terrain material for every biome, including desert and tundra, removing the special unlit ground-material path and its manual day/night tint.
