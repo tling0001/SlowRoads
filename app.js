@@ -3931,8 +3931,8 @@ function fitTesla(){
   const W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
   const tilt=document.body.classList.contains('tilt-mode');
   const pedal=tilt?($('srTiltPedals')?.getBoundingClientRect().height || Math.min(H*0.28,270)):0;
-  const available=H-88-24-(tilt?pedal+18:112);
-  const ms=clamp(Math.min(W*0.34/460,available/396),0.20,1.15); // fit the right-hand widgets to the remaining height
+  const available=H-88-72-(tilt?pedal+18:124);
+  const ms=clamp(Math.min(W*0.34/460,available/396),0.05,1.15); // fit the right-hand widgets to the remaining height
   document.documentElement.style.setProperty('--ms',ms.toFixed(4));
   TSK=ms*dpr;
   const mc=$('mapCv');mc.width=Math.round(460*TSK);mc.height=Math.round(396*TSK);
