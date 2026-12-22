@@ -413,7 +413,32 @@ function quadColor(out,rel,n2,ad,jit){
   out.offsetHSL(0,0,jit*0.05);
   return out;
 }
+let warnedNonFiniteGeometry=false;
 function makeMesh(pos,col,mat,cast,receive,lat,nrm,coastDir){
+  // Procedural geometry is assembled from many independently generated
+  // decorations. A single invalid sample must not poison the whole mesh's
+  // bounding sphere and make it disappear from every renderer.
+  const finiteAttribute=(src,fallback)=>{
+    if(!src)return src;
+    let clean=null;
+    for(let i=0;i<src.length;i++){
+      if(!Number.isFinite(src[i])){
+        if(!clean)clean=new src.constructor(src);
+        clean[i]=fallback;
+      }
+    }
+    return clean||src;
+  };
+  const rawPos=pos;
+  pos=finiteAttribute(pos,0);
+  col=finiteAttribute(col,0.5);
+  nrm=finiteAttribute(nrm,0);
+  lat=finiteAttribute(lat,0);
+  coastDir=finiteAttribute(coastDir,0);
+  if(pos!==rawPos&&!warnedNonFiniteGeometry){
+    warnedNonFiniteGeometry=true;
+    console.warn('[SlowRoads] Replaced non-finite procedural vertex data before computing mesh bounds.');
+  }
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));
   g.setAttribute('color',new THREE.BufferAttribute(col,3));
@@ -724,7 +749,7 @@ function buildChunk(ci,lateralBand=null){
       }
     }
   }
-  const nObj=B.id==='city'?8:B.id==='forest'?330:B.id==='hills'?110:B.id==='coastal'?170:B.id==='desert'?85:38;
+  const nObj=B.id==='city'?8:B.id==='forest'?330:B.id==='hills'?145:B.id==='coastal'?170:B.id==='desert'?85:38;
   const objDMin=B.id==='city'?6.8:B.id==='forest'?7:8;
   const objDSpan=B.id==='city'?2.5:Math.max(B.id==='hills'?860:870,terrainExtent-30);
   const objPower=B.id==='forest'?1.15:B.id==='coastal'?1.25:B.id==='city'?1.1:1.5;
@@ -791,10 +816,12 @@ function buildChunk(ci,lateralBand=null){
       }else if(kind<0.985){bushGrp(D,x,y,z,sc*1.45,rnd,[0.10,0.29,0.10]);deco.push({x:x,z:z,s:sc*1.4,yaw:yaw,k:'bush'});}
       else{const bs=(2+rnd()*2)*sc,rh=(1.2+rnd()*1.2)*sc;rockCluster(D,x,y,z,bs,rh,yaw,[0.48,0.52,0.46],rnd);obs.push({x:x,z:z,r:bs*0.5,k:'rock',b:bs,h:rh,yaw:yaw});}
     }else if(B.id==='hills'){
-      if(kind<0.88){
-        treeBroad(D,x,y,z,sc*0.95,yaw,rnd,rnd()<0.08);
+      // Savanna should read as open grassland, not a distant hedge of trees:
+      // spread broad-canopy trees among visible stone outcrops.
+      if(kind<0.70){
+        treeBroad(D,x,y,z,sc*(0.82+rnd()*0.28),yaw,rnd,rnd()<0.12);
         obs.push({x:x,z:z,r:0.38*sc,k:"tree",s:sc,yaw:yaw});
-      }else{const bs=(2+rnd()*2)*sc,rh=(1.2+rnd()*1.2)*sc;rockCluster(D,x,y,z,bs,rh,yaw,[0.56,0.57,0.56],rnd);obs.push({x:x,z:z,r:bs*0.5,k:"rock",b:bs,h:rh,yaw:yaw});}
+      }else{const bs=(2.2+rnd()*3.2)*sc,rh=(1.1+rnd()*1.7)*sc;rockCluster(D,x,y,z,bs,rh,yaw,[0.56,0.57,0.54],rnd);obs.push({x:x,z:z,r:bs*0.5,k:"rock",b:bs,h:rh,yaw:yaw});}
     }else if(B.id==='snow'){
       if(kind<0.85){
         treePine(D,x,y,z,sc,yaw,rnd,true);
