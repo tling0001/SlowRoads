@@ -6,6 +6,21 @@ The heading version must exactly match package.json.
 GitHub Actions extracts only the matching section and uses it as the release body.
 -->
 
+## [9.1.0] - 2026-12-21
+
+### Rendering
+- Use the latest Three.js release for both WebGPU and WebGL, rather than pinning separate revisions.
+- Keep WebGL available as the fallback when WebGPU is unavailable. The renderer lab also follows the latest Three.js release.
+- Document Babylon.js as a possible future renderer; it is not yet integrated.
+
+### World generation
+- Prevent roadside rocks, bushes and ground cover from overlapping the road.
+- Increase City building setbacks and check building footprints against nearby road segments.
+
+### Branding and release
+- Update the Slow Roads icon.
+- Bump the desktop application version to 9.1.0.
+
 ## [9.0.0] - 2026-12-19
 
 ### Rendering and graphics
