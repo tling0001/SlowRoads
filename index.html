@@ -258,7 +258,7 @@
       <button data-q="ultra">Ultra<small>Maximum range and detail</small></button>
     </div>
     <div class="lbl"><span>World detail distance</span><span id="worldDistanceValue">600 m</span></div>
-    <input type="range" id="worldDistance" min="250" max="800" step="25" value="250" aria-label="World detail distance">
+    <input type="range" id="worldDistance" min="150" max="800" step="25" value="250" aria-label="World detail distance">
     <h4>Generative rendering</h4>
     <label class="eden-toggle"><input type="checkbox" id="edenLiveToggle"><span><b>Photorealistic generative rendering</b><small>Experimental AI rendering · off by default</small></span></label>
     <div id="edenLiveStatus" role="status">Off · procedural Three.js graphics active</div>
@@ -274,7 +274,7 @@
   <h3>Environment</h3>
   <div class="lbl"><span>Biome</span></div>
   <div class="seg" id="biomeSeg">
-    <button data-b="hills" class="on">Hills</button><button data-b="forest">Forest</button><button data-b="desert">Desert</button><button data-b="snow">Snow</button><button data-b="coastal">Coastal</button><button data-b="city">City</button>
+    <button data-b="hills" class="on">Hills</button><button data-b="forest">Forest</button><button data-b="desert">Desert</button><button data-b="snow">Arctic</button><button data-b="coastal">Coastal</button><button data-b="city">City</button>
   </div>
   <div class="lbl"><span>Curve density</span><span id="curveVal">100%</span></div>
   <input type="range" id="curve" min="0" max="200" step="5" value="100">
@@ -370,7 +370,7 @@
    <p class="sr-setup-eyebrow">STEP 2 OF 3 · GRAPHICS</p><h2>Set your visual quality</h2><p class="sr-setup-subtitle">Choose a preset directly. SlowRoads will use it as-is—there is no performance benchmark.</p>
    <div class="sr-setup-options sr-setup-quality">
     <button type="button" data-setup-quality="low"><b>Low</b><small>Fastest · lighter detail</small></button><button type="button" data-setup-quality="medium"><b>Medium</b><small>Balanced visuals</small></button><button type="button" data-setup-quality="high"><b>High</b><small>Sharper, farther scenery</small></button><button type="button" data-setup-quality="ultra"><b>Ultra</b><small>Maximum visual settings</small></button>
-   </div><div class="sr-setup-range"><div><label for="setupWorldDistance">World detail distance</label><b><span id="setupWorldDistanceValue">250</span> m</b></div><input id="setupWorldDistance" type="range" min="250" max="800" step="25" value="250"><small>How far from the car nearby scenery stays detailed.</small></div>
+   </div><div class="sr-setup-range"><div><label for="setupWorldDistance">World detail distance</label><b><span id="setupWorldDistanceValue">250</span> m</b></div><input id="setupWorldDistance" type="range" min="150" max="800" step="25" value="250"><small>How far from the car nearby scenery stays detailed.</small></div>
   </section>
   <section data-setup-step="2" hidden>
    <p class="sr-setup-eyebrow">STEP 3 OF 3 · PERFORMANCE</p><h2>Fine-tune your vehicle</h2><p class="sr-setup-subtitle">Set handling and power to match your driving style. 100% is factory tuning.</p>
