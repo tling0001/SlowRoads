@@ -990,7 +990,10 @@ function disposeChunk(ch){for(const m of ch.meshes){scene.remove(m);if(!m.userDa
 function clearChunks(){for(const ch of chunks.values())disposeChunk(ch);chunks.clear();fastBuild=false;}
 function updateChunks(){
   ROAD_DEBUG.updateCalls++;ROAD_DEBUG.lastUpdate=performance.now();
+  // Settings can be applied during startup, before the procedural road/player exists.
+  if(!car||!Array.isArray(pts)||pts.length<2)return;
   const roadI=clamp(car.idx|0,0,Math.max(0,pts.length-2)),rp=pts[roadI],rq=pts[roadI+1];
+  if(!rp||!rq||!Number.isFinite(rp.x)||!Number.isFinite(rq.x))return;
   const rsx=rq.x-rp.x,rsz=rq.z-rp.z,rl=Math.hypot(rsx,rsz)||1;
   const rt=clamp(((car.x-rp.x)*rsx+(car.z-rp.z)*rsz)/(rl*rl),0,1);
   const rcx=rp.x+rsx*rt,rcz=rp.z+rsz*rt;
@@ -1727,10 +1730,10 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
       }
       gGeo.attributes.position.needsUpdate=true;gGeo.computeVertexNormals();
     }
-    const A=[0,0],B=[0,0],C=[0,0],D=[0,0];
+    const A=[0,0],B=[0,0],CC=[0,0],D=[0,0];
     function at(out,j,d){out[0]=LX[j]+NX[j]*d;out[1]=LZ[j]+NZ[j]*d;return out;}
     function band(R,i,j,d1,d2,y){ // flat strip between lateral offsets d1..d2 over segment j..j+1
-      at(A,j,d1);at(B,j,d2);at(C,j+1,d2);at(D,j+1,d1);quadAt(R,i,A,B,C,D,y+LY[j],y+LY[j+1]);
+      at(A,j,d1);at(B,j,d2);at(CC,j+1,d2);at(D,j+1,d1);quadAt(R,i,A,B,C,D,y+LY[j],y+LY[j+1]);
     }
     // v7.5: clipped strip - a band between two fixed distances ahead of the car (clip interpolated inside the segment), so the FSD lines have a steady start and end and never pop segment by segment
     function bandClip(R,i,j,d1,d2,y,zs,ze,am){
@@ -1738,8 +1741,8 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
       let t0=clamp((zs-z0)/(z1-z0),0,1),t1=clamp((ze-z0)/(z1-z0),0,1);if(t0>t1){const t=t0;t0=t1;t1=t;}
       const ax=LX[j]+NX[j]*d1,az=LZ[j]+NZ[j]*d1,bx=LX[j]+NX[j]*d2,bz=LZ[j]+NZ[j]*d2,cx=LX[j+1]+NX[j+1]*d2,cz=LZ[j+1]+NZ[j+1]*d2,dx=LX[j+1]+NX[j+1]*d1,dz=LZ[j+1]+NZ[j+1]*d1;
       A[0]=ax+(dx-ax)*t0;A[1]=az+(dz-az)*t0;B[0]=bx+(cx-bx)*t0;B[1]=bz+(cz-bz)*t0;
-      C[0]=bx+(cx-bx)*t1;C[1]=bz+(cz-bz)*t1;D[0]=ax+(dx-ax)*t1;D[1]=az+(dz-az)*t1;
-      quadAt(R,i,A,B,C,D,y+LY[j]+(LY[j+1]-LY[j])*t0,y+LY[j]+(LY[j+1]-LY[j])*t1);
+      CC[0]=bx+(cx-bx)*t1;CC[1]=bz+(cz-bz)*t1;D[0]=ax+(dx-ax)*t1;D[1]=az+(dz-az)*t1;
+      quadAt(R,i,A,B,CC,D,y+LY[j]+(LY[j+1]-LY[j])*t0,y+LY[j]+(LY[j+1]-LY[j])*t1);
       const al=z=>z<0?Math.pow(clamp(1+z/PATH_BACK,0,1),1.3):clamp((PATH_LEN-z)/25,0,1),q=R.col,o=i*24,zz=[A[1],B[1],C[1],A[1],C[1],D[1]];
       for(let k=0;k<6;k++)q[o+k*4+3]=al(zz[k])*(am||1);
     }
@@ -2484,7 +2487,8 @@ $('carReset').onclick=()=>{Object.assign(cust,CDEF,{veh:cust.veh,pt:cust.pt});ap
 applyCust(false);
 
 /* Mandatory first-run setup. Graphics presets are applied directly; no benchmark runs. */
-let setupComplete=false;
+let setupComplete=false,setupRequested=false,setupRelax=false;
+let showSetupWizard=()=>{};
 try{setupComplete=localStorage.getItem('slowroads.setup.v1')==='1';}catch(e){}
 (function initFirstRunSetup(){
   const root=document.getElementById('firstRunSetup');if(!root)return;
@@ -2512,6 +2516,7 @@ try{setupComplete=localStorage.getItem('slowroads.setup.v1')==='1';}catch(e){}
     if(input){input.value=tune[k];input.addEventListener('input',()=>{tune[k]=Number(input.value);if(value)value.textContent=tune[k]+'%';});}
     if(value)value.textContent=tune[k]+'%';
   });
+  showSetupWizard=()=>{root.hidden=false;select('[data-setup-vehicle]','setupVehicle',cust.veh);select('[data-setup-power]','setupPower',cust.pt);select('[data-setup-quality]','setupQuality',qualityChoice);if(color)color.value=cust.body;if(worldValue&&worldInput)worldValue.textContent=worldInput.value;sync();};
   back.addEventListener('click',()=>{if(step>0){step--;sync();}});
   next.addEventListener('click',()=>{
     if(step<2){step++;sync();return;}
@@ -2521,18 +2526,13 @@ try{setupComplete=localStorage.getItem('slowroads.setup.v1')==='1';}catch(e){}
     if(typeof GFX.setQuality==='function')GFX.setQuality(qualityChoice);
     try{localStorage.setItem('slowroads.setup.v1','1');}catch(e){}
     setupComplete=true;root.hidden=true;
+    if(setupRequested){const relax=setupRelax;setupRequested=false;startGame(relax);}
   });
-  if(!setupComplete){
-    root.hidden=false;
-    select('[data-setup-vehicle]','setupVehicle',cust.veh);
-    select('[data-setup-power]','setupPower',cust.pt);
-    select('[data-setup-quality]','setupQuality',qualityChoice);
-    if(color)color.value=cust.body;
-    if(worldValue&&worldInput)worldValue.textContent=worldInput.value;
-    sync();
-  }
+  root.hidden=true;
+  if(!setupComplete)showSetupWizard();
 })();
-const ROAD_DEBUG={startedAt:0,lastUpdate:0,updateCalls:0,buildAttempts:0,buildSuccesses:0,buildErrors:0,lastBuildMs:0,lastBuildIndex:null,lastError:'',lastFrame:0,lastHudUpdate:0};
+const ROAD_DEBUG_ENABLED=new URLSearchParams(location.search).get('debug')==='n';
+const ROAD_DEBUG={startedAt:0;lastUpdate:0,updateCalls:0,buildAttempts:0,buildSuccesses:0,buildErrors:0,lastBuildMs:0,lastBuildIndex:null,lastError:'',lastFrame:0,lastHudUpdate:0};
 let roadGenerationOverlay=null;
 function roadGenerationStatus(){
   const ci=Math.floor(car.idx/N),ch=chunks.get(ci);
@@ -2549,7 +2549,7 @@ function slowRoadsDiagnostics(){
   const r=roadGenerationStatus();
   return {time:new Date().toISOString(),renderer:window.__SLOWROADS_RENDERER_MODE||'webgl',started,setupComplete,inputMode,quality:(()=>{try{return localStorage.getItem('slowroads.gfx')}catch(e){return null}})(),device:{userAgent:navigator.userAgent,cores:navigator.hardwareConcurrency||null,memoryGB:navigator.deviceMemory||null,viewport:[innerWidth,innerHeight],pixelRatio:devicePixelRatio},road:r,build:{calls:ROAD_DEBUG.updateCalls,attempts:ROAD_DEBUG.buildAttempts,successes:ROAD_DEBUG.buildSuccesses,errors:ROAD_DEBUG.buildErrors,lastBuildMs:ROAD_DEBUG.lastBuildMs,lastBuildIndex:ROAD_DEBUG.lastBuildIndex,lastError:ROAD_DEBUG.lastError,lastUpdateAgeMs:ROAD_DEBUG.lastUpdate?Math.round(performance.now()-ROAD_DEBUG.lastUpdate):null},world:{detailRadius:WORLD_RADIUS,terrainExtent:typeof terrainExtent==='number'?terrainExtent:null,pointsGenerated:pts.length}};
 }
-window.getSlowRoadsDiagnostics=slowRoadsDiagnostics;
+if(ROAD_DEBUG_ENABLED)window.getSlowRoadsDiagnostics=slowRoadsDiagnostics;
 window.addEventListener('error',event=>{
   ROAD_DEBUG.lastError='Uncaught: '+String(event.message||event.error||'unknown error')+(event.filename?' @ '+event.filename.split('/').pop()+':'+event.lineno:'');
   console.error('[SlowRoads diagnostics] uncaught error',event.error||event.message);
@@ -2571,7 +2571,8 @@ function updateRoadGenerationOverlay(){
     roadGenerationOverlay.setAttribute('role','status');
     roadGenerationOverlay.setAttribute('aria-live','polite');
     roadGenerationOverlay.innerHTML='<div class="roadGenerating-card"><span class="roadGenerating-spinner"></span><strong>Generating road…</strong><small>Preparing the road ahead</small><div class="road-debug"><b>Loading diagnostics</b><pre></pre><button type="button">Copy diagnostics</button></div></div>';
-    const panel=roadGenerationOverlay.querySelector('.road-debug'),copy=panel.querySelector('button');
+    const panel=roadGenerationOverlay.querySelector('.road-debug');panel.hidden=!ROAD_DEBUG_ENABLED;
+    const copy=panel.querySelector('button');
     copy.addEventListener('click',async()=>{
       const report=JSON.stringify(slowRoadsDiagnostics(),null,2);
       try{await navigator.clipboard.writeText(report);copy.textContent='Copied';}
@@ -2587,7 +2588,10 @@ function updateRoadGenerationOverlay(){
   }
 }
 function startGame(relax){
-  if(started||!setupComplete)return;started=true;ROAD_DEBUG.startedAt=performance.now();
+  if(started)return;
+  if(!setupRequested){setupRequested=true;setupRelax=!!relax;showSetupWizard();return;}
+  if(!setupComplete){showSetupWizard();return;}
+  setupRequested=false;started=true;ROAD_DEBUG.startedAt=performance.now();
   if(touchMode&&touchPad)touchPad.style.display='grid';
   const pedals=document.getElementById('srTiltPedals');if(pedals)pedals.hidden=inputMode!=='tilt';
   $('start').classList.add('gone');
@@ -4100,7 +4104,7 @@ function savedGraphicsQuality(levels){
     WORLD_RADIUS=clamp(Number(value)||600,250,800);
     if(worldValue)worldValue.textContent=Math.round(WORLD_RADIUS)+' m';
     try{localStorage.setItem('slowroads.worldDistance',String(WORLD_RADIUS));}catch(e){}
-    clearChunks();updateChunks();
+    clearChunks();if(started)updateChunks();
   }
   let savedWorld=250;try{const raw=localStorage.getItem('slowroads.worldDistance');if(raw!==null){const v=Number(raw);if(v>=250&&v<=800)savedWorld=v;}}catch(e){}
   if(worldRange){worldRange.value=String(savedWorld);worldRange.addEventListener('input',()=>{if(worldValue)worldValue.textContent=worldRange.value+' m';});worldRange.addEventListener('change',()=>setWorldDistance(worldRange.value));}
