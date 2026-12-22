@@ -304,6 +304,7 @@ const terrainMat=WEBGPU_SURFACES?WEBGPU_SURFACES.terrain:(new THREE.MeshLambertM
 const roadMat=WEBGPU_SURFACES?WEBGPU_SURFACES.road:(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.9,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));gfxPatch(roadMat,'road');
 const lineMat=WEBGPU_SURFACES?WEBGPU_SURFACES.line:(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.75,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));gfxPatch(lineMat,'line');
 const decorMat=WEBGPU_SURFACES?WEBGPU_SURFACES.decor:(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));gfxPatch(decorMat,'decor');
+const CITY_GLOW_MAT=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,toneMapped:false,fog:false});
 if(WEBGPU_SURFACES)WEBGPU_SURFACES.bindState(GFX);
 // Keep coastal water on the renderer's simplest supported material path.
  // The custom TSL water node has repeatedly failed to compile/render on some
@@ -700,7 +701,7 @@ function buildChunk(ci){
       }
     }
   }
-  const nObj=B.id==='city'?8:B.id==='forest'?330:B.id==='hills'?110:B.id==='coastal'?70:B.id==='desert'?28:38;
+  const nObj=B.id==='city'?8:B.id==='forest'?330:B.id==='hills'?110:B.id==='coastal'?170:B.id==='desert'?85:38;
   // Check the whole footprint against nearby road segments, not just the
   // lateral offset at the spawn point (curves and large clusters can overlap).
   const roadClear=(x,z,radius,margin=4.5)=>{
@@ -721,7 +722,7 @@ function buildChunk(ci){
     return {x:x,z:z,y:terrY(Math.abs(d),by,x,z),d:d};
   };
   for(let n=0;n<nObj;n++){
-    const P=B.id==='city'?placeAt(6.8,2.5,1.1):(B.id==='forest'?placeAt(7,560,1.15):B.id==='hills'?placeAt(8,520,1.5):B.id==='coastal'?placeAt(8,125,1.3,1):placeAt(8,180,1.6)),x=P.x,z=P.z,y=P.y;
+    const P=B.id==='city'?placeAt(6.8,2.5,1.1):(B.id==='forest'?placeAt(7,560,1.15):B.id==='hills'?placeAt(8,520,1.5):B.id==='coastal'?placeAt(8,540,1.25,1):placeAt(8,540,1.5)),x=P.x,z=P.z,y=P.y;
     if(Math.abs(P.d)>WORLD_RADIUS)continue;
     const sc=0.8+rnd()*1.1,yaw=rnd()*6.28,kind=rnd();
     // Rock clusters extend beyond their central boulder; reserve their full
@@ -758,6 +759,7 @@ function buildChunk(ci){
     }
   }
   if(B.id==='city'){
+    const cityGlow={p:[],c:[],n:[]};
     const facades=[C(0xb8b3a9),C(0xaaaeb0),C(0xd0c7b8),C(0x87969b),C(0xc4b7a5),C(0x9eaaa7)];
     const windows=[C(0x172b39),C(0x263e4d),C(0x405b68),C(0x637a80)];
     const trims=[C(0xddd7ca),C(0x777f82),C(0x4c565a)];
@@ -805,6 +807,7 @@ function buildChunk(ci){
             // Recessed dark glazing with a raised concrete/metal surround and mullions.
             addBox(D,fx,wy,fz,windowW+0.18,windowH+0.18,0.13,yaw,trim);
             addBox(D,fx,wy,fz+Math.cos(yaw)*(side*0.075),windowW,windowH,0.045,yaw,windows[(fl+wx)%windows.length]);
+            if(rnd()<(fl===0?0.22:0.16))addBox(cityGlow,fx,wy,fz+Math.cos(yaw)*(side*0.115),windowW*0.82,windowH*0.78,0.025,yaw,C(rnd()<0.72?0xffd995:0x9edfff));
             // Offset reflective pane strip and deeper side jambs break the flat, repeated window grid.
             addBox(D,fx-windowW*0.23,wy,fz+Math.cos(yaw)*(side*0.105),windowW*0.12,windowH*0.88,0.025,yaw,C(0x82969a));
             addBox(D,fx,wy,fz+Math.cos(yaw)*(side*0.11),0.055,windowH,0.035,yaw,C(0x8b9697));
@@ -825,6 +828,10 @@ function buildChunk(ci){
         addBox(D,doorX,baseY+1.1,streetZ+Math.cos(yaw)*side*0.08,1.05,2.0,0.08,yaw,C(0x293941));
         addBox(D,x,baseY+2.52,streetZ+Math.cos(yaw)*side*0.13,Math.min(w*0.82,7.4),0.48,0.18,yaw,shopColor);
         addBox(D,x,baseY+2.84,streetZ+Math.cos(yaw)*side*0.18,Math.min(w*0.84,7.6),0.1,0.1,yaw,C(0xe1d9c8));
+        // Bright storefront sign panels and accent strips remain legible at night.
+        const signW=Math.min(w*0.72,6.4),signZ=streetZ+Math.cos(yaw)*side*0.235;
+        addBox(cityGlow,x,baseY+2.54,signZ,signW,0.28,0.035,yaw,C([0xffbd58,0x55d9e8,0xff6f91,0x9be36d,0xb49aff][Math.floor(rnd()*5)]));
+        if(rnd()<0.55)addBox(cityGlow,x,baseY+2.25,signZ,signW*0.72,0.055,0.04,yaw,C(0xffe8ae));
         if(rnd()<0.7){
           const awning=C([0x9c493d,0x477b83,0xc4a05c,0x6c805e][Math.floor(rnd()*4)]);
           addBox(D,x,baseY+2.1,streetZ+Math.cos(yaw)*side*0.42,Math.min(w*0.78,6.5),0.13,0.78,yaw,awning);
@@ -850,8 +857,8 @@ function buildChunk(ci){
     }
     // Low- and mid-rise neighbourhood blocks continue well beyond the street frontage.
     // They are generated with their road chunk, so the city fills in progressively as the player approaches.
-    for(const ring of [30,62,108,170,250,350,500,700]){
-      for(let r=2;r<N;r+=8){
+    for(const ring of [30,62,108,170,250,350,460,560]){
+      for(let r=2;r<N;r+=4){
         const p=pts[i0+r],q=pts[i0+r+1],t=0.25+rnd()*0.5,hh=lerp(p.h,q.h,t);
         const bx=lerp(p.x,q.x,t),bz=lerp(p.z,q.z,t),baseY=lerp(p.y,q.y,t)-0.06;
         for(const side of [-1,1]){
@@ -868,6 +875,7 @@ function buildChunk(ci){
               const lx=col*w*0.27,fx=x+Math.cos(hh)*lx+Math.sin(hh)*side*d*0.5;
               const fz=z-Math.sin(hh)*lx+Math.cos(hh)*side*d*0.5;
               addBox(D,fx,yy,fz,w*0.17,1.15,0.1,hh,windows[(floor+col+3)%windows.length]);
+              if(rnd()<0.19)addBox(cityGlow,fx,yy,fz+side*0.065,w*0.12,0.78,0.035,hh,C(rnd()<0.7?0xffd38b:0x9cddff));
             }
           }
           obs.push({x:x,z:z,r:Math.max(w,d)*0.48,k:'building',s:1,w:w,h:h,d:d,yaw:hh});
@@ -909,9 +917,9 @@ function buildChunk(ci){
     }
   }
   // v7.0: ground cover close to the road: grass / scrub tufts, flowers, bushes
-  const nCov=B.id==='city'?0:B.id==='forest'?820:B.id==='desert'?65:B.id==='coastal'?110:140;
+  const nCov=B.id==='city'?0:B.id==='forest'?820:B.id==='desert'?150:B.id==='coastal'?220:140;
   for(let n=0;n<nCov;n++){
-    const P=B.id==='forest'?placeAt(5.5,470,1.15):B.id==='coastal'?placeAt(5.8,58,1.25,1):placeAt(5.8,210,1.4),k=rnd(),sc=0.7+rnd()*0.9;
+    const P=B.id==='forest'?placeAt(5.5,470,1.15):B.id==='coastal'?placeAt(5.8,470,1.25,1):placeAt(5.8,500,1.4),k=rnd(),sc=0.7+rnd()*0.9;
     if(Math.abs(P.d)>WORLD_RADIUS)continue;
     if(!roadClear(P.x,P.z,sc*1.5))continue;
     if(B.id==='forest'){
@@ -935,6 +943,7 @@ function buildChunk(ci){
     }
   }
   if(D.p.length) meshes.push(makeMesh(new Float32Array(D.p),new Float32Array(D.c),decorMat,true,true,null,new Float32Array(D.n)));
+  if(B.id==='city'&&cityGlow.p.length){const glow=makeMesh(new Float32Array(cityGlow.p),new Float32Array(cityGlow.c),CITY_GLOW_MAT,false,false,null,new Float32Array(cityGlow.n));glow.userData.shared=true;meshes.push(glow);}
   const postSets=[];
   for(const side of [-1,1]){
     const items=postItems.filter(o=>o.side===side);
