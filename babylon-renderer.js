@@ -158,7 +158,102 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
     out.transparencyMode = m.transparent ? B.Material.MATERIAL_ALPHABLEND : B.Material.MATERIAL_OPAQUE;
     return out;
   }
+  function syncSprite(o) {
+    let item = objects.get(o);
+    if (!item || item.kind !== 'sprite') {
+      item?.mesh.dispose();
+      const mesh = B.MeshBuilder.CreatePlane('game-sprite', {size:1}, scene);
+      const mat = new B.StandardMaterial('game-sprite-material', scene);
+      mat.disableLighting = true;
+      mat.backFaceCulling = false;
+      mesh.material = mat;
+      mesh.billboardMode = B.Mesh.BILLBOARDMODE_ALL;
+      mesh.isPickable = false;
+      item = {mesh, kind:'sprite', seen:frame};
+      objects.set(o, item);
+    }
+    const mesh = item.mesh, mat = mesh.material;
+    const m = o.material;
+    const map = texture(m.map);
+    mat.diffuseTexture = map;
+    mat.opacityTexture = map && m.transparent ? map : null;
+    mat.emissiveTexture = map;
+    mat.diffuseColor = color(m.color);
+    mat.emissiveColor = color(m.color);
+    mat.alpha = (m.opacity ?? 1) * (map ? 1 : 1);
+    mat.useAlphaFromDiffuseTexture = !!m.transparent;
+    mat.transparencyMode = m.transparent ? B.Material.MATERIAL_ALPHABLEND : B.Material.MATERIAL_OPAQUE;
+    mat.disableDepthWrite = m.depthWrite === false;
+    mesh.position.set(o.matrixWorld.elements[12], o.matrixWorld.elements[13], o.matrixWorld.elements[14]);
+    const scale = new B.Vector3(), rotation = new B.Quaternion(), position = new B.Vector3();
+    B.Matrix.FromArray(o.matrixWorld.elements).decompose(scale, rotation, position);
+    mesh.scaling.set(scale.x, scale.y, 1);
+    mesh.isVisible = o.visible !== false && m.visible !== false;
+    item.seen = frame;
+  }
+  function syncPoints(o) {
+    const g = geometry(o.geometry);
+    if (!g) return;
+    let item = objects.get(o);
+    if (!item || item.geometry !== g) {
+      item?.mesh.dispose();
+      const mesh = g.source.clone('game-points', null, true);
+      mesh.setEnabled(true);
+      mesh.material = new B.StandardMaterial('game-points-material', scene);
+      mesh.material.disableLighting = true;
+      mesh.material.pointsCloud = true;
+      mesh.material.pointSize = Math.max(1, o.material.size || 1);
+      mesh.material.diffuseColor = color(o.material.color);
+      mesh.material.emissiveColor = color(o.material.color);
+      mesh.material.alpha = o.material.opacity ?? 1;
+      mesh.material.disableDepthWrite = o.material.depthWrite === false;
+      mesh.isPickable = false;
+      item = {mesh, geometry:g, kind:'points', seen:frame};
+      objects.set(o, item);
+    }
+    item.seen = frame;
+    item.mesh.material.pointSize = Math.max(1, o.material.size || 1);
+    item.mesh.material.alpha = o.material.opacity ?? 1;
+    item.mesh.isVisible = o.visible !== false && o.material.visible !== false;
+    B.Matrix.FromArrayToRef(o.matrixWorld.elements, 0, matrix);
+    item.mesh.freezeWorldMatrix(matrix.clone());
+  }
+  function syncLines(o) {
+    const p = o.geometry?.getAttribute('position');
+    if (!p) return;
+    const draw = o.geometry.drawRange || {start:0,count:Infinity};
+    const start = Math.max(0, draw.start || 0);
+    const end = Math.min(p.count, Number.isFinite(draw.count) ? start + draw.count : p.count);
+    const points = [];
+    for (let i = start; i < end; i++) points.push(new B.Vector3(p.getX(i), p.getY(i), p.getZ(i)));
+    const paths = [];
+    if (o.isLineSegments) {
+      for (let i = 0; i + 1 < points.length; i += 2) paths.push([points[i], points[i + 1]]);
+    } else if (points.length > 1) paths.push(points);
+    let item = objects.get(o);
+    if (!paths.length) {
+      if (item) item.mesh.isVisible = false;
+      return;
+    }
+    if (!item || item.kind !== 'lines' || item.count !== paths.length || item.pathLengths !== paths.map(x=>x.length).join(',')) {
+      item?.mesh.dispose();
+      const mesh = B.MeshBuilder.CreateLineSystem('game-lines', {lines:paths, updatable:true, useVertexAlpha:true}, scene);
+      item = {mesh, kind:'lines', count:paths.length, pathLengths:paths.map(x=>x.length).join(','), seen:frame};
+      objects.set(o, item);
+    } else {
+      B.MeshBuilder.CreateLineSystem('game-lines-update', {lines:paths, instance:item.mesh, useVertexAlpha:true}, scene);
+    }
+    item.seen = frame;
+    item.mesh.color = color(o.material.color);
+    item.mesh.alpha = o.material.opacity ?? 1;
+    item.mesh.isVisible = o.visible !== false && o.material.visible !== false;
+    B.Matrix.FromArrayToRef(o.matrixWorld.elements, 0, matrix);
+    item.mesh.freezeWorldMatrix(matrix.clone());
+  }
   function syncObject(o) {
+    if (o.isSprite) { syncSprite(o); return; }
+    if (o.isPoints) { syncPoints(o); return; }
+    if (o.isLine || o.isLineSegments) { syncLines(o); return; }
     // Shader-only sky and post-processing are not translated yet.
     if (!o.isMesh || !o.geometry || !o.material || Array.isArray(o.material)) return;
     const g = geometry(o.geometry);
