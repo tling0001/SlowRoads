@@ -895,7 +895,7 @@ function buildChunk(ci,lateralBand=null){
           const w=9+rnd()*10,d=9+rnd()*12,off=side*(ring+rnd()*12);
           if(decorationOnly&&!inBand(off))continue;
           const x=bx-Math.cos(hh)*off,z=bz+Math.sin(hh)*off;
-          if(Math.abs(off)+Math.max(w,d)>WORLD_RADIUS||!roadClear(x,z,Math.hypot(w,d)*0.5,5))continue;
+          if((decorationOnly?Math.abs(off-PLAYER_LATERAL)+Math.max(w,d):Math.abs(off)+Math.max(w,d))>WORLD_RADIUS||!roadClear(x,z,Math.hypot(w,d)*0.5,5))continue;
           const floors=1+Math.floor(rnd()*5),h=floors*3.0;
           const facade=facades[Math.floor(rnd()*facades.length)],trim=trims[Math.floor(rnd()*trims.length)];
           addBox(D,x,baseY+h*0.5,z,w,h,d,hh,facade);
@@ -988,7 +988,7 @@ function buildChunk(ci,lateralBand=null){
     im.instanceMatrix.needsUpdate=true;scene.add(im);meshes.push(im);
     postSets.push({im:im,items:items});
   }
-  return {ci:ci,meshes:meshes,obs:obs,deco:deco,posts:postSets,coverage:lateralBand||{min:-WORLD_RADIUS,max:WORLD_RADIUS}};
+  return {ci:ci,meshes:meshes,obs:obs,deco:deco,posts:postSets,coverage:lateralBand||{min:PLAYER_LATERAL-WORLD_RADIUS,max:PLAYER_LATERAL+WORLD_RADIUS}};
 }
 function disposeChunk(ch){for(const m of ch.meshes){scene.remove(m);if(!m.userData.shared)m.geometry.dispose();}}
 const lateralDecorQueue=[];
