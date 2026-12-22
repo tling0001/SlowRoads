@@ -4037,7 +4037,7 @@ function setMode(m){
   VZ.tgt=m==='park'?1:0;
   if(m==='drive'){VZ.idle=99;MP.idle=99;VZ.fT=VZ.tT=0;lidLabels();}   // pulling away shuts the frunk / trunk   // leaving park: any dragged view eases back to normal right away
 }
-let apRot='';const apIcons=[$('tsApI').firstElementChild,$('navAp').firstElementChild];
+let apRot='';const apIcon=$('tsApI')?.firstElementChild;const apIcons=apIcon?[apIcon]:[];
 function updateHUD(dt){
   if(dashDirty){buildTach();dashDirty=false;dRpm=PW.isEV?0:0.11;hudForce=true;}
   const v=Math.abs(car.vf),kmh=v*3.6;
@@ -4091,7 +4091,7 @@ function updateHUD(dt){
   $('gearV').textContent=gTxt;
   $('gearBox').style.display='none';   // v8.1: the gear number lives at the bottom of the RPM gauge now
   if(GE.tach&&GE.tach.gear&&GE.tach.gs!==gTxt){GE.tach.gs=gTxt;GE.tach.gear.textContent=gTxt;}
-  $('navAp').classList.toggle('on',auto);
+  // The directions widget (and its navAp icon) was removed; touchscreen autopilot remains.
   $('chipAuto').classList.toggle('on',auto);
   $('chipPwr').style.display=PW.isEV?'none':'';$('regen').classList.toggle('hidden',!PW.isEV);
   const maxAct=auto&&maxOn;
