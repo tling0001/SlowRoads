@@ -734,7 +734,7 @@ function buildChunk(ci){
     return {x:x,z:z,y:lerp(y0,y1,fr),d:d};
   };
   for(let n=0;n<nObj;n++){
-    const P=B.id==='city'?placeAt(6.8,2.5,1.1):(B.id==='forest'?placeAt(7,560,1.15):B.id==='hills'?placeAt(8,520,1.5):B.id==='coastal'?placeAt(8,540,1.25,1):placeAt(8,540,1.5)),x=P.x,z=P.z,y=P.y;
+    const P=B.id==='city'?placeAt(6.8,2.5,1.1):(B.id==='forest'?placeAt(7,870,1.15):B.id==='hills'?placeAt(8,860,1.5):B.id==='coastal'?placeAt(8,870,1.25,1):placeAt(8,870,1.5)),x=P.x,z=P.z,y=P.y;
     if(Math.abs(P.d)>WORLD_RADIUS)continue;
     const sc=0.8+rnd()*1.1,yaw=rnd()*6.28,kind=rnd();
     // Rock clusters extend beyond their central boulder; reserve their full
@@ -869,7 +869,7 @@ function buildChunk(ci){
     }
     // Low- and mid-rise neighbourhood blocks continue well beyond the street frontage.
     // They are generated with their road chunk, so the city fills in progressively as the player approaches.
-    for(const ring of [30,62,108,170,250,350,460,560]){
+    for(const ring of [30,62,108,170,250,350,460,560,680,800,875]){
       for(let r=2;r<N;r+=4){
         const p=pts[i0+r],q=pts[i0+r+1],t=0.25+rnd()*0.5,hh=lerp(p.h,q.h,t);
         const bx=lerp(p.x,q.x,t),bz=lerp(p.z,q.z,t),baseY=lerp(p.y,q.y,t)-0.06;
@@ -929,9 +929,9 @@ function buildChunk(ci){
     }
   }
   // v7.0: ground cover close to the road: grass / scrub tufts, flowers, bushes
-  const nCov=B.id==='city'?0:B.id==='forest'?820:B.id==='desert'?150:B.id==='coastal'?220:140;
+  const nCov=B.id==='city'?0:B.id==='forest'?1250:B.id==='desert'?260:B.id==='coastal'?360:220;
   for(let n=0;n<nCov;n++){
-    const P=B.id==='forest'?placeAt(5.5,470,1.15):B.id==='coastal'?placeAt(5.8,470,1.25,1):placeAt(5.8,500,1.4),k=rnd(),sc=0.7+rnd()*0.9;
+    const P=B.id==='forest'?placeAt(5.5,850,1.15):B.id==='coastal'?placeAt(5.8,850,1.25,1):placeAt(5.8,850,1.4),k=rnd(),sc=0.7+rnd()*0.9;
     if(Math.abs(P.d)>WORLD_RADIUS)continue;
     if(!roadClear(P.x,P.z,sc*1.5))continue;
     if(B.id==='forest'){
@@ -2507,7 +2507,8 @@ function updateRoadWarn(dt,g){
   if(m!==RW.mode)setRoadWarn(m);
   if(!m){stopWarnSound('danger','road');return;}
   RW.t=(auto&&AP.wait)?0:RW.t+dt;RW.beep-=dt;
-  if(RW.beep<=0){playWarnSound('danger',0.25,'road');RW.beep=0.25;}
+  if(RW.mode===1){if(RW.beep<=0){playWarnSound('danger',0.25,'road');RW.beep=0.25;}}
+  else{RW.beep=0;stopWarnSound('danger','road');}
   // Keep the warning active without automatically resetting the car.
 }
 /* v6.9: parking-sensor style proximity: nearest solid things around the car box, in the car's local frame (x = left, z = forward) */
