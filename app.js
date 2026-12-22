@@ -989,6 +989,7 @@ function buildChunk(ci){
 function disposeChunk(ch){for(const m of ch.meshes){scene.remove(m);if(!m.userData.shared)m.geometry.dispose();}}
 function clearChunks(){for(const ch of chunks.values())disposeChunk(ch);chunks.clear();fastBuild=false;}
 function updateChunks(){
+  ROAD_DEBUG.updateCalls++;ROAD_DEBUG.lastUpdate=performance.now();
   const roadI=clamp(car.idx|0,0,Math.max(0,pts.length-2)),rp=pts[roadI],rq=pts[roadI+1];
   const rsx=rq.x-rp.x,rsz=rq.z-rp.z,rl=Math.hypot(rsx,rsz)||1;
   const rt=clamp(((car.x-rp.x)*rsx+(car.z-rp.z)*rsz)/(rl*rl),0,1);
@@ -1003,9 +1004,19 @@ function updateChunks(){
   let budget=biome.id==='city'?1:2;
   for(let d=0;d<=Math.max(AHEAD,BACK)&&budget>0;d++){
     const a=cc+d;
-    if(a<=hi&&!chunks.has(a)){chunks.set(a,buildChunk(a));budget--;}
+    if(a<=hi&&!chunks.has(a)){
+      ROAD_DEBUG.buildAttempts++;ROAD_DEBUG.lastBuildIndex=a;const t0=performance.now();
+      try{const built=buildChunk(a);chunks.set(a,built);ROAD_DEBUG.buildSuccesses++;ROAD_DEBUG.lastBuildMs=Math.round(performance.now()-t0);ROAD_DEBUG.lastError='';}
+      catch(error){ROAD_DEBUG.buildErrors++;ROAD_DEBUG.lastBuildMs=Math.round(performance.now()-t0);ROAD_DEBUG.lastError=String(error&&error.stack||error);console.error('[SlowRoads road chunk '+a+']',error);}
+      budget--;
+    }
     const b=cc-d;
-    if(d>0&&b>=lo&&!chunks.has(b)&&budget>0){chunks.set(b,buildChunk(b));budget--;}
+    if(d>0&&b>=lo&&!chunks.has(b)&&budget>0){
+      ROAD_DEBUG.buildAttempts++;ROAD_DEBUG.lastBuildIndex=b;const t0=performance.now();
+      try{const built=buildChunk(b);chunks.set(b,built);ROAD_DEBUG.buildSuccesses++;ROAD_DEBUG.lastBuildMs=Math.round(performance.now()-t0);ROAD_DEBUG.lastError='';}
+      catch(error){ROAD_DEBUG.buildErrors++;ROAD_DEBUG.lastBuildMs=Math.round(performance.now()-t0);ROAD_DEBUG.lastError=String(error&&error.stack||error);console.error('[SlowRoads road chunk '+b+']',error);}
+      budget--;
+    }
   }
   fastBuild=false;
 }
@@ -2520,14 +2531,28 @@ try{setupComplete=localStorage.getItem('slowroads.setup.v1')==='1';}catch(e){}
     sync();
   }
 })();
+const ROAD_DEBUG={startedAt:0,lastUpdate:0,updateCalls:0,buildAttempts:0,buildSuccesses:0,buildErrors:0,lastBuildMs:0,lastBuildIndex:null,lastError:'',lastFrame:0,lastHudUpdate:0};
 let roadGenerationOverlay=null;
-function roadIsReady(){
+function roadGenerationStatus(){
   const ci=Math.floor(car.idx/N),ch=chunks.get(ci);
-  return !!(ch&&ch.meshes&&ch.meshes.some(m=>m&&m.geometry&&m.geometry.attributes&&m.geometry.attributes.position&&m.geometry.attributes.position.count>=6));
+  let meshCount=0,vertexCount=0,roadMeshVertices=0;
+  if(ch&&Array.isArray(ch.meshes))for(const m of ch.meshes){
+    if(!m||!m.geometry)continue;
+    const p=m.geometry.attributes&&m.geometry.attributes.position;
+    if(p&&p.count){meshCount++;vertexCount+=p.count;if(m.material===roadMat)roadMeshVertices=p.count;}
+  }
+  return {ready:!!(ch&&ch.meshes&&ch.meshes.some(m=>m&&m.geometry&&m.geometry.attributes&&m.geometry.attributes.position&&m.geometry.attributes.position.count>=6)),chunkIndex:ci,chunkExists:!!ch,meshCount,vertexCount,roadMeshVertices,points:pts.length,chunkCount:chunks.size,roadIndex:car.idx,frames:ROAD_DEBUG.lastFrame};
 }
+function roadIsReady(){return roadGenerationStatus().ready;}
+function slowRoadsDiagnostics(){
+  const r=roadGenerationStatus();
+  return {time:new Date().toISOString(),renderer:window.__SLOWROADS_RENDERER_MODE||'webgl',started,setupComplete,inputMode,quality:(()=>{try{return localStorage.getItem('slowroads.gfx')}catch(e){return null}})(),device:{userAgent:navigator.userAgent,cores:navigator.hardwareConcurrency||null,memoryGB:navigator.deviceMemory||null,viewport:[innerWidth,innerHeight],pixelRatio:devicePixelRatio},road:r,build:{calls:ROAD_DEBUG.updateCalls,attempts:ROAD_DEBUG.buildAttempts,successes:ROAD_DEBUG.buildSuccesses,errors:ROAD_DEBUG.buildErrors,lastBuildMs:ROAD_DEBUG.lastBuildMs,lastBuildIndex:ROAD_DEBUG.lastBuildIndex,lastError:ROAD_DEBUG.lastError,lastUpdateAgeMs:ROAD_DEBUG.lastUpdate?Math.round(performance.now()-ROAD_DEBUG.lastUpdate):null},world:{detailRadius:WORLD_RADIUS,terrainExtent:typeof terrainExtent==='number'?terrainExtent:null,pointsGenerated:pts.length}};
+}
+window.getSlowRoadsDiagnostics=slowRoadsDiagnostics;
 function updateRoadGenerationOverlay(){
   if(!started)return;
-  if(roadIsReady()){
+  const status=roadGenerationStatus();
+  if(status.ready){
     if(roadGenerationOverlay){roadGenerationOverlay.classList.add('done');const el=roadGenerationOverlay;roadGenerationOverlay=null;setTimeout(()=>el.remove(),420);}
     return;
   }
@@ -2536,12 +2561,24 @@ function updateRoadGenerationOverlay(){
     roadGenerationOverlay.id='roadGenerating';
     roadGenerationOverlay.setAttribute('role','status');
     roadGenerationOverlay.setAttribute('aria-live','polite');
-    roadGenerationOverlay.innerHTML='<div class="roadGenerating-card"><span class="roadGenerating-spinner"></span><strong>Generating road…</strong><small>Preparing the road ahead</small></div>';
+    roadGenerationOverlay.innerHTML='<div class="roadGenerating-card"><span class="roadGenerating-spinner"></span><strong>Generating road…</strong><small>Preparing the road ahead</small><div class="road-debug"><b>Loading diagnostics</b><pre></pre><button type="button">Copy diagnostics</button></div></div>';
+    const panel=roadGenerationOverlay.querySelector('.road-debug'),copy=panel.querySelector('button');
+    copy.addEventListener('click',async()=>{
+      const report=JSON.stringify(slowRoadsDiagnostics(),null,2);
+      try{await navigator.clipboard.writeText(report);copy.textContent='Copied';}
+      catch(e){const area=document.createElement('textarea');area.value=report;document.body.appendChild(area);area.select();try{document.execCommand('copy');copy.textContent='Copied';}catch(_){copy.textContent='Select console report';}area.remove();}
+    });
     document.body.appendChild(roadGenerationOverlay);
+  }
+  if(performance.now()-ROAD_DEBUG.lastHudUpdate>500){
+    ROAD_DEBUG.lastHudUpdate=performance.now();
+    const report=slowRoadsDiagnostics(),pre=roadGenerationOverlay.querySelector('.road-debug pre'),head=roadGenerationOverlay.querySelector('.road-debug b');
+    head.textContent=ROAD_DEBUG.lastError?'Road build error':'Waiting for first road chunk';
+    pre.textContent='Renderer: '+report.renderer+' · Mode: '+report.inputMode+'\nRoad chunk: '+status.chunkIndex+' · present: '+status.chunkExists+'\nMeshes: '+status.meshCount+' · vertices: '+status.vertexCount+'\nChunks: '+status.chunkCount+' · points: '+status.points+'\nBuilds: '+ROAD_DEBUG.buildSuccesses+'/'+ROAD_DEBUG.buildAttempts+' · errors: '+ROAD_DEBUG.buildErrors+'\nLast build: '+ROAD_DEBUG.lastBuildMs+' ms'+(ROAD_DEBUG.lastError?'\nError: '+ROAD_DEBUG.lastError:'');
   }
 }
 function startGame(relax){
-  if(started||!setupComplete)return;started=true;
+  if(started||!setupComplete)return;started=true;ROAD_DEBUG.startedAt=performance.now();
   if(touchMode&&touchPad)touchPad.style.display='grid';
   const pedals=document.getElementById('srTiltPedals');if(pedals)pedals.hidden=inputMode!=='tilt';
   $('start').classList.add('gone');
@@ -3256,8 +3293,18 @@ const orb={yaw:0,pitch:0,drag:false,idle:0,ret:false,lx:0,ly:0};
 let orbitPointer=null;
 window.addEventListener('contextmenu',e=>{if(orb.drag)e.preventDefault();});
 window.addEventListener('pointerdown',e=>{
-  if(e.pointerType==='touch'||e.button!==2)return;
   const target=e.target;
+  if(e.pointerType==='touch'){
+    // In tilt mode a one-finger drag orbits the camera, just like desktop right-drag.
+    // Keep this separate from tilt steering and ignore all interactive HUD/pedal controls.
+    if(inputMode!=='tilt'||!started||orb.drag)return;
+    if(target?.closest?.('button,a,input,select,textarea,[role="button"],[data-act],#menuBtn,#gfxPanel,#srTiltPedals,#start:not(.gone)'))return;
+    if(target!==canvas&&!target?.closest?.('#hud'))return;
+    orb.drag=true;orb.ret=false;orb.lx=e.clientX;orb.ly=e.clientY;orbitPointer=e.pointerId;
+    try{target.setPointerCapture?.(e.pointerId);}catch(_){}
+    e.preventDefault();return;
+  }
+  if(e.button!==2)return;
   if(target?.closest?.('button,a,input,select,textarea,[role="button"],[data-act],#menuBtn,#gfxPanel,#start:not(.gone)'))return;
   // The HUD has pointer-transparent areas; accept the game canvas and non-interactive overlays above it.
   if(target!==canvas&&!target?.closest?.('#hud'))return;
@@ -4533,7 +4580,7 @@ function savedGraphicsQuality(levels){
 
 let last=performance.now(),fpsN=0,fpsT=0;const fpsEl=document.getElementById('fpsVal');
 function frame(now){
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame);ROAD_DEBUG.lastFrame++;
   fpsN++;fpsT+=now-(frame.p||now);frame.p=now;
   if(fpsT>=500){fpsEl.textContent=Math.round(fpsN*1000/fpsT);const gf=document.getElementById('gfxFps');if(gf)gf.textContent=fpsEl.textContent+' FPS';fpsN=0;fpsT=0;}
   const dt=Math.min((now-last)/1000,0.05);last=now;
