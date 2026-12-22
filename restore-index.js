@@ -8,6 +8,7 @@ fs.mkdirSync(distDirectory, { recursive: true });
 // experiment is an additional standalone page and must be copied explicitly;
 // otherwise Vercel's dist output omits it and serves a 404 for /webgpu-lab.html.
 for (const file of [
+  'assets/slowroads-icon.svg',
   'index.html',
   'style.css',
   'app.js',
@@ -20,6 +21,7 @@ for (const file of [
   if (!fs.existsSync(source)) {
     throw new Error(`Required website asset is missing: ${file}`);
   }
+  fs.mkdirSync(path.dirname(path.join(distDirectory, file)), { recursive: true });
   fs.copyFileSync(source, path.join(distDirectory, file));
 }
 
