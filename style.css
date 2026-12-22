@@ -938,3 +938,10 @@ body.touch-mode .vtypes button{
 .sr-setup-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:30px;padding-top:18px;border-top:1px solid rgba(255,255,255,.1)}.sr-setup-footer span{font-size:10px;color:rgba(255,255,255,.4);text-align:center}.sr-setup-footer button{min-width:108px;padding:12px 17px;border:1px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(255,255,255,.08);color:#fff;font:600 12px Inter,sans-serif;cursor:pointer}.sr-setup-footer button:last-child{border-color:#fff;background:#fff;color:#141922}.sr-setup-footer button:disabled{opacity:.3;cursor:default}
 @media(max-width:560px){.sr-setup{padding:10px}.sr-setup-card{max-height:calc(100dvh - 20px);padding:20px;border-radius:22px}.sr-setup-vehicles button{padding:10px 8px}.sr-setup-options button small{font-size:9px}.sr-setup-quality{grid-template-columns:repeat(2,minmax(0,1fr))}.sr-setup-tuning{grid-template-columns:1fr 1fr}.sr-setup-footer span{display:none}.sr-setup-footer button{flex:1}}
 @media(max-height:650px){.sr-setup-card{max-height:calc(100dvh - 16px);padding:18px}.sr-setup-progress{margin:14px 0 18px}.sr-setup-subtitle{margin-bottom:14px}.sr-setup h3{margin-top:12px}.sr-setup-footer{margin-top:18px}}
+
+/* Road-generation diagnostics */
+#roadGenerating .roadGenerating-card{width:min(460px,calc(100vw - 32px));max-height:min(82vh,760px);overflow:auto}
+#roadGenerating .road-debug{margin-top:16px;padding-top:13px;border-top:1px solid rgba(255,255,255,.13);text-align:left}
+#roadGenerating .road-debug b{display:block;margin-bottom:8px;font-size:11px;letter-spacing:.04em;color:#a9d6ff}
+#roadGenerating .road-debug pre{max-height:180px;overflow:auto;margin:0 0 11px;white-space:pre-wrap;overflow-wrap:anywhere;font:10px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;color:rgba(255,255,255,.68)}
+#roadGenerating .road-debug button{padding:8px 12px;border:1px solid rgba(255,255,255,.22);border-radius:9px;background:rgba(255,255,255,.08);color:#fff;font:600 11px Inter,sans-serif;cursor:pointer}
