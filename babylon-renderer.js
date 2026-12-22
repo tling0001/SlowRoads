@@ -1,0 +1,150 @@
+// Experimental Babylon.js backend. Mirrors the live game scene, not the renderer lab.
+// Three.js remains the simulation/scene authoring API; Babylon owns the canvas.
+export async function createBabylonRenderer(canvas, THREE) {
+  if (!window.BABYLON) {
+    await new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/babylonjs@latest/babylon.js';
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('Could not load Babylon.js'));
+      document.head.appendChild(script);
+    });
+  }
+  const B = window.BABYLON;
+  const engine = new B.Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true });
+  const scene = new B.Scene(engine);
+  scene.useRightHandedSystem = true;
+  const camera = new B.FreeCamera('game-camera', B.Vector3.Zero(), scene);
+  camera.rotationQuaternion = B.Quaternion.Identity();
+  scene.activeCamera = camera;
+  const ambient = new B.HemisphericLight('ambient', new B.Vector3(0, 1, 0), scene);
+  const sun = new B.DirectionalLight('sun', new B.Vector3(0, -1, 0), scene);
+  const geometryCache = new WeakMap();
+  const materialCache = new WeakMap();
+  const objects = new Map();
+  let frame = 0;
+  const matrix = B.Matrix.Identity();
+  const color = (c, fallback = 1) => c ? new B.Color3(c.r, c.g, c.b) : new B.Color3(fallback, fallback, fallback);
+  function geometry(g) {
+    let entry = geometryCache.get(g);
+    if (entry) return entry;
+    const p = g.getAttribute('position');
+    if (!p) return null;
+    const data = new B.VertexData();
+    data.positions = Array.from(p.array);
+    const n = g.getAttribute('normal');
+    if (n) data.normals = Array.from(n.array);
+    const uv = g.getAttribute('uv');
+    if (uv) data.uvs = Array.from(uv.array);
+    const col = g.getAttribute('color');
+    if (col && col.itemSize === 3) {
+      data.colors = [];
+      for (let i = 0; i < col.count; i++) data.colors.push(col.getX(i), col.getY(i), col.getZ(i), 1);
+    }
+    data.indices = g.index ? Array.from(g.index.array) : Array.from({length:p.count}, (_, i) => i);
+    const source = new B.Mesh('geometry', scene);
+    data.applyToMesh(source, true);
+    if (!n) source.createNormals(true);
+    source.setEnabled(false);
+    entry = {source, version:p.version, count:p.count};
+    geometryCache.set(g, entry);
+    return entry;
+  }
+  function material(m) {
+    if (!m) return null;
+    let out = materialCache.get(m);
+    if (!out) {
+      out = new B.StandardMaterial('game-material', scene);
+      out.specularColor = B.Color3.Black();
+      materialCache.set(m, out);
+    }
+    if (m.color) out.diffuseColor = color(m.color);
+    if (m.emissive) out.emissiveColor = color(m.emissive).scale(m.emissiveIntensity ?? 1);
+    out.alpha = m.opacity ?? 1;
+    out.backFaceCulling = m.side !== THREE.DoubleSide;
+    out.disableLighting = !!m.isMeshBasicMaterial;
+    out.specularColor = new B.Color3(0.12, 0.12, 0.12);
+    out.specularPower = 32;
+    return out;
+  }
+  function syncObject(o) {
+    // Shader-only sky and post-processing are not translated yet.
+    if (!o.isMesh || !o.geometry || !o.material || Array.isArray(o.material) ||
+        o.material.isShaderMaterial || o.material.isRawShaderMaterial) return;
+    const g = geometry(o.geometry);
+    if (!g) return;
+    let item = objects.get(o);
+    if (!item || item.geometry !== g) {
+      if (item) item.mesh.dispose();
+      const mesh = g.source.clone('game-mesh', null, true);
+      mesh.setEnabled(true);
+      item = {mesh, geometry:g, seen:frame};
+      objects.set(o, item);
+    }
+    item.seen = frame;
+    const mesh = item.mesh;
+    mesh.material = material(o.material);
+    mesh.isVisible = o.material.visible !== false;
+    // Babylon and Three both use column-major arrays in right-handed mode.
+    matrix.copyFromArray(o.matrixWorld.elements);
+    mesh.freezeWorldMatrix(matrix.clone());
+    if (o.isInstancedMesh) {
+      // Reuse a single mesh and GPU thin instances for repeated scenery.
+      const count = o.count;
+      if (count > 0) {
+        const buf = new Float32Array(count * 16);
+        for (let i = 0; i < count; i++) {
+          const local = new B.Matrix();
+          B.Matrix.FromArrayToRef(o.instanceMatrix.array, i * 16, local);
+          local.multiplyToRef(matrix, local);
+          local.copyToArray(buf, i * 16);
+        }
+        mesh.unfreezeWorldMatrix();
+        mesh.freezeWorldMatrix(B.Matrix.Identity());
+        mesh.thinInstanceSetBuffer('matrix', buf, 16, true);
+      } else mesh.isVisible = false;
+    }
+  }
+  const renderer = {
+    domElement: canvas,
+    shadowMap: {enabled:false, autoUpdate:false},
+    capabilities: {isWebGL2:false, getMaxAnisotropy:()=>1},
+    setPixelRatio(r) { engine.setHardwareScalingLevel(1 / Math.max(0.5, r)); },
+    setSize(w,h) { canvas.style.width=w+'px'; canvas.style.height=h+'px'; engine.resize(); },
+    render(world, view) {
+      frame++;
+      world.updateMatrixWorld(true);
+      view.updateMatrixWorld(true);
+      camera.position.set(view.position.x, view.position.y, view.position.z);
+      camera.rotationQuaternion.copyFromFloats(view.quaternion.x, view.quaternion.y, view.quaternion.z, view.quaternion.w);
+      camera.fov = view.fov * Math.PI / 180;
+      camera.minZ = view.near;
+      camera.maxZ = view.far;
+      if (world.background?.isColor) {
+        const c = world.background;
+        scene.clearColor = new B.Color4(c.r,c.g,c.b,1);
+      }
+      if (world.fog) {
+        scene.fogMode = B.Scene.FOGMODE_EXP2;
+        scene.fogDensity = world.fog.density || 0;
+        scene.fogColor = color(world.fog.color);
+      }
+      world.traverseVisible(o => {
+        if (o.isHemisphereLight) {
+          ambient.diffuse = color(o.color); ambient.groundColor = color(o.groundColor);
+          ambient.intensity = o.intensity;
+        } else if (o.isDirectionalLight) {
+          const p=o.position, t=o.target.position;
+          sun.direction.set(t.x-p.x,t.y-p.y,t.z-p.z);
+          sun.diffuse=color(o.color); sun.intensity=o.intensity;
+        } else syncObject(o);
+      });
+      for (const [o,item] of objects) {
+        if (item.seen !== frame) { item.mesh.dispose(); objects.delete(o); }
+      }
+      scene.render();
+    },
+    dispose() { scene.dispose(); engine.dispose(); }
+  };
+  return renderer;
+}
