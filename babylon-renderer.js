@@ -34,19 +34,30 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
   camera.rotationQuaternion = B.Quaternion.Identity();
   scene.activeCamera = camera;
   const ambient = new B.HemisphericLight('ambient', new B.Vector3(0, 1, 0), scene);
+  ambient.intensity = 1.12;
   const sun = new B.DirectionalLight('sun', new B.Vector3(0, -1, 0), scene);
+  sun.intensity = 1.08;
+  sun.position.set(-40, 90, -35);
+  const shadows = new B.ShadowGenerator(2048, sun);
+  shadows.useBlurExponentialShadowMap = true;
+  shadows.blurKernel = 16;
+  shadows.bias = 0.0005;
+  shadows.normalBias = 0.02;
   const geometryCache = new WeakMap();
   const materialCache = new WeakMap();
+  const shadowCasters = new WeakSet();
   const textureCache = new WeakMap();
   const objects = new Map();
   let frame = 0;
   const matrix = B.Matrix.Identity();
-  scene.clearColor = new B.Color4(0.55, 0.73, 0.88, 1);
-  scene.ambientColor = new B.Color3(0.25, 0.25, 0.25);
+  scene.clearColor = new B.Color4(0.64, 0.81, 0.94, 1);
+  scene.ambientColor = new B.Color3(0.34, 0.34, 0.34);
   const color = (c, fallback = 1) => c ? new B.Color3(c.r, c.g, c.b) : new B.Color3(fallback, fallback, fallback);
   function geometry(g) {
     let entry = geometryCache.get(g);
-    if (entry) return entry;
+    const currentPosition = g.getAttribute('position');
+    if (entry && currentPosition && entry.version === currentPosition.version && entry.count === currentPosition.count) return entry;
+    if (entry) { entry.source.dispose(); geometryCache.delete(g); }
     const p = g.getAttribute('position');
     if (!p) return null;
     const data = new B.VertexData();
@@ -106,24 +117,46 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
       out.specularColor = B.Color3.Black();
       materialCache.set(m, out);
     }
-    if (m.color) out.diffuseColor = color(m.color);
-    // Basic materials are unlit in Three; Babylon needs emissive color when lighting is disabled.
-    if (m.isMeshBasicMaterial) out.emissiveColor = color(m.color);
-    if (m.emissive) out.emissiveColor = color(m.emissive).scale(m.emissiveIntensity ?? 1);
+    const shaderUniforms = m.uniforms || {};
+    const shaderFallback = m.isShaderMaterial || m.isRawShaderMaterial;
+    const baseColor = m.color || shaderUniforms.horizon?.value || shaderUniforms.color?.value;
+    if (baseColor) out.diffuseColor = color(baseColor);
+    // Approximate custom Three shader materials until each effect has a native Babylon implementation.
+    // Preserve their visible geometry instead of silently dropping the entire object.
+    if (shaderFallback) {
+      out.disableLighting = true;
+      out.emissiveColor = color(shaderUniforms.horizon?.value || shaderUniforms.color?.value || m.color, 0.72);
+      out.diffuseColor = B.Color3.White();
+    } else if (m.isMeshBasicMaterial) {
+      out.emissiveColor = color(m.color);
+      out.disableLighting = true;
+    } else {
+      out.disableLighting = false;
+      if (m.emissive) out.emissiveColor = color(m.emissive).scale(m.emissiveIntensity ?? 1);
+    }
     out.diffuseTexture = texture(m.map);
+    out.opacityTexture = texture(m.alphaMap);
+    out.bumpTexture = texture(m.normalMap || m.bumpMap);
+    out.emissiveTexture = texture(m.emissiveMap);
+    out.metallicTexture = texture(m.metalnessMap);
     out.useAlphaFromDiffuseTexture = !!m.transparent && !!out.diffuseTexture;
     out.alpha = m.opacity ?? 1;
     out.backFaceCulling = m.side !== THREE.DoubleSide;
     out.sideOrientation = m.side === THREE.BackSide ? B.Material.ClockWiseSideOrientation : B.Material.CounterClockWiseSideOrientation;
     out.disableLighting = !!m.isMeshBasicMaterial;
-    out.specularColor = new B.Color3(0.12, 0.12, 0.12);
-    out.specularPower = 32;
+    const roughness = Math.max(0.04, Math.min(1, m.roughness ?? 0.72));
+    const metalness = Math.max(0, Math.min(1, m.metalness ?? 0));
+    out.specularColor = new B.Color3(0.12 + metalness * 0.58, 0.12 + metalness * 0.58, 0.12 + metalness * 0.58);
+    out.specularPower = 2 + Math.pow(1 - roughness, 2) * 126;
+    out.roughness = roughness;
+    out.metallic = metalness;
+    out.alphaCutOff = m.alphaTest || 0;
+    out.transparencyMode = m.transparent ? B.Material.MATERIAL_ALPHABLEND : B.Material.MATERIAL_OPAQUE;
     return out;
   }
   function syncObject(o) {
     // Shader-only sky and post-processing are not translated yet.
-    if (!o.isMesh || !o.geometry || !o.material || Array.isArray(o.material) ||
-        o.material.isShaderMaterial || o.material.isRawShaderMaterial) return;
+    if (!o.isMesh || !o.geometry || !o.material || Array.isArray(o.material)) return;
     const g = geometry(o.geometry);
     if (!g) return;
     let item = objects.get(o);
@@ -137,7 +170,14 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
     item.seen = frame;
     const mesh = item.mesh;
     mesh.material = material(o.material);
-    mesh.isVisible = o.material.visible !== false;
+    mesh.isVisible = o.material.visible !== false && o.visible !== false;
+    mesh.visibility = o.visible ? 1 : 0;
+    mesh.receiveShadows = true;
+    mesh.isPickable = false;
+    if (o.castShadow && !shadowCasters.has(mesh)) {
+      shadows.addShadowCaster(mesh, true);
+      shadowCasters.add(mesh);
+    }
     mesh.useVertexColors = !!o.material.vertexColors;
     // Babylon and Three both use column-major arrays in right-handed mode.
     B.Matrix.FromArrayToRef(o.matrixWorld.elements, 0, matrix);
@@ -190,7 +230,7 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
       world.traverseVisible(o => {
         if (o.isHemisphereLight) {
           ambient.diffuse = color(o.color); ambient.groundColor = color(o.groundColor);
-          ambient.intensity = o.intensity;
+          ambient.intensity = o.intensity * 1.14;
         } else if (o.isDirectionalLight) {
           const p=o.position, t=o.target.position;
           sun.direction.set(t.x-p.x,t.y-p.y,t.z-p.z);
