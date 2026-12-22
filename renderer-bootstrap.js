@@ -45,15 +45,8 @@ function configureRenderer(renderer, three, pixelRatio = 2, modernLook = false) 
   }
 }
 
-function loadLegacyThree() {
-  return new Promise((resolve, reject) => {
-    if (window.THREE?.REVISION === '128') return resolve(window.THREE);
-    const script = document.createElement('script');
-    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-    script.onload = () => resolve(window.THREE);
-    script.onerror = () => reject(new Error('Could not load the classic WebGL compatibility runtime'));
-    document.head.appendChild(script);
-  });
+async function loadWebGLThree() {
+  return import('https://cdn.jsdelivr.net/npm/three@latest/build/three.module.js');
 }
 
 function setRendererChoice(active, message) {
@@ -70,7 +63,7 @@ async function start() {
   let appThree = null;
   let gpuStack = null;
   let activeMode = 'webgl';
-  let message = 'Classic WebGL compatibility renderer · Three.js r128';
+  let message = 'WebGL compatibility renderer · latest Three.js';
 
   if (requestedMode === 'webgpu' && 'gpu' in navigator) {
     try {
@@ -86,14 +79,14 @@ async function start() {
       canvas = freshCanvas(canvas);
       renderer = null;
       gpuStack = null;
-      message = 'WebGPU unavailable (' + String(error?.message || error) + ') · using classic WebGL';
+      message = 'WebGPU unavailable (' + String(error?.message || error) + ') · using WebGL';
     }
   } else if (requestedMode === 'webgpu') {
-    message = 'This browser does not expose WebGPU · using classic WebGL';
+    message = 'This browser does not expose WebGPU · using WebGL';
   }
 
   if (!renderer) {
-    appThree = await loadLegacyThree();
+    appThree = await loadWebGLThree();
     renderer = new appThree.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     configureRenderer(renderer, appThree, 2, false);
   }
