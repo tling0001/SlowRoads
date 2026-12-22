@@ -3905,6 +3905,22 @@ fitTesla();
    Everything is wrapped in fallbacks: if anything is unsupported the game renders the old way.
    ===================================================================== */
 (function(){
+  if(window.__SLOWROADS_RENDERER_MODE==='babylon'){
+    // Babylon owns its render loop; Three.js-only post-processing is unavailable.
+    const levels={low:{pr:0.75,far:1400,ahead:16,fog:1.15},medium:{pr:1,far:2100,ahead:24,fog:1},high:{pr:1.25,far:2900,ahead:32,fog:0.9},ultra:{pr:1.5,far:3600,ahead:40,fog:0.82}};
+    function quality(name){
+      const q=levels[name]||levels.high;
+      try{localStorage.setItem('slowroads.gfx',name);}catch(e){}
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,q.pr));
+      renderer.setSize(innerWidth,innerHeight);
+      camera.far=q.far;camera.updateProjectionMatrix();AHEAD=q.ahead;GFX.fogScale=q.fog;
+      document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===name));
+    }
+    document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.addEventListener('click',()=>quality(b.dataset.q)));
+    let initial='ultra';try{initial=localStorage.getItem('slowroads.gfx')||initial;}catch(e){}
+    quality(initial);GFX.setQuality=quality;
+    return;
+  }
   if(window.__SLOWROADS_WEBGPU_ACTIVE){
     // The legacy GLSL path stays isolated below. WebGPU uses the TSL surface
     // materials, rounded vehicle normals, SSR and native post-processing pipeline.
