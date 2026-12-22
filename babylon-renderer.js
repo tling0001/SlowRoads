@@ -139,6 +139,12 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
       const tex = new B.DynamicTexture('game-texture', {width, height}, scene, true);
       tex.gammaSpace = t.colorSpace === THREE.SRGBColorSpace;
       tex.anisotropicFilteringLevel = Math.max(1, t.anisotropy || 1);
+      tex.wrapU = t.wrapS === THREE.RepeatWrapping ? B.Texture.WRAP_ADDRESSMODE :
+        t.wrapS === THREE.MirroredRepeatWrapping ? B.Texture.MIRROR_ADDRESSMODE : B.Texture.CLAMP_ADDRESSMODE;
+      tex.wrapV = t.wrapT === THREE.RepeatWrapping ? B.Texture.WRAP_ADDRESSMODE :
+        t.wrapT === THREE.MirroredRepeatWrapping ? B.Texture.MIRROR_ADDRESSMODE : B.Texture.CLAMP_ADDRESSMODE;
+      tex.uScale = t.repeat?.x ?? 1; tex.vScale = t.repeat?.y ?? 1;
+      tex.uOffset = t.offset?.x ?? 0; tex.vOffset = t.offset?.y ?? 0;
       entry = {texture:tex, width, height, version:-1};
       textureCache.set(t, entry);
     }
@@ -206,6 +212,7 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
     out.useAlphaFromDiffuseTexture = !!m.transparent && !!out.diffuseTexture;
     if ('useAlphaFromAlbedoTexture' in out) out.useAlphaFromAlbedoTexture = !!m.transparent && !!out.albedoTexture;
     out.alpha = m.opacity ?? 1;
+    out.fogEnabled = m.fog !== false;
     out.backFaceCulling = m.side !== THREE.DoubleSide;
     out.sideOrientation = m.side === THREE.BackSide ? B.Material.ClockWiseSideOrientation : B.Material.CounterClockWiseSideOrientation;
     // Preserve shader fallbacks and unlit/basic materials; do not overwrite the
@@ -223,6 +230,7 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
       out.clearCoat.roughness = m.clearcoatRoughness ?? 0.1;
     }
     out.alphaCutOff = m.alphaTest || 0;
+    out.wireframe = !!m.wireframe;
     out.transparencyMode = m.transparent ? B.Material.MATERIAL_ALPHABLEND : B.Material.MATERIAL_OPAQUE;
     return out;
   }
@@ -252,11 +260,13 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
     mat.useAlphaFromDiffuseTexture = !!m.transparent;
     mat.transparencyMode = m.transparent ? B.Material.MATERIAL_ALPHABLEND : B.Material.MATERIAL_OPAQUE;
     mat.disableDepthWrite = m.depthWrite === false;
+    mat.fogEnabled = m.fog !== false;
     mesh.position.set(o.matrixWorld.elements[12], o.matrixWorld.elements[13], o.matrixWorld.elements[14]);
     const scale = new B.Vector3(), rotation = new B.Quaternion(), position = new B.Vector3();
     B.Matrix.FromArray(o.matrixWorld.elements).decompose(scale, rotation, position);
     mesh.scaling.set(scale.x, scale.y, 1);
     mesh.isVisible = o.visible !== false && m.visible !== false;
+    mesh.alphaIndex = o.renderOrder || 0;
     item.seen = frame;
   }
   function syncPoints(o) {
@@ -275,6 +285,7 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
       mesh.material.emissiveColor = color(o.material.color);
       mesh.material.alpha = o.material.opacity ?? 1;
       mesh.material.disableDepthWrite = o.material.depthWrite === false;
+      mesh.material.fogEnabled = o.material.fog !== false;
       mesh.isPickable = false;
       item = {mesh, geometry:g, kind:'points', seen:frame};
       objects.set(o, item);
@@ -283,6 +294,7 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
     item.mesh.material.pointSize = Math.max(1, o.material.size || 1);
     item.mesh.material.alpha = o.material.opacity ?? 1;
     item.mesh.isVisible = o.visible !== false && o.material.visible !== false;
+    item.mesh.alphaIndex = o.renderOrder || 0;
     B.Matrix.FromArrayToRef(o.matrixWorld.elements, 0, matrix);
     item.mesh.freezeWorldMatrix(matrix.clone());
   }
@@ -314,6 +326,7 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
     item.seen = frame;
     item.mesh.color = color(o.material.color);
     item.mesh.alpha = o.material.opacity ?? 1;
+    item.mesh.alphaIndex = o.renderOrder || 0;
     item.mesh.isVisible = o.visible !== false && o.material.visible !== false;
     B.Matrix.FromArrayToRef(o.matrixWorld.elements, 0, matrix);
     item.mesh.freezeWorldMatrix(matrix.clone());
@@ -382,6 +395,8 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
       mesh.useVertexColors = !!o.material.vertexColors || !!o.geometry.getAttribute('color');
     }
     mesh.isVisible = o.material.visible !== false && o.visible !== false;
+    mesh.alphaIndex = o.renderOrder || 0;
+    mesh.alwaysSelectAsActiveMesh = !o.frustumCulled;
     mesh.visibility = o.visible ? 1 : 0;
     mesh.receiveShadows = true;
     mesh.isPickable = false;
