@@ -125,7 +125,9 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
     // Preserve their visible geometry instead of silently dropping the entire object.
     if (shaderFallback) {
       out.disableLighting = true;
-      out.emissiveColor = color(shaderUniforms.horizon?.value || shaderUniforms.color?.value || m.color, 0.72);
+      out.emissiveColor = shaderUniforms.top?.value && shaderUniforms.horizon?.value
+        ? B.Color3.White()
+        : color(shaderUniforms.horizon?.value || shaderUniforms.color?.value || m.color, 0.72);
       out.diffuseColor = B.Color3.White();
     } else if (m.isMeshBasicMaterial) {
       out.emissiveColor = color(m.color);
