@@ -39,6 +39,7 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
       'https://assets.babylonjs.com/environments/environmentSpecular.env', scene
     );
     scene.environmentIntensity = 0.9;
+  let nightBlend = 0;
   } catch (error) {
     console.warn('[SlowRoads Babylon] Reflection environment unavailable:', error);
   }
@@ -260,6 +261,9 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
       out.disableLighting = false;
       if (m.emissive) out.emissiveColor = color(m.emissive).scale(m.emissiveIntensity ?? 1);
     }
+    // Vertex colors are controlled by the material in Babylon, not by the mesh.
+    // This restores the colored caps/bodies of the procedural roadside posts.
+    out.useVertexColors = !!m.vertexColors;
     out.diffuseTexture = texture(m.map);
     if (out.albedoTexture !== undefined) out.albedoTexture = texture(m.map);
     out.opacityTexture = texture(m.alphaMap);
@@ -293,6 +297,8 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
     }
     out.alphaCutOff = m.alphaTest || 0;
     out.wireframe = !!m.wireframe;
+    out.backFaceCulling = m.side !== THREE.DoubleSide;
+    out.twoSidedLighting = m.side === THREE.DoubleSide;
     out.transparencyMode = m.transparent ? B.Material.MATERIAL_ALPHABLEND : B.Material.MATERIAL_OPAQUE;
     return out;
   }
@@ -459,6 +465,7 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
     mesh.isVisible = o.material.visible !== false && o.visible !== false;
     mesh.alphaIndex = o.renderOrder || 0;
     mesh.alwaysSelectAsActiveMesh = !o.frustumCulled;
+    mesh.material.useVertexColors = !!o.material.vertexColors || !!o.geometry.getAttribute('color');
     mesh.visibility = o.visible ? 1 : 0;
     mesh.receiveShadows = true;
     mesh.isPickable = false;
@@ -485,6 +492,11 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
         mesh.unfreezeWorldMatrix();
         mesh.freezeWorldMatrix(B.Matrix.Identity());
         mesh.thinInstanceSetBuffer('matrix', buf, 16, true);
+        mesh.thinInstanceCount = count;
+        // Thin-instance bounds must include the full roadside row, not only
+        // the source post's origin-centred geometry bounds.
+        mesh.thinInstanceRefreshBoundingInfo(true);
+        mesh.alwaysSelectAsActiveMesh = true;
       } else mesh.isVisible = false;
     }
   }
@@ -519,7 +531,13 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
       world.traverseVisible(o => {
         if (o.isHemisphereLight) {
           ambient.diffuse = color(o.color); ambient.groundColor = color(o.groundColor);
-          ambient.intensity = o.intensity * 1.28;
+          // Babylon's PBR response is darker than the Three.js reference at
+          // twilight/night. Add a soft blue ambient floor without flattening day.
+          nightBlend = Math.max(0, Math.min(1, (0.52 - o.intensity) / 0.24));
+          ambient.intensity = Math.max(o.intensity * 1.28, 0.54 + nightBlend * 0.16);
+          ambient.groundColor = B.Color3.Lerp(ambient.groundColor,
+            new B.Color3(0.105, 0.13, 0.2), nightBlend * 0.55);
+          scene.environmentIntensity = 0.9 + nightBlend * 0.22;
         } else if (o.isDirectionalLight) {
           const p=o.position, t=o.target.position;
           sun.direction.set(t.x-p.x,t.y-p.y,t.z-p.z);
