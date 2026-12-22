@@ -45,6 +45,7 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
   shadows.normalBias = 0.02;
   // Native Babylon post stack: soft bloom and FXAA are enabled on both backends.
   let postPipeline = null;
+  let ssrPipeline = null;
   try {
     if (B.DefaultRenderingPipeline) {
       postPipeline = new B.DefaultRenderingPipeline('slowroads-post', true, scene, [camera]);
@@ -63,6 +64,24 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
   } catch (error) {
     console.warn('[SlowRoads Babylon] Native post-processing unavailable:', error);
     postPipeline = null;
+  }
+  // Screen-space reflections bring wet asphalt and metallic vehicle paint closer
+  // to the WebGL/WebGPU look. This is optional on devices without SSR support.
+  try {
+    if (B.SSRRenderingPipeline && (backend === 'webgpu' || engine.webGLVersion >= 2)) {
+      ssrPipeline = new B.SSRRenderingPipeline('slowroads-ssr', scene, [camera], false);
+      ssrPipeline.isEnabled = true;
+      ssrPipeline.reflectivityThreshold = 0.045;
+      ssrPipeline.maxDistance = 140;
+      ssrPipeline.maxSteps = 64;
+      ssrPipeline.step = 2;
+      ssrPipeline.blurDispersionStrength = 0.025;
+      ssrPipeline.blurQuality = 2;
+      ssrPipeline.attenuateScreenBorders = true;
+    }
+  } catch (error) {
+    console.warn('[SlowRoads Babylon] SSR unavailable; continuing without reflections:', error);
+    ssrPipeline = null;
   }
   const geometryCache = new WeakMap();
   const materialCache = new WeakMap();
