@@ -794,7 +794,7 @@ function buildChunk(ci,lateralBand=null){
     const windows=[C(0x172b39),C(0x263e4d),C(0x405b68),C(0x637a80)];
     const trims=[C(0xddd7ca),C(0x777f82),C(0x4c565a)];
     // Varied mid-rise street frontage: distinct floor plates, window bays, shopfronts and roof plant.
-    for(let r=1;r<N;r+=3){
+    if(!decorationOnly)for(let r=1;r<N;r+=3){
       const p=pts[i0+r],q=pts[i0+r+1],t=0.35+rnd()*0.3,hh=lerp(p.h,q.h,t),bx=lerp(p.x,q.x,t),bz=lerp(p.z,q.z,t),baseY=lerp(p.y,q.y,t)-0.08;
       for(const side of [-1,1]){
         const residential=rnd()<0.34;
