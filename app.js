@@ -193,6 +193,7 @@ function groundAt(x,z,hint){
 let OFFS=[-900,-700,-520,-380,-280,-200,-140,-95,-60,-42,-28,-18,-11,-7,-4.4,-3.4,0,3.4,4.4,7,11,18,28,42,60,95,140,200,280,380,520,700,900];
 let WORLD_RADIUS=250;
 let PLAYER_LATERAL=0;
+let lastLateralBuild=0;
 let terrainExtent=900;
 function ensureLateralWorldExtent(carD){
   // Expand the road-relative terrain grid in streamed 1 km bands as the car
@@ -994,6 +995,7 @@ function updateChunks(){
   const rcx=rp.x+rsx*rt,rcz=rp.z+rsz*rt;
   const carD=(car.x-rcx)*(-rsz/rl)+(car.z-rcz)*(rsx/rl);
   PLAYER_LATERAL=carD;\n  const expanded=ensureLateralWorldExtent(carD);
+  const lateralShift=Math.abs(carD-lastLateralBuild)>Math.max(100,WORLD_RADIUS*0.5);
   const cc=Math.floor(car.idx/N),lo=Math.max(0,cc-BACK),hi=cc+AHEAD;
   for(const [ci,ch] of chunks){if(ci<lo||ci>hi){disposeChunk(ch);chunks.delete(ci);}}
   // Build incrementally: city chunks are geometry-heavy and must never trigger a
