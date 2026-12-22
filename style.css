@@ -1022,3 +1022,14 @@ body.tilt-mode #tesla #tsScreen2{height:100%!important;min-height:0}
 @media(max-height:779px){
   body.tilt-mode #tesla #tsScreen2{display:block!important}
 }
+
+/* Keep the right dashboard below the top HUD controls on short viewports. */
+#tesla #rightCol {
+  max-height: max(0px, calc(100dvh - 88px - 72px));
+}
+#tesla #rightCol #tsScreen2 { flex: 0 1 auto; min-height: 0; }
+#tesla #rightCol #musicCard { flex: 0 0 auto; }
+body.tilt-mode #tesla #rightCol {
+  max-height: max(0px, calc(100dvh - 86px - env(safe-area-inset-bottom) - var(--sr-tilt-pedal-height) - 18px - 72px));
+  height: min(calc(396px * var(--ms)), max(0px, calc(100dvh - 86px - env(safe-area-inset-bottom) - var(--sr-tilt-pedal-height) - 18px - 72px))) !important;
+}
