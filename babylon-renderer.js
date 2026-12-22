@@ -102,8 +102,51 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
   let shadowsEnabled = true;
   const textureCache = new WeakMap();
   const objects = new Map();
+  const dynamicLights = new WeakMap();
+  const dynamicLightEntries = new Set();
+  const lightPosition = new THREE.Vector3();
+  const lightTarget = new THREE.Vector3();
   let frame = 0;
   const matrix = B.Matrix.Identity();
+
+  // The game uses per-vehicle spotlights for headlights. Mirror Three point
+  // and spot lights too; previously only hemisphere and directional lights
+  // were bridged, so the car's lamps existed in the scene but emitted no light.
+  function syncDynamicLight(o) {
+    let entry = dynamicLights.get(o);
+    if (!entry) {
+      let light;
+      if (o.isSpotLight) {
+        light = new B.SpotLight('game-spot-light', B.Vector3.Zero(),
+          new B.Vector3(0, -1, 0), Math.max(0.02, o.angle * 2), 8, scene);
+      } else if (o.isPointLight) {
+        light = new B.PointLight('game-point-light', B.Vector3.Zero(), scene);
+      } else return;
+      entry = {light, seen:frame};
+      dynamicLights.set(o, entry);
+      dynamicLightEntries.add(entry);
+    }
+    const light = entry.light;
+    o.getWorldPosition(lightPosition);
+    light.position.set(lightPosition.x, lightPosition.y, lightPosition.z);
+    if (o.isSpotLight) {
+      if (o.target) o.target.getWorldPosition(lightTarget);
+      else lightTarget.copy(lightPosition).add(new THREE.Vector3(0, -1, 0));
+      light.direction.set(
+        lightTarget.x - lightPosition.x,
+        lightTarget.y - lightPosition.y,
+        lightTarget.z - lightPosition.z
+      ).normalize();
+      light.angle = Math.max(0.02, Math.min(Math.PI, o.angle * 2));
+      light.exponent = Math.max(1, 1 + (1 - (o.penumbra || 0)) * 8);
+    }
+    light.diffuse = color(o.color);
+    light.specular = color(o.color);
+    light.intensity = o.intensity;
+    light.range = o.distance > 0 ? o.distance : 1000;
+    light.setEnabled(o.visible !== false && o.intensity > 0);
+    entry.seen = frame;
+  }
   scene.clearColor = new B.Color4(0.64, 0.81, 0.94, 1);
   scene.ambientColor = new B.Color3(0.34, 0.34, 0.34);
   const color = (c, fallback = 1) => c ? new B.Color3(c.r, c.g, c.b) : new B.Color3(fallback, fallback, fallback);
@@ -481,8 +524,13 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
           const p=o.position, t=o.target.position;
           sun.direction.set(t.x-p.x,t.y-p.y,t.z-p.z);
           sun.diffuse=color(o.color); sun.intensity=o.intensity * 1.08; shadowsEnabled = !!o.castShadow;
+        } else if (o.isSpotLight || o.isPointLight) {
+          syncDynamicLight(o);
         } else syncObject(o);
       });
+      for (const entry of dynamicLightEntries) {
+        if (entry.seen !== frame) entry.light.setEnabled(false);
+      }
       for (const [o,item] of objects) {
         if (item.seen !== frame) { item.mesh.dispose(); objects.delete(o); }
       }
