@@ -86,6 +86,8 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
   const geometryCache = new WeakMap();
   const materialCache = new WeakMap();
   const shadowCasters = new WeakSet();
+  const shadowMeshes = [];
+  let shadowsEnabled = true;
   const textureCache = new WeakMap();
   const objects = new Map();
   let frame = 0;
@@ -386,6 +388,7 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
     if (o.castShadow && !shadowCasters.has(mesh)) {
       shadows.addShadowCaster(mesh, true);
       shadowCasters.add(mesh);
+      shadowMeshes.push(mesh);
     }
     // Keep geometry vertex colors (including the generated sky gradient) enabled.
     // Babylon and Three both use column-major arrays in right-handed mode.
@@ -443,12 +446,14 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
         } else if (o.isDirectionalLight) {
           const p=o.position, t=o.target.position;
           sun.direction.set(t.x-p.x,t.y-p.y,t.z-p.z);
-          sun.diffuse=color(o.color); sun.intensity=o.intensity;
+          sun.diffuse=color(o.color); sun.intensity=o.intensity; shadowsEnabled = !!o.castShadow;
         } else syncObject(o);
       });
       for (const [o,item] of objects) {
         if (item.seen !== frame) { item.mesh.dispose(); objects.delete(o); }
       }
+      const shadowMap = shadows.getShadowMap();
+      if (shadowMap) shadowMap.renderList = shadowsEnabled ? shadowMeshes.filter(mesh => !mesh.isDisposed()) : [];
       scene.render();
     },
     dispose() { scene.dispose(); engine.dispose(); }
