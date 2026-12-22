@@ -18,6 +18,8 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 - Improve Babylon.js night rendering with adaptive ambient illumination, stronger local lights, and balanced exposure, contrast, and bloom.
 
 ### World generation
+- Rebuild nearby resident world chunks incrementally as the player explores farther sideways from the road, so hills and other off-road scenery continue generating around the player's changing lateral position.
+
 - Prevent roadside rocks, bushes and ground cover from overlapping the road.
 - Increase City building setbacks and check building footprints against nearby road segments.
 
@@ -32,6 +34,8 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 - Ensure finishing setup closes the dialog and starts the requested driving mode without reopening onboarding.
 
 ### Renderer stability and diagnostics
+- Correct the parked-vehicle preview so its rendering canvas and viewport use the preview widget's actual dimensions and position, rather than drawing at fullscreen size and cropping the result.
+
 - Add opt-in road-generation diagnostics through the `?debug=n` URL parameter.
 - Guard road chunk updates against uninitialized vehicle and road-point data during startup.
 - Fix a Three.js vehicle-visualization helper that shadowed a geometry coordinate array and could interrupt 3D visualization.
