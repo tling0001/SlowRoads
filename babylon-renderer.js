@@ -11,18 +11,20 @@ export async function createBabylonRenderer(canvas, THREE) {
     });
   }
   const B = window.BABYLON;
-  // Prefer WebGPU when supported; fall back to WebGL if initialization fails.
+  // Keep Babylon on its working WebGL path by default. WebGPU is experimental
+  // and requires a fresh canvas if initialization fails.
   let engine;
   let backend = 'webgl';
-  if (B.WebGPUEngine && await B.WebGPUEngine.IsSupportedAsync) {
+  const useWebGPU = new URLSearchParams(location.search).get('babylonBackend') === 'webgpu';
+  if (useWebGPU && B.WebGPUEngine && await B.WebGPUEngine.IsSupportedAsync) {
     try {
       engine = new B.WebGPUEngine(canvas, { antialias: true, stencil: true });
       await engine.initAsync();
       backend = 'webgpu';
     } catch (error) {
-      console.warn('Babylon WebGPU initialization failed; using WebGL', error);
-      engine?.dispose();
-      engine = null;
+      try { engine?.dispose(); } catch (_) {}
+      // The bootstrap replaces the canvas before initializing WebGL.
+      throw new Error('Babylon WebGPU initialization failed: ' + String(error));
     }
   }
   if (!engine) engine = new B.Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true });
