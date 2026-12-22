@@ -2162,6 +2162,9 @@ window.addEventListener('keydown',e=>{
   // F12 belongs to the browser's developer-tools command, never to driving controls.
   if(e.code==='F12'||e.key==='F12')return;
   if(e.target?.closest?.('button,input,select,textarea,[role="button"]'))return;
+  // Before first-run setup is complete, keyboard input must not launch the
+  // game or open the onboarding flow. Begin/Relax buttons remain the entry point.
+  if(!started&&!setupComplete)return;
   if(inputMode!=='keyboard'){stopTiltSteering();setInputMode('keyboard');}
   if(!started){ if(e.code!=='ShiftLeft'&&e.code!=='ShiftRight') startGame(false); }
   if(KEYMAP[e.code]){keys[KEYMAP[e.code]]=true;e.preventDefault();return;}
@@ -2597,8 +2600,11 @@ function updateRoadGenerationOverlay(){
 }
 function startGame(relax){
   if(started)return;
-  if(!setupRequested){setupRequested=true;setupRelax=!!relax;showSetupWizard();return;}
-  if(!setupComplete){showSetupWizard();return;}
+  // Onboarding is a one-time flow persisted across page loads. Once completed,
+  // Begin/Relax starts the drive immediately on every subsequent visit.
+  if(!setupComplete){
+    setupRequested=true;setupRelax=!!relax;showSetupWizard();return;
+  }
   setupRequested=false;started=true;ROAD_DEBUG.startedAt=performance.now();
   if(touchMode&&touchPad)touchPad.style.display='grid';
   const pedals=document.getElementById('srTiltPedals');if(pedals)pedals.hidden=inputMode!=='tilt';
