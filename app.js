@@ -719,7 +719,19 @@ function buildChunk(ci){
     const side=forcedSide|| (rnd()<0.5?-1:1),d=side*(dMin+Math.pow(rnd(),pw)*dSpan);
     const bx=lerp(p.x,q.x,fr),bz=lerp(p.z,q.z,fr),by=lerp(p.y,q.y,fr),hh=lerp(p.h,q.h,fr);
     const x=bx+(-Math.cos(hh))*d,z=bz+Math.sin(hh)*d;
-    return {x:x,z:z,y:terrY(Math.abs(d),by,x,z),d:d};
+    // Sample the same triangulated terrain grid used by the visible ground.
+    // Evaluating the procedural height directly at (x,z) can disagree with
+    // the mesh's interpolated vertex heights, especially on steep hills.
+    let oi=0;
+    while(oi<OFFS.length-2&&OFFS[oi+1]<d)oi++;
+    const da=OFFS[oi],db=OFFS[oi+1],u=clamp((d-da)/(db-da),0,1);
+    const vertexY=(pt,off)=>{
+      const vx=pt.x-Math.cos(pt.h)*off,vz=pt.z+Math.sin(pt.h)*off;
+      return B.id==='coastal'&&off< -27?pt.y-0.32:terrY(Math.abs(off),pt.y,vx,vz);
+    };
+    const y00=vertexY(p,da),y01=vertexY(p,db),y10=vertexY(q,da),y11=vertexY(q,db);
+    const y0=lerp(y00,y01,u),y1=lerp(y10,y11,u);
+    return {x:x,z:z,y:lerp(y0,y1,fr),d:d};
   };
   for(let n=0;n<nObj;n++){
     const P=B.id==='city'?placeAt(6.8,2.5,1.1):(B.id==='forest'?placeAt(7,560,1.15):B.id==='hills'?placeAt(8,520,1.5):B.id==='coastal'?placeAt(8,540,1.25,1):placeAt(8,540,1.5)),x=P.x,z=P.z,y=P.y;
