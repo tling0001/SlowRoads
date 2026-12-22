@@ -2159,6 +2159,8 @@ const endTouchDrive=e=>{
 window.addEventListener('pointerup',endTouchDrive,{capture:true});
 window.addEventListener('pointercancel',endTouchDrive,{capture:true});
 window.addEventListener('keydown',e=>{
+  // F12 belongs to the browser's developer-tools command, never to driving controls.
+  if(e.code==='F12'||e.key==='F12')return;
   if(e.target?.closest?.('button,input,select,textarea,[role="button"]'))return;
   if(inputMode!=='keyboard'){stopTiltSteering();setInputMode('keyboard');}
   if(!started){ if(e.code!=='ShiftLeft'&&e.code!=='ShiftRight') startGame(false); }
@@ -2516,14 +2518,14 @@ try{setupComplete=localStorage.getItem('slowroads.setup.v1')==='1';}catch(e){}
     if(input){input.value=tune[k];input.addEventListener('input',()=>{tune[k]=Number(input.value);if(value)value.textContent=tune[k]+'%';});}
     if(value)value.textContent=tune[k]+'%';
   });
-  showSetupWizard=()=>{root.hidden=false;select('[data-setup-vehicle]','setupVehicle',cust.veh);select('[data-setup-power]','setupPower',cust.pt);select('[data-setup-quality]','setupQuality',qualityChoice);if(color)color.value=cust.body;if(worldValue&&worldInput)worldValue.textContent=worldInput.value;sync();};
+  showSetupWizard=()=>{root.style.removeProperty('display');root.hidden=false;root.removeAttribute('aria-hidden');select('[data-setup-vehicle]','setupVehicle',cust.veh);select('[data-setup-power]','setupPower',cust.pt);select('[data-setup-quality]','setupQuality',qualityChoice);if(color)color.value=cust.body;if(worldValue&&worldInput)worldValue.textContent=worldInput.value;sync();};
   back.addEventListener('click',()=>{if(step>0){step--;sync();}});
   next.addEventListener('click',()=>{
     if(step<2){step++;sync();return;}
     // Close the wizard immediately; settings application must not leave the modal stuck
     // if an individual setting handler fails.
     const shouldStart=setupRequested,relax=setupRelax;
-    setupRequested=false;setupComplete=true;root.hidden=true;
+    setupRequested=false;setupComplete=true;root.hidden=true;root.setAttribute('aria-hidden','true');root.style.setProperty('display','none','important');
     try{
       applyCust(true);syncTune();saveTune();
       const world=document.getElementById('worldDistance');
