@@ -293,8 +293,8 @@ function gfxPatch(mat,kind){
     // already achieved by the native WebGPU materials.
     const saturation = kind === 'road' ? 1.12 : 1.2;
     const brightness = kind === 'road' ? 1.08 : 1.12;
-    fs=fs.replace('#include <tonemapping_fragment',
-      '#include <tonemapping_fragment\nfloat sr7Luma=dot(gl_FragColor.rgb,vec3(0.2126,0.7152,0.0722));\ngl_FragColor.rgb=mix(vec3(sr7Luma),gl_FragColor.rgb,'+saturation.toFixed(2)+')*'+brightness.toFixed(2)+';');
+    fs=fs.replace('#include <tonemapping_fragment>',
+      '#include <tonemapping_fragment>\nfloat sr7Luma=dot(gl_FragColor.rgb,vec3(0.2126,0.7152,0.0722));\ngl_FragColor.rgb=mix(vec3(sr7Luma),gl_FragColor.rgb,'+saturation.toFixed(2)+')*'+brightness.toFixed(2)+';');
     sh.fragmentShader=fs;
   };
 }
