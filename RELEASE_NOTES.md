@@ -46,6 +46,11 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 - Fix the City biome's building-generation exception and improve the placement of urban buildings and roadside vegetation.
 - Replace full-world synchronous biome rebuilds with incremental chunk generation to reduce browser hangs when switching environments.
 
+### Roadside placement and clearance
+- Prevent rocks, rock clusters, bushes, and other roadside scenery and ground cover from overlapping the road by checking their footprints against nearby road segments.
+- Increase the City biome building setback slightly, keeping buildings farther from the roadway and more consistent with the Hills biome.
+- Check building footprints conservatively to reduce buildings appearing on the road, including along bends.
+
 ### Touch controls
 - Add default device-motion controls for supported phones and tablets; request motion permission when required and calibrate the device's neutral position when gameplay begins.
 - Use tilt on both axes: roll left/right to steer and pitch the top edge forward/back to accelerate/brake, with dead zones and smoothing for stable control.
