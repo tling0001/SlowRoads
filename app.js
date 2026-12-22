@@ -758,8 +758,8 @@ function buildChunk(ci){
       }else{const bs=(2+rnd()*4)*sc,rh=(1+rnd()*2.2)*sc;rockCluster(D,x,y,z,bs,rh,yaw,rnd()<0.5?[0.71,0.51,0.35]:[0.60,0.42,0.28],rnd);obs.push({x:x,z:z,r:bs*0.5,k:"rock",b:bs,h:rh,yaw:yaw});}
     }
   }
+  const cityGlow={p:[],c:[],n:[]};
   if(B.id==='city'){
-    const cityGlow={p:[],c:[],n:[]};
     const facades=[C(0xb8b3a9),C(0xaaaeb0),C(0xd0c7b8),C(0x87969b),C(0xc4b7a5),C(0x9eaaa7)];
     const windows=[C(0x172b39),C(0x263e4d),C(0x405b68),C(0x637a80)];
     const trims=[C(0xddd7ca),C(0x777f82),C(0x4c565a)];
