@@ -614,8 +614,10 @@ function flowerBit(D,x,y,z,rnd){
     pushTriN(D,[x,hy+0.02,z],[x+Math.cos(a1)*r,hy,z+Math.sin(a1)*r],[x+Math.cos(a2)*r,hy,z+Math.sin(a2)*r],c,c,c,[0,1,0],[0,1,0],[0,1,0]);}
 }
 
-function buildChunk(ci){
+function buildChunk(ci,lateralBand=null){
+  const decorationOnly=!!lateralBand;
   const B=biome,i0=ci*N;ensurePoints(i0+N+4);
+  const inBand=d=>!lateralBand||(d>=lateralBand.min&&d<=lateralBand.max);
   const rows=N+1,cols=OFFS.length;
   const VX=new Float32Array(rows*cols),VY=new Float32Array(rows*cols),VZ=new Float32Array(rows*cols);
   for(let r=0;r<rows;r++){
@@ -649,7 +651,7 @@ function buildChunk(ci){
     }
   }
   // Compact the buffers because coastal ocean-side terrain quads were intentionally omitted.
-  const meshes=[makeMesh(tp.subarray(0,o),tc.subarray(0,o),terrainMat,false,true)];
+  const meshes=decorationOnly?[]:[makeMesh(tp.subarray(0,o),tc.subarray(0,o),terrainMat,false,true)];
 
   // road surface + lines
   const R={p:[],c:[],l:[]},L={p:[],c:[]},W={p:[],c:[],dir:[]},S={p:[],c:[]};
@@ -688,10 +690,12 @@ function buildChunk(ci){
     stripQuad(L,p,q,3.2,3.38,0.025,WHITE);
     if(((i0+r)&3)<2) stripQuad(L,p,q,-0.07,0.07,0.025,WHITE);
   }
-  meshes.push(makeMesh(new Float32Array(R.p),new Float32Array(R.c),roadMat,false,true,new Float32Array(R.l)));
-  meshes.push(makeMesh(new Float32Array(L.p),new Float32Array(L.c),lineMat,false,true));
-  if(S.p.length)meshes.push(makeMesh(new Float32Array(S.p),new Float32Array(S.c),terrainMat,false,true));
-  if(W.p.length){
+  if(!decorationOnly){
+    meshes.push(makeMesh(new Float32Array(R.p),new Float32Array(R.c),roadMat,false,true,new Float32Array(R.l)));
+    meshes.push(makeMesh(new Float32Array(L.p),new Float32Array(L.c),lineMat,false,true));
+    if(S.p.length)meshes.push(makeMesh(new Float32Array(S.p),new Float32Array(S.c),terrainMat,false,true));
+  }
+  if(!decorationOnly&&W.p.length){
     const waterMesh=makeMesh(new Float32Array(W.p),new Float32Array(W.c),coastalWaterMat,false,true,null,null,new Float32Array(W.dir));
     // Ocean spans far beyond the terrain chunk; avoid backend-dependent
     // frustum-bound rejection and keep it above the background pass.
@@ -703,7 +707,7 @@ function buildChunk(ci){
   const obs=[],deco=[],D={p:[],c:[],n:[]},rnd=mulberry32(ci*92821+17+({hills:1,forest:2,desert:3,snow:4,coastal:5,city:6}[B.id]||0));
   const postItems=[];
   const PD=5.2;
-  for(let r=0;r<N;r+=2){
+  if(!decorationOnly)for(let r=0;r<N;r+=2){
     const gi=i0+r,p=pts[gi],q=pts[gi+2];
     for(const side of [-1,1]){
       const d=side*PD;
@@ -749,7 +753,7 @@ function buildChunk(ci){
   };
   for(let n=0;n<nObj;n++){
     const P=B.id==='city'?placeAt(6.8,2.5,1.1):(B.id==='forest'?placeAt(7,Math.max(870,terrainExtent-30),1.15):B.id==='hills'?placeAt(8,Math.max(860,terrainExtent-30),1.5):B.id==='coastal'?placeAt(8,Math.max(870,terrainExtent-30),1.25,1):placeAt(8,Math.max(870,terrainExtent-30),1.5)),x=P.x,z=P.z,y=P.y;
-    if(Math.abs(P.d-PLAYER_LATERAL)>WORLD_RADIUS)continue;
+    if(decorationOnly?!inBand(P.d):Math.abs(P.d-PLAYER_LATERAL)>WORLD_RADIUS)continue;
     const sc=0.8+rnd()*1.1,yaw=rnd()*6.28,kind=rnd();
     // Rock clusters extend beyond their central boulder; reserve their full
     // footprint, including satellite rocks and foliage.
@@ -889,6 +893,7 @@ function buildChunk(ci){
         const bx=lerp(p.x,q.x,t),bz=lerp(p.z,q.z,t),baseY=lerp(p.y,q.y,t)-0.06;
         for(const side of [-1,1]){
           const w=9+rnd()*10,d=9+rnd()*12,off=side*(ring+rnd()*12);
+          if(decorationOnly&&!inBand(off))continue;
           const x=bx-Math.cos(hh)*off,z=bz+Math.sin(hh)*off;
           if(Math.abs(off)+Math.max(w,d)>WORLD_RADIUS||!roadClear(x,z,Math.hypot(w,d)*0.5,5))continue;
           const floors=1+Math.floor(rnd()*5),h=floors*3.0;
@@ -909,7 +914,7 @@ function buildChunk(ci){
       }
     }
     // Sidewalk streetlights and occasional parked cars add recognizable street scale.
-    for(let r=2;r<N;r+=4){
+    if(!decorationOnly)for(let r=2;r<N;r+=4){
       const p=pts[i0+r],q=pts[i0+r+1],t=0.5,hh=lerp(p.h,q.h,t),bx=lerp(p.x,q.x,t),bz=lerp(p.z,q.z,t),baseY=lerp(p.y,q.y,t)-0.08;
       for(const side of [-1,1]){
         const off=side*6.9,x=bx-Math.cos(hh)*off,z=bz+Math.sin(hh)*off;
@@ -946,7 +951,7 @@ function buildChunk(ci){
   const nCov=B.id==='city'?0:B.id==='forest'?1250:B.id==='desert'?260:B.id==='coastal'?360:220;
   for(let n=0;n<nCov;n++){
     const P=B.id==='forest'?placeAt(5.5,Math.max(850,terrainExtent-30),1.15):B.id==='coastal'?placeAt(5.8,Math.max(850,terrainExtent-30),1.25,1):placeAt(5.8,Math.max(850,terrainExtent-30),1.4),k=rnd(),sc=0.7+rnd()*0.9;
-    if(Math.abs(P.d)>WORLD_RADIUS)continue;
+    if(decorationOnly?!inBand(P.d):Math.abs(P.d)>WORLD_RADIUS)continue;
     if(!roadClear(P.x,P.z,sc*1.5))continue;
     if(B.id==='forest'){
       if(k<0.48)grassTuft(D,P.x,P.y,P.z,sc*0.9,rnd,[0.20,0.36,0.16]);
@@ -971,7 +976,7 @@ function buildChunk(ci){
   if(D.p.length) meshes.push(makeMesh(new Float32Array(D.p),new Float32Array(D.c),decorMat,true,true,null,new Float32Array(D.n)));
   if(B.id==='city'&&cityGlow.p.length){const glow=makeMesh(new Float32Array(cityGlow.p),new Float32Array(cityGlow.c),CITY_GLOW_MAT,false,false,null,new Float32Array(cityGlow.n));glow.userData.shared=true;meshes.push(glow);}
   const postSets=[];
-  for(const side of [-1,1]){
+  if(!decorationOnly)for(const side of [-1,1]){
     const items=postItems.filter(o=>o.side===side);
     if(!items.length)continue;
     const im=new THREE.InstancedMesh(POSTGEO[side],decorMat,items.length);
@@ -983,10 +988,11 @@ function buildChunk(ci){
     im.instanceMatrix.needsUpdate=true;scene.add(im);meshes.push(im);
     postSets.push({im:im,items:items});
   }
-  return {ci:ci,meshes:meshes,obs:obs,deco:deco,posts:postSets};
+  return {ci:ci,meshes:meshes,obs:obs,deco:deco,posts:postSets,coverage:lateralBand||{min:-WORLD_RADIUS,max:WORLD_RADIUS}};
 }
 function disposeChunk(ch){for(const m of ch.meshes){scene.remove(m);if(!m.userData.shared)m.geometry.dispose();}}
-function clearChunks(){for(const ch of chunks.values())disposeChunk(ch);chunks.clear();fastBuild=false;}
+const lateralDecorQueue=[];
+function clearChunks(){for(const ch of chunks.values())disposeChunk(ch);chunks.clear();lateralDecorQueue.length=0;fastBuild=false;}
 function updateChunks(){
   ROAD_DEBUG.updateCalls++;ROAD_DEBUG.lastUpdate=performance.now();
   // Settings can be applied during startup, before the procedural road/player exists.
@@ -1003,10 +1009,26 @@ function updateChunks(){
   // stable; newly-created forward chunks use the expanded range naturally.
   ensureLateralWorldExtent(carD);
   const cc=Math.floor(car.idx/N),lo=Math.max(0,cc-BACK),hi=cc+AHEAD;
+  // Extend each resident chunk's lateral coverage without replacing existing scenery.
+  for(const [ci,ch] of chunks){
+    if(ci<lo||ci>hi)continue;
+    const wantMin=carD-WORLD_RADIUS,wantMax=carD+WORLD_RADIUS,cov=ch.coverage||{min:-WORLD_RADIUS,max:WORLD_RADIUS};
+    if(wantMin<cov.min-8){lateralDecorQueue.push({ci,min:wantMin,max:cov.min});cov.min=wantMin;}
+    if(wantMax>cov.max+8){lateralDecorQueue.push({ci,min:cov.max,max:wantMax});cov.max=wantMax;}
+    ch.coverage=cov;
+  }
   for(const [ci,ch] of chunks){if(ci<lo||ci>hi){disposeChunk(ch);chunks.delete(ci);}}
   // Build only missing chunks. Existing geometry is immutable for its entire
   // residency, avoiding frame spikes and sudden tree/rock replacements.
   let budget=biome.id==='city'?1:2;
+  while(budget>0&&lateralDecorQueue.length){
+    const job=lateralDecorQueue.shift(),ch=chunks.get(job.ci);
+    if(!ch||job.max-job.min<1){budget--;continue;}
+    ROAD_DEBUG.buildAttempts++;ROAD_DEBUG.lastBuildIndex=job.ci;const t0=performance.now();
+    try{const extra=buildChunk(job.ci,{min:job.min,max:job.max});for(const m of extra.meshes){scene.add(m);ch.meshes.push(m);}ch.obs.push(...extra.obs);ch.deco.push(...extra.deco);ROAD_DEBUG.buildSuccesses++;ROAD_DEBUG.lastBuildMs=Math.round(performance.now()-t0);ROAD_DEBUG.lastError='';}
+    catch(error){ROAD_DEBUG.buildErrors++;ROAD_DEBUG.lastBuildMs=Math.round(performance.now()-t0);ROAD_DEBUG.lastError=String(error&&error.stack||error);console.error('[SlowRoads lateral decor '+job.ci+']',error);}
+    budget--;
+  }
   for(let d=0;d<=Math.max(AHEAD,BACK)&&budget>0;d++){
     const a=cc+d;
     if(a<=hi&&!chunks.has(a)){
@@ -1395,21 +1417,16 @@ function mboxR(parent,w,h,d,mat,x,y,z,rad){
   const bx=w*0.5-radius,by=h*0.5-radius,bz=d*0.5-radius;
   for(let i=0;i<positions.count;i++){
     const px=positions.getX(i),py=positions.getY(i),pz=positions.getZ(i);
-    // Match the original rounded-panel shader: ease the normal from each
-    // flat face into the rounded edge, then add a restrained panel-curvature
-    // term so broad surfaces retain a soft, continuous highlight.
-    const ease=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
-    let nx=Math.sign(px)*ease((Math.abs(px)-bx)/Math.max(radius,1e-4));
-    let ny=Math.sign(py)*ease((Math.abs(py)-by)/Math.max(radius,1e-4));
-    let nz=Math.sign(pz)*ease((Math.abs(pz)-bz)/Math.max(radius,1e-4));
-    const edgeLength=Math.hypot(nx,ny,nz);
-    if(edgeLength>1e-4){nx/=edgeLength;ny/=edgeLength;nz/=edgeLength;}
-    nx+=0.12*px/Math.max(w*0.5,1e-4);
-    ny+=0.12*py/Math.max(h*0.5,1e-4);
-    nz+=0.12*pz/Math.max(d*0.5,1e-4);
+    // Round the actual silhouette, not just its lighting. This eliminates
+    // the faint rectangular shell visible around the smoothed panels.
+    const qx=clamp(px,-bx,bx),qy=clamp(py,-by,by),qz=clamp(pz,-bz,bz);
+    let nx=px-qx,ny=py-qy,nz=pz-qz;
     const length=Math.hypot(nx,ny,nz)||1;
-    normals[i*3]=nx/length;normals[i*3+1]=ny/length;normals[i*3+2]=nz/length;
+    if(length>1e-5){nx/=length;ny/=length;nz/=length;positions.setXYZ(i,qx+nx*radius,qy+ny*radius,qz+nz*radius);}
+    else{const ax=Math.abs(px),ay=Math.abs(py),az=Math.abs(pz);if(ax>=ay&&ax>=az){nx=Math.sign(px);ny=0;nz=0;}else if(ay>=az){nx=0;ny=Math.sign(py);nz=0;}else{nx=0;ny=0;nz=Math.sign(pz);}}
+    normals[i*3]=nx;normals[i*3+1]=ny;normals[i*3+2]=nz;
   }
+  positions.needsUpdate=true;geo.computeBoundingBox();geo.computeBoundingSphere();
   geo.setAttribute('normal',new THREE.BufferAttribute(normals,3));
   const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);
   return m;
