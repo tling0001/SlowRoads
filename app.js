@@ -995,7 +995,8 @@ function updateChunks(){
   const rt=clamp(((car.x-rp.x)*rsx+(car.z-rp.z)*rsz)/(rl*rl),0,1);
   const rcx=rp.x+rsx*rt,rcz=rp.z+rsz*rt;
   const carD=(car.x-rcx)*(-rsz/rl)+(car.z-rcz)*(rsx/rl);
-  PLAYER_LATERAL=carD;\n  const expanded=ensureLateralWorldExtent(carD);
+  PLAYER_LATERAL=carD;
+  const expanded=ensureLateralWorldExtent(carD);
   const lateralShift=Math.abs(carD-lastLateralBuild)>Math.max(100,WORLD_RADIUS*0.5);
   const cc=Math.floor(car.idx/N),lo=Math.max(0,cc-BACK),hi=cc+AHEAD;
   for(const [ci,ch] of chunks){if(ci<lo||ci>hi){disposeChunk(ch);chunks.delete(ci);}}
