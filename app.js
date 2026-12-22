@@ -75,11 +75,11 @@ const BIOMES={
     c1:hex(0x315f3b),c2:hex(0x56834c),cVerge:hex(0x466f3f),cLow:hex(0x294d32),lowAt:-11,
     cRock:hex(0x777b68),rockAt:24,cFar:hex(0x355b4c),tint:hex(0xe3f1df),tintK:0.08,ground:hex(0x3d5d38)},
   desert:{id:'desert',name:'Desert Dunes',amp:17,f:0.008,ridge:0.8,
-    c1:hex(0xe7c283),c2:hex(0xd09a58),cVerge:hex(0xd9b878),cLow:hex(0xc98a4c),lowAt:-7,
-    cRock:hex(0xa8643d),rockAt:14,cFar:hex(0xb87a6a),tint:hex(0xffcf94),tintK:0.28,ground:hex(0x8a6d46)},
+    c1:hex(0xdfc18a),c2:hex(0xc9a36f),cVerge:hex(0xcfb17e),cLow:hex(0xb99465),lowAt:-7,
+    cRock:hex(0x9b795b),rockAt:14,cFar:hex(0xb99a78),tint:hex(0xfff0d2),tintK:0.12,ground:hex(0x82745b)},
   snow:{id:'snow',name:'Tundra',amp:70,f:0.005,ridge:2.2,
-    c1:hex(0xf3f7fc),c2:hex(0xd8e5f3),cVerge:hex(0xe4edf6),cLow:hex(0xaec2d8),lowAt:-14,
-    cRock:hex(0x7b8796),rockAt:52,cFar:hex(0x9fb3cc),tint:hex(0xdfeaff),tintK:0.32,ground:hex(0x9fb0c4)},
+    c1:hex(0xe9e9e2),c2:hex(0xd5dce0),cVerge:hex(0xe1e4e1),cLow:hex(0xbfc9ce),lowAt:-14,
+    cRock:hex(0x7c8588),rockAt:52,cFar:hex(0xaab5ba),tint:hex(0xe5efff),tintK:0.18,ground:hex(0x8c969f)},
   coastal:{id:'coastal',name:'Coastal Highway',amp:8,f:0.006,ridge:0.22,
     c1:hex(0xd8c18e),c2:hex(0xc8b17d),cVerge:hex(0xb8aa78),cLow:hex(0x8b9d72),lowAt:-8,
     cRock:hex(0x8b8271),rockAt:16,cFar:hex(0x4c8ca0),tint:hex(0xd8edf2),tintK:0.12,ground:hex(0xb4a77b)},
@@ -315,8 +315,9 @@ function gfxPatch(mat,kind){
 }
 const WEBGPU_SURFACES=window.__SLOWROADS_WEBGPU_ACTIVE&&window.__SLOWROADS_TSL_HELPERS?window.__SLOWROADS_TSL_HELPERS.createSurfaceMaterials(THREE,GFX):null;
 const terrainMat=WEBGPU_SURFACES?WEBGPU_SURFACES.terrain:(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));gfxPatch(terrainMat,'terrain');
-// Arctic snow and desert sand retain their authored palette across distant slopes;
-// an unlit vertex-colour surface avoids directional-light falloff changing the ground hue.
+// Keep desert sand and tundra snow hues consistent across distant slopes. Their
+// vertex colours use a neutral, unlit base, with a subtle animated environment tint
+// below so they still respond to daylight, dusk, weather and night.
 const stableGroundMat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
 const roadMat=WEBGPU_SURFACES?WEBGPU_SURFACES.road:(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.9,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));gfxPatch(roadMat,'road');
 const lineMat=WEBGPU_SURFACES?WEBGPU_SURFACES.line:(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.75,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));gfxPatch(lineMat,'line');
@@ -3545,6 +3546,13 @@ function updateEnv(dt){
   // Add a modest, time-of-day-aware ambient lift so biome colors stay lively without flattening shadows.
   const ambientLift=window.__SLOWROADS_WEBGPU_ACTIVE?0.9:1;
   hemi.intensity=(kfNum(KHEMI,e)*(1-0.14*wx)+1.1*flash)*ambientLift*1.32;
+  // Basic ground materials bypass scene lights; reproduce their broad time-of-day
+  // response without reintroducing harsh directional darkening on distant slopes.
+  const goldenK=clamp(1-Math.abs(e-0.16)/0.34,0,1);
+  stableGroundMat.color.set(0xffffff)
+    .lerp(cTmp.set(0xffe9c9),goldenK*0.10)
+    .lerp(cTmp.set(0x9aaaca),nightK*0.48)
+    .multiplyScalar(1-nightK*0.42-wx*0.10);
 
   starMat.opacity=clamp(nightK*1.2-0.15,0,1)*(1-wxc*0.9);
   moon.visible=e<-0.02;moon.position.copy(sunDir).multiplyScalar(-2300);
