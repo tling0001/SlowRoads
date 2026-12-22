@@ -2529,10 +2529,9 @@ try{setupComplete=localStorage.getItem('slowroads.setup.v1')==='1';}catch(e){}
     if(setupRequested){const relax=setupRelax;setupRequested=false;startGame(relax);}
   });
   root.hidden=true;
-  if(!setupComplete)showSetupWizard();
 })();
 const ROAD_DEBUG_ENABLED=new URLSearchParams(location.search).get('debug')==='n';
-const ROAD_DEBUG={startedAt:0;lastUpdate:0,updateCalls:0,buildAttempts:0,buildSuccesses:0,buildErrors:0,lastBuildMs:0,lastBuildIndex:null,lastError:'',lastFrame:0,lastHudUpdate:0};
+const ROAD_DEBUG={startedAt:0,lastUpdate:0,updateCalls:0,buildAttempts:0,buildSuccesses:0,buildErrors:0,lastBuildMs:0,lastBuildIndex:null,lastError:'',lastFrame:0,lastHudUpdate:0};
 let roadGenerationOverlay=null;
 function roadGenerationStatus(){
   const ci=Math.floor(car.idx/N),ch=chunks.get(ci);
@@ -2571,7 +2570,7 @@ function updateRoadGenerationOverlay(){
     roadGenerationOverlay.setAttribute('role','status');
     roadGenerationOverlay.setAttribute('aria-live','polite');
     roadGenerationOverlay.innerHTML='<div class="roadGenerating-card"><span class="roadGenerating-spinner"></span><strong>Generating road…</strong><small>Preparing the road ahead</small><div class="road-debug"><b>Loading diagnostics</b><pre></pre><button type="button">Copy diagnostics</button></div></div>';
-    const panel=roadGenerationOverlay.querySelector('.road-debug');panel.hidden=!ROAD_DEBUG_ENABLED;
+    const panel=roadGenerationOverlay.querySelector('.road-debug');panel.style.display=ROAD_DEBUG_ENABLED?'grid':'none';
     const copy=panel.querySelector('button');
     copy.addEventListener('click',async()=>{
       const report=JSON.stringify(slowRoadsDiagnostics(),null,2);
