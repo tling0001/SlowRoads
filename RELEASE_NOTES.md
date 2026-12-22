@@ -30,6 +30,8 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 ### Dashboard
 - Remove the directions/turn-by-turn widget from the driving dashboard.
 - Fix renderer startup after the directions widget removal by avoiding stale `navAp` element lookups while retaining touchscreen autopilot icon behavior.
+- Guard optional dashboard elements during renderer initialization and per-frame HUD updates, including the vehicle preview icon and cruise gauge markers, so removed or unavailable UI nodes do not stop the driving loop.
+- Remove obsolete turn-by-turn DOM updates after removing the directions widget, while keeping the map's biome label updated.
 
 ### Release
 - Bump the desktop application version to 9.5.0.
