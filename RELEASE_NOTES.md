@@ -27,6 +27,9 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 ### Tablet settings
 - Replace the tablet settings panel's CSS multi-column flow with a two-column grid so every settings section remains in the scrollable panel instead of being clipped or misplaced by column balancing.
 
+### Dashboard
+- Remove the directions/turn-by-turn widget from the driving dashboard.
+
 ### Release
 - Bump the desktop application version to 9.5.0.
 
