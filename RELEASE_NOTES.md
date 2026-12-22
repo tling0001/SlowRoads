@@ -27,6 +27,15 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 ### Tablet settings
 - Replace the tablet settings panel's CSS multi-column flow with a two-column grid so every settings section remains in the scrollable panel instead of being clipped or misplaced by column balancing.
 
+### Driving interface and world detail
+- In Tilt mode, move the parked-vehicle preview above the accelerator and brake pedals with spacing based on the pedals' actual responsive height.
+- Replace the in-game top status pill's generic profile glyph with the current SlowRoads app icon.
+- Keep the splash-screen GitHub shortcut in the centered welcome content flow so it remains correctly placed on short and narrow screens.
+
+### Savanna scenery and geometry stability
+- Increase Savanna's off-road tree-and-rock variety, using a more open tree distribution and larger, more visible rock outcrops.
+- Sanitize non-finite procedural vertex attributes before computing Three.js mesh bounds, preventing a single invalid generated vertex from producing a NaN bounding sphere and invalidating an entire scenery mesh.
+
 ### Dashboard
 - Remove the directions/turn-by-turn widget from the driving dashboard.
 - Refresh the welcome screen with a modern glass treatment and reuse the current landscape-road app icon in the welcome brand, favicon, and first-run setup header.
