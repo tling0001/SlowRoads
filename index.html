@@ -265,6 +265,7 @@
 
 <div id="panel" class="glass hidden">
   <button class="pClose" data-close="panel" aria-label="Close" title="Close"></button>
+<section class="settings-section">
   <h3>Environment</h3>
   <div class="lbl"><span>Biome</span></div>
   <div class="seg" id="biomeSeg">
@@ -279,6 +280,9 @@
   </div>
   <label class="chk"><input type="checkbox" id="cycle"> Auto day / night cycle</label>
 
+
+</section>
+<section class="settings-section">
   <h3>Weather</h3>
   <div class="lbl"><span>Precipitation</span><span style="opacity:.55;font-size:11px">snow in mountains</span></div>
   <div class="seg" id="wxSeg">
@@ -287,6 +291,9 @@
   <div class="lbl"><span>Fog density</span></div>
   <input type="range" id="fog" min="0.0012" max="0.009" step="0.0001" value="0.0032">
 
+
+</section>
+<section class="settings-section">
   <h3>Drive</h3>
   <h3>Driving controls</h3>
   <p class="tiltStatus">Touchscreen and mouse/keyboard controls switch automatically. Choose Tilt to steer with device motion.</p>
@@ -313,20 +320,30 @@
   <label class="chk"><input type="checkbox" id="shadows" checked> Shadows</label>
   <button class="btn" id="resetBtn">Reset car to road</button>
 
+
+</section>
+<section class="settings-section">
   <h3>Interface theme</h3>
   <div class="seg" id="themeSeg">
     <button data-th="dark">Dark</button><button data-th="auto">Auto</button><button data-th="light">Light</button>
   </div>
 
+
+</section>
+<section class="settings-section">
   <h3>Units</h3>
   <div class="seg" id="unitSeg">
     <button data-u="kmh">km/h · °C</button><button data-u="mph">mph · °F</button>
   </div>
 
+
+</section>
+<section class="settings-section">
   <h3>Audio</h3>
   <div class="lbl"><span>Volume</span></div>
   <input type="range" id="vol" min="0" max="1" step="0.01" value="0.6">
   <label class="chk"><input type="checkbox" id="mute"> Mute</label>
+</section>
 </div>
 
 <div id="start">
