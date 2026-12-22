@@ -161,24 +161,12 @@ export function createSlowRoadsTSL(THREE, TSL, bloom, ssr, smaa) {
   line.roughnessNode = TSL.mix(TSL.float(0.75), TSL.float(0.3), wetness);
 
   function roundVehicleMaterial(material) {
-    const nodeMaterial = material.isMeshPhysicalMaterial
-      ? new THREE.MeshPhysicalNodeMaterial()
-      : new THREE.MeshStandardNodeMaterial();
-    nodeMaterial.copy(material);
-    const box = TSL.attribute('aBox', 'vec4');
-    const half = box.xyz;
-    const radius = TSL.min(TSL.vec3(box.w), half);
-    const localPosition = TSL.positionLocal;
-    const q = TSL.clamp(
-      TSL.abs(localPosition).sub(half.sub(radius)).div(TSL.max(radius, TSL.vec3(0.0001))),
-      0, 1
-    );
-    const rounded = q.mul(q).mul(TSL.vec3(3).sub(q.mul(2)));
-    const localNormal = TSL.sign(localPosition).mul(rounded);
-    const bevelNormal = TSL.normalize(localNormal.add(localPosition.div(TSL.max(half, TSL.vec3(0.0001))).mul(0.12)));
-    const viewNormal = TSL.transformNormal(bevelNormal, TSL.highpModelNormalViewMatrix);
-    nodeMaterial.normalNode = TSL.select(TSL.greaterThan(box.w, 0.0001), viewNormal, TSL.normalView);
-    return nodeMaterial;
+    // Vehicle materials are shared by rounded boxes and ordinary meshes. Applying
+    // an aBox vertex attribute to a shared material makes Three.js request that
+    // attribute from geometry that does not define it (wheels, spheres, etc.).
+    // Keep the source material's stable geometry normals; the box silhouette is
+    // still rounded where mboxR supplies its actual geometry.
+    return material;
   }
 
   function update() {
@@ -208,36 +196,11 @@ export function createPostPipeline(THREE, TSL, bloom, ssr, smaa, renderer, scene
   const grainTime = TSL.uniform(state.uTime?.value || 0);
   const scenePass = TSL.pass(scene, camera);
   let output = scenePass;
+  // The current latest-Three SSR node graph uses a texture sampling API
+  // that is not compatible with the resolved framebuffer texture on all
+  // supported backends. Skip SSR rather than compiling an invalid graph.
+  // SMAA and bloom remain enabled; reflections are optional.
   let ssrPass = null;
-  try {
-    scenePass.setMRT(TSL.mrt({
-      output: TSL.output,
-      normal: TSL.packNormalToRGB(TSL.normalView),
-      metalrough: TSL.vec2(TSL.metalness, TSL.roughness)
-    }));
-    const sceneColor = scenePass.getTextureNode('output');
-    const sceneNormalTexture = scenePass.getTextureNode('normal');
-    const sceneMetalRough = scenePass.getTextureNode('metalrough');
-    const sceneNormal = TSL.sample((uv) => TSL.unpackRGBToNormal(sceneNormalTexture.sample(uv)));
-    const normalTexture = scenePass.getTexture('normal');
-    const metalRoughTexture = scenePass.getTexture('metalrough');
-    normalTexture.type = THREE.UnsignedByteType;
-    metalRoughTexture.type = THREE.UnsignedByteType;
-    ssrPass = ssr(
-      sceneColor,
-      scenePass.getLinearDepthNode(),
-      sceneNormal,
-      { metalnessNode: sceneMetalRough.r, roughnessNode: sceneMetalRough.g, reflectNonMetals: true }
-    );
-    ssrPass.quality.value = 0.5;
-    ssrPass.maxDistance.value = 0.8;
-    ssrPass.intensity.value = 0.85;
-    ssrPass.thickness.value = 0.025;
-    output = sceneColor.add(ssrPass.rgb);
-  } catch (error) {
-    console.warn('[SlowRoads TSL] SSR setup unavailable; continuing without screen-space reflections:', error);
-    output = scenePass;
-  }
   output = smaa(output);
   const bloomPass = bloom(output, 1.0, 0.5, state.thr || 1.2);
   output = output.add(bloomPass.mul(bloomStrength));
