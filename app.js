@@ -190,8 +190,21 @@ function groundAt(x,z,hint){
 /* =====================================================================
    Chunk geometry
    ===================================================================== */
-const OFFS=[-900,-700,-520,-380,-280,-200,-140,-95,-60,-42,-28,-18,-11,-7,-4.4,-3.4,0,3.4,4.4,7,11,18,28,42,60,95,140,200,280,380,520,700,900];
-let WORLD_RADIUS=600;
+let OFFS=[-900,-700,-520,-380,-280,-200,-140,-95,-60,-42,-28,-18,-11,-7,-4.4,-3.4,0,3.4,4.4,7,11,18,28,42,60,95,140,200,280,380,520,700,900];
+let WORLD_RADIUS=250;
+let terrainExtent=900;
+function ensureLateralWorldExtent(carD){
+  // Expand the road-relative terrain grid in streamed 1 km bands as the car
+  // moves farther sideways. There is no fixed world edge; only nearby chunks
+  // are resident, and the procedural terrain remains deterministic.
+  const needed=Math.max(900,Math.ceil((Math.abs(carD)+WORLD_RADIUS+250)/1000)*1000);
+  if(needed<=terrainExtent)return false;
+  terrainExtent=needed;
+  const inner=OFFS.filter(v=>Math.abs(v)<=900),outer=[];
+  for(let d=1000;d<=terrainExtent;d+=200){outer.push(-d,d);}
+  OFFS=[...inner,...outer].sort((a,b)=>a-b);
+  return true;
+}
 const BACK=8;let AHEAD=26;
 /* ===================== v7.0 · graphics core: shared state + procedural surface shaders ===================== */
 const GFX={uTime:{value:0},uWet:{value:0},uRain:{value:0},uNight:{value:0},uRefl:{value:null},uVP:{value:new THREE.Matrix4()},uReflOn:{value:0},
@@ -391,7 +404,7 @@ function quadColor(out,rel,n2,ad,jit){
   out.copy(B.c1).lerp(B.c2,n2*0.5+0.5);
   const lo=smooth(B.lowAt,B.lowAt-10,rel); if(lo>0)out.lerp(B.cLow,lo*0.7);
   const rk=smooth(B.rockAt,B.rockAt+14,rel); if(rk>0)out.lerp(B.cRock,rk);
-  if(ad>90)out.lerp(B.cFar,smooth(90,170,ad)*0.6);
+  // Keep biome ground colours stable at distance. cFar was substantially darker\n  // than the base palette in hills and desert, creating an artificial dark band.
   out.offsetHSL(0,0,jit*0.05);
   return out;
 }
@@ -734,7 +747,7 @@ function buildChunk(ci){
     return {x:x,z:z,y:lerp(y0,y1,fr),d:d};
   };
   for(let n=0;n<nObj;n++){
-    const P=B.id==='city'?placeAt(6.8,2.5,1.1):(B.id==='forest'?placeAt(7,870,1.15):B.id==='hills'?placeAt(8,860,1.5):B.id==='coastal'?placeAt(8,870,1.25,1):placeAt(8,870,1.5)),x=P.x,z=P.z,y=P.y;
+    const P=B.id==='city'?placeAt(6.8,2.5,1.1):(B.id==='forest'?placeAt(7,Math.max(870,terrainExtent-30),1.15):B.id==='hills'?placeAt(8,Math.max(860,terrainExtent-30),1.5):B.id==='coastal'?placeAt(8,Math.max(870,terrainExtent-30),1.25,1):placeAt(8,Math.max(870,terrainExtent-30),1.5)),x=P.x,z=P.z,y=P.y;
     if(Math.abs(P.d)>WORLD_RADIUS)continue;
     const sc=0.8+rnd()*1.1,yaw=rnd()*6.28,kind=rnd();
     // Rock clusters extend beyond their central boulder; reserve their full
@@ -931,7 +944,7 @@ function buildChunk(ci){
   // v7.0: ground cover close to the road: grass / scrub tufts, flowers, bushes
   const nCov=B.id==='city'?0:B.id==='forest'?1250:B.id==='desert'?260:B.id==='coastal'?360:220;
   for(let n=0;n<nCov;n++){
-    const P=B.id==='forest'?placeAt(5.5,850,1.15):B.id==='coastal'?placeAt(5.8,850,1.25,1):placeAt(5.8,850,1.4),k=rnd(),sc=0.7+rnd()*0.9;
+    const P=B.id==='forest'?placeAt(5.5,Math.max(850,terrainExtent-30),1.15):B.id==='coastal'?placeAt(5.8,Math.max(850,terrainExtent-30),1.25,1):placeAt(5.8,Math.max(850,terrainExtent-30),1.4),k=rnd(),sc=0.7+rnd()*0.9;
     if(Math.abs(P.d)>WORLD_RADIUS)continue;
     if(!roadClear(P.x,P.z,sc*1.5))continue;
     if(B.id==='forest'){
@@ -974,6 +987,12 @@ function buildChunk(ci){
 function disposeChunk(ch){for(const m of ch.meshes){scene.remove(m);if(!m.userData.shared)m.geometry.dispose();}}
 function clearChunks(){for(const ch of chunks.values())disposeChunk(ch);chunks.clear();fastBuild=false;}
 function updateChunks(){
+  const roadI=clamp(car.idx|0,0,Math.max(0,pts.length-2)),rp=pts[roadI],rq=pts[roadI+1];
+  const rsx=rq.x-rp.x,rsz=rq.z-rp.z,rl=Math.hypot(rsx,rsz)||1;
+  const rt=clamp(((car.x-rp.x)*rsx+(car.z-rp.z)*rsz)/(rl*rl),0,1);
+  const rcx=rp.x+rsx*rt,rcz=rp.z+rsz*rt;
+  const carD=(car.x-rcx)*(-rsz/rl)+(car.z-rcz)*(rsx/rl);
+  const expanded=ensureLateralWorldExtent(carD);
   const cc=Math.floor(car.idx/N),lo=Math.max(0,cc-BACK),hi=cc+AHEAD;
   for(const [ci,ch] of chunks){if(ci<lo||ci>hi){disposeChunk(ch);chunks.delete(ci);}}
   // Build incrementally: city chunks are geometry-heavy and must never trigger a
