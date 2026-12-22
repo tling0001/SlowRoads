@@ -351,6 +351,40 @@
 </section>
 </div>
 
+
+<div id="firstRunSetup" class="sr-setup" hidden role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+ <div class="sr-setup-card">
+  <div class="sr-setup-top"><div class="sr-setup-brand"><span class="sr-setup-mark">S</span><span>SlowRoads <small>FIRST-TIME SETUP</small></span></div><div class="sr-setup-steps"><span data-setup-step-dot="0" class="active">1</span><i></i><span data-setup-step-dot="1">2</span><i></i><span data-setup-step-dot="2">3</span></div></div>
+  <div class="sr-setup-progress"><span data-setup-progress></span></div>
+  <section data-setup-step="0">
+   <p class="sr-setup-eyebrow">STEP 1 OF 3 · YOUR RIDE</p><h2 id="setupTitle">Build your drive</h2><p class="sr-setup-subtitle">Choose what you want to take out on the road. You can change these details later.</p>
+   <h3>Vehicle</h3><div class="sr-setup-options sr-setup-vehicles">
+    <button type="button" data-setup-vehicle="car"><span class="sr-setup-vehicle-icon">🚗</span><b>Car</b><small>Balanced everyday drive</small></button>
+    <button type="button" data-setup-vehicle="truck"><span class="sr-setup-vehicle-icon">🛻</span><b>Truck</b><small>Heavier, higher ride</small></button>
+    <button type="button" data-setup-vehicle="moto"><span class="sr-setup-vehicle-icon">🏍️</span><b>Motorcycle</b><small>Light and agile</small></button>
+   </div><h3>Powertrain</h3><div class="sr-setup-options sr-setup-power">
+    <button type="button" data-setup-power="gas"><b>Gas</b><small>Engine sound and gears</small></button><button type="button" data-setup-power="ev"><b>Electric</b><small>Instant response and regen</small></button>
+   </div><div class="sr-setup-color"><label for="setupBodyColor">Body color</label><input id="setupBodyColor" type="color" value="#d8432f"></div>
+  </section>
+  <section data-setup-step="1" hidden>
+   <p class="sr-setup-eyebrow">STEP 2 OF 3 · GRAPHICS</p><h2>Set your visual quality</h2><p class="sr-setup-subtitle">Choose a preset directly. SlowRoads will use it as-is—there is no performance benchmark.</p>
+   <div class="sr-setup-options sr-setup-quality">
+    <button type="button" data-setup-quality="low"><b>Low</b><small>Fastest · lighter detail</small></button><button type="button" data-setup-quality="medium"><b>Medium</b><small>Balanced visuals</small></button><button type="button" data-setup-quality="high"><b>High</b><small>Sharper, farther scenery</small></button><button type="button" data-setup-quality="ultra"><b>Ultra</b><small>Maximum visual settings</small></button>
+   </div><div class="sr-setup-range"><div><label for="setupWorldDistance">World detail distance</label><b><span id="setupWorldDistanceValue">250</span> m</b></div><input id="setupWorldDistance" type="range" min="250" max="800" step="25" value="250"><small>How far from the car nearby scenery stays detailed.</small></div>
+  </section>
+  <section data-setup-step="2" hidden>
+   <p class="sr-setup-eyebrow">STEP 3 OF 3 · PERFORMANCE</p><h2>Fine-tune your vehicle</h2><p class="sr-setup-subtitle">Set handling and power to match your driving style. 100% is factory tuning.</p>
+   <div class="sr-setup-tuning">
+    <div><label for="setupTuneSteer">Steering force</label><b id="setupTuneSteerValue">100%</b><input id="setupTuneSteer" type="range" min="50" max="150" step="5" value="100"></div>
+    <div><label for="setupTuneAccel">Acceleration</label><b id="setupTuneAccelValue">100%</b><input id="setupTuneAccel" type="range" min="50" max="150" step="5" value="100"></div>
+    <div><label for="setupTuneTop">Top speed</label><b id="setupTuneTopValue">100%</b><input id="setupTuneTop" type="range" min="50" max="150" step="5" value="100"></div>
+    <div><label for="setupTuneBrake">Braking force</label><b id="setupTuneBrakeValue">100%</b><input id="setupTuneBrake" type="range" min="50" max="150" step="5" value="100"></div>
+   </div><p class="sr-setup-note">You can revisit vehicle, graphics and tuning settings from the in-game controls at any time.</p>
+  </section>
+  <footer class="sr-setup-footer"><button type="button" id="setupBack" disabled>Back</button><span>Settings are saved on this device</span><button type="button" id="setupNext">Continue</button></footer>
+ </div>
+</div>
+
 <div id="start">
   <h1 id="bigPill"><svg class="bMark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10"/><path d="M36 26 C50 12 76 14 88 30 C95 40 92 52 84 56 C72 62 52 56 44 62 C38 67 42 76 56 76 C70 76 84 72 98 58 C90 86 62 100 40 90 C24 82 22 66 34 58 C46 50 64 54 78 50 C86 47 80 36 66 34 C52 32 42 36 36 26Z" fill="currentColor"/></svg><span class="bName">Slow<em>Roads</em></span><span class="bVer">v9.1</span></h1>
   <p>endless driving zen</p>
