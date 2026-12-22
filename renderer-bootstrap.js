@@ -41,7 +41,7 @@ function configureRenderer(renderer, three, pixelRatio = 2, modernLook = false) 
   }
   if (renderer.shadowMap) {
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = three.PCFSoftShadowMap;
+    renderer.shadowMap.type = three.PCFShadowMap || three.PCFSoftShadowMap;
   }
 }
 
@@ -94,12 +94,12 @@ async function start() {
   if (requestedMode === 'webgpu' && 'gpu' in navigator) {
     try {
       gpuStack = await loadWebGPUStack();
-      renderer = new gpuStack.THREEGPU.WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer = new gpuStack.THREEGPU.WebGPURenderer({ canvas, antialias: true });
       configureRenderer(renderer, gpuStack.THREEGPU, 1.75, true);
       await renderer.init();
       if (!renderer.backend?.isWebGPUBackend) throw new Error('Native WebGPU backend was not selected');
       activeMode = 'webgpu';
-      message = 'Native WebGPU active · Three.js r' + gpuStack.THREEGPU.REVISION + ' · TSL surfaces, vehicle bevels, SSR, SMAA and bloom';
+      message = 'Native WebGPU active · Three.js r' + gpuStack.THREEGPU.REVISION + ' · TSL surfaces, SMAA and bloom';
     } catch (error) {
       try { renderer?.dispose?.(); } catch (_) {}
       canvas = freshCanvas(canvas);
