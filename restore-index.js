@@ -15,6 +15,8 @@ for (const file of [
   'renderer-bootstrap.js',
   'webgpu-tsl.js',
   'webgpu-lab.html',
+  'babylon-lab.html',
+  'babylon-lab.js',
   'webgpu-lab.js'
 ]) {
   const source = path.join(__dirname, file);
