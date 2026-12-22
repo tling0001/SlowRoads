@@ -24,6 +24,9 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 - Size the parked-vehicle preview canvas and viewport to the actual preview widget instead of rendering fullscreen and cropping it.
 - Replace the blue parking-pad accents and preview background with neutral charcoal tones.
 
+### Tablet settings
+- Replace the tablet settings panel's CSS multi-column flow with a two-column grid so every settings section remains in the scrollable panel instead of being clipped or misplaced by column balancing.
+
 ### Release
 - Bump the desktop application version to 9.5.0.
 
