@@ -13,6 +13,7 @@ for (const file of [
   'style.css',
   'app.js',
   'renderer-bootstrap.js',
+  'babylon-renderer.js',
   'webgpu-tsl.js',
   'webgpu-lab.html',
   'babylon-lab.html',
