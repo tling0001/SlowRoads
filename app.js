@@ -1871,7 +1871,7 @@ try{const pmv=new THREE.PMREMGenerator(rd),es=new THREE.Scene();
     const RD={x:0,y:0,w:460,h:400},RP={x:0,y:96,w:460,h:330};   // v8.0: RD = the map card (proximity / bird's-eye card while driving), RP = the whole viewport (park)
     function readDriveRect(){const drive=document.getElementById('tsScreen2'),cb=cv.getBoundingClientRect();if(cb.width<2||cb.height<2)return;const b=drive&&drive.getBoundingClientRect();if(b&&b.width>20&&b.height>20){RD.x=b.left-cb.left;RD.y=b.top-cb.top;RD.w=b.width;RD.h=b.height;}else{RD.x=0;RD.y=0;RD.w=cb.width;RD.h=cb.height;}/* The parked vehicle preview is a picture-in-widget, not the full-screen dashboard overlay. Keep its viewport exactly inside the normal dashboard screen card. */RP.x=RD.x;RP.y=RD.y;RP.w=RD.w;RP.h=RD.h;}   // v8.3: the park preview keeps the drive card's size   // v8.2: the park preview grows up and to the left of the map card so the whole car fits   // v8.1: park car view uses the exact same card as the drive view
     function layoutRects(){readDriveRect();}
-    function parkDist(asp){const rr=Math.hypot(VC.cl,VC.cw)+0.6,fv=28*Math.PI/180,half=Math.min(fv/2,Math.atan(Math.tan(fv/2)*asp));return rr/Math.sin(half)*0.97;}   // v8.2: camera distance that keeps the whole vehicle (and open lids) in frame
+    function parkDist(asp){const rr=Math.hypot(VC.cl,VC.cw,1.35)+0.45,fv=28*Math.PI/180,half=Math.min(fv/2,Math.atan(Math.tan(fv/2)*asp));return rr/Math.sin(half)*1.28;}   // Keep the entire vehicle, including its height and open lids, comfortably inside the parked-preview card.
     const carPt=new THREE.Vector3(0,0.9,0);
     const lerp3=(a,b,e,o)=>{o.set(a.x+(b.x-a.x)*e,a.y+(b.y-a.y)*e,a.z+(b.z-a.z)*e);return o;};
     let topE=0;const tPos=new THREE.Vector3(),tTgt=new THREE.Vector3();
