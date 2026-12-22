@@ -18,7 +18,7 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 - Increase City building setbacks and check building footprints against nearby road segments.
 
 ### Branding and release
-- Update the Slow Roads icon.
+- Add a new landscape and winding-road icon, used as the web favicon and as the source for generated desktop app icons.
 - Bump the desktop application version to 9.1.0.
 
 ## [9.0.0] - 2026-12-19
