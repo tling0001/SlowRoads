@@ -25,6 +25,22 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 - Add a new landscape and winding-road icon, used as the web favicon and as the source for generated desktop app icons.
 - Bump the desktop application version to 9.1.0.
 
+### Setup and startup
+- Add a first-run setup wizard for vehicle type, powertrain, body color, graphics quality, world detail distance, and driving controls.
+- Save setup completion locally so onboarding appears only on the first game load; later visits start directly when Begin or Relax is selected.
+- Prevent keyboard input from starting a drive before first-run setup has been completed, while keeping the welcome-screen buttons as the initial entry point.
+- Ensure finishing setup closes the dialog and starts the requested driving mode without reopening onboarding.
+
+### Renderer stability and diagnostics
+- Add opt-in road-generation diagnostics through the `?debug=n` URL parameter.
+- Guard road chunk updates against uninitialized vehicle and road-point data during startup.
+- Fix a Three.js vehicle-visualization helper that shadowed a geometry coordinate array and could interrupt 3D visualization.
+- Include the EdenLive connector script in the static website output so its URL is served by the deployment.
+- Avoid applying the rounded-vehicle TSL attribute shader to geometries that do not provide its required vertex attribute.
+- Disable the incompatible optional WebGPU screen-space-reflection node graph while retaining SMAA anti-aliasing and bloom.
+- Use the supported PCF shadow-map mode and omit the WebGPU adapter power-preference hint that browsers ignore on Windows.
+- Keep F12 reserved for the browser's developer tools instead of treating it as a gameplay start key.
+
 ## [9.0.0] - 2026-12-19
 
 ### Rendering and graphics
