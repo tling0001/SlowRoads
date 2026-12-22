@@ -952,3 +952,41 @@ body.touch-mode .vtypes button{
 #roadGenerating .road-debug b{display:block;margin-bottom:8px;font-size:11px;letter-spacing:.04em;color:#a9d6ff}
 #roadGenerating .road-debug pre{max-height:180px;overflow:auto;margin:0 0 11px;white-space:pre-wrap;overflow-wrap:anywhere;font:10px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;color:rgba(255,255,255,.68)}
 #roadGenerating .road-debug button{padding:8px 12px;border:1px solid rgba(255,255,255,.22);border-radius:9px;background:rgba(255,255,255,.08);color:#fff;font:600 11px Inter,sans-serif;cursor:pointer}
+
+
+/* SlowRoads 9.5 · refreshed welcome and setup surfaces */
+#start{isolation:isolate;overflow:hidden;gap:0;padding:clamp(24px,5vw,64px);background:radial-gradient(ellipse at 50% 36%,rgba(34,91,115,.32),transparent 48%),linear-gradient(145deg,rgba(5,10,17,.88),rgba(7,17,25,.72) 55%,rgba(4,9,14,.9));}
+#start::before{content:"";position:absolute;inset:-18%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 18% 78%,rgba(39,121,113,.2),transparent 38%),radial-gradient(ellipse at 83% 18%,rgba(77,139,185,.22),transparent 35%),linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:auto,auto,54px 54px,54px 54px;mask-image:linear-gradient(to bottom,black,transparent 92%);}
+#start::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(110deg,transparent 15%,rgba(255,255,255,.035) 48%,transparent 78%);}
+#start>*{position:relative;z-index:1}
+#start .start-kicker{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 clamp(22px,4vh,42px);font-size:10px;font-weight:700;letter-spacing:.24em;color:rgba(220,237,245,.62);animation:stIn .9s ease both}
+#start .start-kicker span{width:28px;height:1px;background:linear-gradient(90deg,transparent,rgba(173,219,232,.72))}
+#start .start-kicker span:last-child{transform:scaleX(-1)}
+#start h1#bigPill{height:auto;min-height:0;padding:clamp(15px,2vw,22px) clamp(22px,3vw,34px);gap:clamp(10px,1.4vw,18px);border-radius:28px;background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,.045));border:1px solid rgba(255,255,255,.2);box-shadow:0 24px 80px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.18);-webkit-backdrop-filter:blur(30px) saturate(1.5);backdrop-filter:blur(30px) saturate(1.5);font-size:clamp(32px,6.2vw,76px);letter-spacing:-.055em;}
+#bigPill .splash-icon{display:block;width:.88em;height:.88em;flex:none;border-radius:.22em;box-shadow:0 8px 24px rgba(0,0,0,.24)}
+#bigPill .bName{font-weight:650;letter-spacing:-.065em}
+#bigPill .bName em{font-style:normal;color:#a9d7df}
+#bigPill .bVer{margin-left:.1em;padding:.55em .75em;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.1);color:rgba(255,255,255,.84);font-size:.22em;letter-spacing:.08em}
+#start>p{margin:clamp(20px,3vh,30px) 0 10px;color:rgba(238,246,249,.88);font-size:clamp(16px,2vw,21px);font-weight:500;letter-spacing:.015em;}
+#start .by{margin:12px 0 0;color:rgba(218,231,237,.62);font-size:12px;letter-spacing:.01em}
+#start .by a{color:#c3e8ef;text-decoration:none;border-bottom:1px solid rgba(195,232,239,.35)}
+#start .forkCredit{margin:6px 0 0;color:rgba(218,231,237,.48);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+#start .row{display:flex;gap:12px;margin-top:clamp(28px,5vh,48px);}
+#start .row button{min-width:190px;min-height:54px;padding:0 24px;border-radius:16px;border:1px solid rgba(255,255,255,.2);transition:transform .2s,background .2s,box-shadow .2s;}
+#start .row button:hover{transform:translateY(-2px)}
+#start #goDrive{background:linear-gradient(135deg,#e8f5f5,#b9dfe2);color:#14242b;box-shadow:0 12px 34px rgba(90,174,184,.2);}
+#start #goRelax{background:rgba(255,255,255,.07);color:rgba(241,248,250,.86);border-color:rgba(255,255,255,.14)}
+#ghLink{right:calc(22px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);}
+#ghLink:hover{background:rgba(255,255,255,.2)}
+.sr-setup{background:rgba(4,8,13,.48);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);pointer-events:auto;}
+.sr-setup-card{width:min(720px,100%);border:1px solid rgba(255,255,255,.16);border-radius:22px;background:linear-gradient(155deg,rgba(27,34,43,.94),rgba(12,17,24,.96));box-shadow:0 22px 70px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.07);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);}
+.sr-setup-mark{display:block;width:38px;height:38px;object-fit:cover;border-radius:11px;box-shadow:0 5px 16px rgba(0,0,0,.25);}
+.sr-setup-brand{gap:12px;}
+.sr-setup-progress span{background:linear-gradient(90deg,#8cc8ff,#a7e4d2);}
+.sr-setup-options button,.sr-setup-footer button{transition:transform .18s,border-color .18s,background .18s,box-shadow .18s;}
+.sr-setup-options button:hover,.sr-setup-footer button:not(:disabled):hover{transform:translateY(-1px);}
+/* The removed turn-by-turn card no longer reserves half of the map overlay. */
+#sigBar{left:10px!important;right:10px!important;top:10px!important;width:auto!important;height:48px!important;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;grid-template-rows:1fr!important;gap:4px!important;}
+#sigBar button{width:100%!important;height:100%!important;border-radius:10px;}
+@media(max-width:700px){#start .row{width:min(440px,100%);flex-direction:column;}#start .row button{width:100%;min-width:0;}#start .start-kicker{font-size:9px;letter-spacing:.16em;}#start h1#bigPill{max-width:94vw;} }
+@media(max-height:620px){#start{padding:16px;}#start .start-kicker{margin-bottom:12px;}#start>p{margin-top:12px;}#start .row{margin-top:18px;}#start .start-kicker{font-size:9px;} }
