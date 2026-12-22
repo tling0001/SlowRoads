@@ -990,3 +990,19 @@ body.touch-mode .vtypes button{
 #sigBar button{width:100%!important;height:100%!important;border-radius:10px;}
 @media(max-width:700px){#start .row{width:min(440px,100%);flex-direction:column;}#start .row button{width:100%;min-width:0;}#start .start-kicker{font-size:9px;letter-spacing:.16em;}#start h1#bigPill{max-width:94vw;} }
 @media(max-height:620px){#start{padding:16px;}#start .start-kicker{margin-bottom:12px;}#start>p{margin-top:12px;}#start .row{margin-top:18px;}#start .start-kicker{font-size:9px;} }
+
+/* Tilt mode: reserve a dedicated row for the parked-car preview above the
+   accelerator/brake pedals instead of positioning it as if the music card
+   were still present. Keep the spacing tied to the actual pedal height. */
+body.tilt-mode{--sr-tilt-pedal-height:clamp(150px,28vh,270px)}
+body.tilt-mode #srTiltPedals{bottom:calc(86px + env(safe-area-inset-bottom))!important}
+body.tilt-mode #srTiltPedals .srPedal{height:var(--sr-tilt-pedal-height)!important}
+body.tilt-mode #rightCol{bottom:calc(86px + env(safe-area-inset-bottom) + var(--sr-tilt-pedal-height) + 14px)!important}
+@media(max-width:700px){
+  body.tilt-mode{--sr-tilt-pedal-height:clamp(145px,25vh,220px)}
+}
+/* Use the current SlowRoads app mark in the in-game top status pill. */
+#tsProfile img{display:block;width:20px;height:20px;flex:none;object-fit:cover;border-radius:5px;box-shadow:0 2px 7px rgba(0,0,0,.22)}
+/* Keep the splash GitHub shortcut in the centered content flow so it cannot
+   drift over the edge or collide with the welcome actions at short sizes. */
+#ghLink{position:relative;right:auto;bottom:auto;align-self:center;margin-top:clamp(20px,3vh,30px);flex:none}
