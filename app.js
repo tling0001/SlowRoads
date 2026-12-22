@@ -77,7 +77,7 @@ const BIOMES={
   desert:{id:'desert',name:'Desert Dunes',amp:17,f:0.008,ridge:0.8,
     c1:hex(0xe7c283),c2:hex(0xd09a58),cVerge:hex(0xd9b878),cLow:hex(0xc98a4c),lowAt:-7,
     cRock:hex(0xa8643d),rockAt:14,cFar:hex(0xb87a6a),tint:hex(0xffcf94),tintK:0.28,ground:hex(0x8a6d46)},
-  snow:{id:'snow',name:'Snowy Mountains',amp:70,f:0.005,ridge:2.2,
+  snow:{id:'snow',name:'Arctic',amp:70,f:0.005,ridge:2.2,
     c1:hex(0xf3f7fc),c2:hex(0xd8e5f3),cVerge:hex(0xe4edf6),cLow:hex(0xaec2d8),lowAt:-14,
     cRock:hex(0x7b8796),rockAt:52,cFar:hex(0x9fb3cc),tint:hex(0xdfeaff),tintK:0.32,ground:hex(0x9fb0c4)},
   coastal:{id:'coastal',name:'Coastal Highway',amp:8,f:0.006,ridge:0.22,
@@ -315,6 +315,9 @@ function gfxPatch(mat,kind){
 }
 const WEBGPU_SURFACES=window.__SLOWROADS_WEBGPU_ACTIVE&&window.__SLOWROADS_TSL_HELPERS?window.__SLOWROADS_TSL_HELPERS.createSurfaceMaterials(THREE,GFX):null;
 const terrainMat=WEBGPU_SURFACES?WEBGPU_SURFACES.terrain:(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));gfxPatch(terrainMat,'terrain');
+// Arctic snow and desert sand retain their authored palette across distant slopes;
+// an unlit vertex-colour surface avoids directional-light falloff changing the ground hue.
+const stableGroundMat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
 const roadMat=WEBGPU_SURFACES?WEBGPU_SURFACES.road:(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.9,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));gfxPatch(roadMat,'road');
 const lineMat=WEBGPU_SURFACES?WEBGPU_SURFACES.line:(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:0.75,metalness:0.0,envMapIntensity:0.4,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));gfxPatch(lineMat,'line');
 const decorMat=WEBGPU_SURFACES?WEBGPU_SURFACES.decor:(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));gfxPatch(decorMat,'decor');
@@ -651,7 +654,8 @@ function buildChunk(ci,lateralBand=null){
     }
   }
   // Compact the buffers because coastal ocean-side terrain quads were intentionally omitted.
-  const meshes=decorationOnly?[]:[makeMesh(tp.subarray(0,o),tc.subarray(0,o),terrainMat,false,true)];
+  const groundMaterial=(B.id==='snow'||B.id==='desert')?stableGroundMat:terrainMat;
+  const meshes=decorationOnly?[]:[makeMesh(tp.subarray(0,o),tc.subarray(0,o),groundMaterial,false,false)];
 
   // road surface + lines
   const R={p:[],c:[],l:[]},L={p:[],c:[]},W={p:[],c:[],dir:[]},S={p:[],c:[]};
@@ -693,7 +697,7 @@ function buildChunk(ci,lateralBand=null){
   if(!decorationOnly){
     meshes.push(makeMesh(new Float32Array(R.p),new Float32Array(R.c),roadMat,false,true,new Float32Array(R.l)));
     meshes.push(makeMesh(new Float32Array(L.p),new Float32Array(L.c),lineMat,false,true));
-    if(S.p.length)meshes.push(makeMesh(new Float32Array(S.p),new Float32Array(S.c),terrainMat,false,true));
+    if(S.p.length)meshes.push(makeMesh(new Float32Array(S.p),new Float32Array(S.c),groundMaterial,false,false));
   }
   if(!decorationOnly&&W.p.length){
     const waterMesh=makeMesh(new Float32Array(W.p),new Float32Array(W.c),coastalWaterMat,false,true,null,null,new Float32Array(W.dir));
@@ -4167,12 +4171,12 @@ function savedGraphicsQuality(levels){
   const worldRange=document.getElementById('worldDistance');
   const worldValue=document.getElementById('worldDistanceValue');
   function setWorldDistance(value){
-    WORLD_RADIUS=clamp(Number(value)||600,250,800);
+    WORLD_RADIUS=clamp(Number(value)||250,150,800);
     if(worldValue)worldValue.textContent=Math.round(WORLD_RADIUS)+' m';
     try{localStorage.setItem('slowroads.worldDistance',String(WORLD_RADIUS));}catch(e){}
     clearChunks();if(started)updateChunks();
   }
-  let savedWorld=250;try{const raw=localStorage.getItem('slowroads.worldDistance');if(raw!==null){const v=Number(raw);if(v>=250&&v<=800)savedWorld=v;}}catch(e){}
+  let savedWorld=250;try{const raw=localStorage.getItem('slowroads.worldDistance');if(raw!==null){const v=Number(raw);if(v>=150&&v<=800)savedWorld=v;}}catch(e){}
   if(worldRange){worldRange.value=String(savedWorld);worldRange.addEventListener('input',()=>{if(worldValue)worldValue.textContent=worldRange.value+' m';});worldRange.addEventListener('change',()=>setWorldDistance(worldRange.value));}
   setWorldDistance(savedWorld);
   if(window.__SLOWROADS_RENDERER_MODE==='babylon'){
