@@ -3278,13 +3278,13 @@ function updateEnv(dt){
   }
   if(flash>0.001){cHor.lerp(cTmp.setRGB(0.85,0.9,1),0.55*flash);cTop.lerp(cTmp.setRGB(0.8,0.86,1),0.5*flash);}
   scene.fog.color.copy(cHor);scene.background.copy(cHor);
-  scene.fog.density=parseFloat($('fog').value)*GFX.fogScale*(1+1.7*rainAmt+1.3*stormAmt);   // v7.5: heavy rain really cuts the view
+  scene.fog.density=parseFloat($('fog').value)*GFX.fogScale*0.88*(1+1.7*rainAmt+1.3*stormAmt);   // v7.5: heavy rain really cuts the view
   skyMat.uniforms.top.value.copy(cTop);skyMat.uniforms.horizon.value.copy(cHor);
   skyMat.uniforms.sunDir.value.copy(sunDir);skyMat.uniforms.sunCol.value.copy(cSun);
   skyMat.uniforms.sunVis.value=smooth(-0.08,0.04,e)*(1-0.85*wxc);
   updateWebGPUSky();
 
-  dirLight.color.copy(cSun);dirLight.intensity=kfNum(KSUNI,e)*(1-0.5*wx);
+  dirLight.color.copy(cSun);dirLight.intensity=kfNum(KSUNI,e)*(1-0.5*wx)*1.08;
   const ld=e<-0.04?-1:1;
   dirLight.position.set(car.x+sunDir.x*ld*120,car.y+sunDir.y*ld*120,car.z+sunDir.z*ld*120);
   dirLight.target.position.set(car.x,car.y,car.z);
@@ -3293,7 +3293,7 @@ function updateEnv(dt){
   // WebGPU's physically based lighting is more restrained than the legacy WebGL look.
   // Add a modest, time-of-day-aware ambient lift so biome colors stay lively without flattening shadows.
   const ambientLift=window.__SLOWROADS_WEBGPU_ACTIVE?0.9:1;
-  hemi.intensity=(kfNum(KHEMI,e)*(1-0.2*wx)+1.1*flash)*ambientLift;
+  hemi.intensity=(kfNum(KHEMI,e)*(1-0.2*wx)+1.1*flash)*ambientLift*1.14;
 
   starMat.opacity=clamp(nightK*1.2-0.15,0,1)*(1-wxc*0.9);
   moon.visible=e<-0.02;moon.position.copy(sunDir).multiplyScalar(-2300);
@@ -4014,7 +4014,7 @@ fitTesla();
       'void main(){vec3 c=s(vec2(0.0))*4.0+(s(vec2(1.0,0.0))+s(vec2(-1.0,0.0))+s(vec2(0.0,1.0))+s(vec2(0.0,-1.0)))*2.0+(s(vec2(1.0,1.0))+s(vec2(-1.0,1.0))+s(vec2(1.0,-1.0))+s(vec2(-1.0,-1.0)));\n'+
       ' gl_FragColor=vec4(c/16.0*k,1.0);}',
     blending:THREE.AdditiveBlending,transparent:true,depthTest:false,depthWrite:false});
-  const matComp=new THREE.ShaderMaterial({uniforms:{tScene:{value:null},tBloom:{value:null},bloomK:{value:0.4},time:{value:0},vig:{value:0.28},grain:{value:0.018},res:{value:new THREE.Vector2(1,1)}},vertexShader:VS,
+  const matComp=new THREE.ShaderMaterial({uniforms:{tScene:{value:null},tBloom:{value:null},bloomK:{value:0.4},time:{value:0},vig:{value:0.12},grain:{value:0.006},res:{value:new THREE.Vector2(1,1)}},vertexShader:VS,
     fragmentShader:'uniform sampler2D tScene;uniform sampler2D tBloom;uniform float bloomK;uniform float time;uniform float vig;uniform float grain;uniform vec2 res;varying vec2 vUv;\n'+
       'vec3 shoulder(vec3 x){vec3 t=max(x-0.9,vec3(0.0));return min(x,vec3(0.9))+0.1*(1.0-exp(-t/0.1));}\n'+
       'void main(){vec3 c=texture2D(tScene,vUv).rgb;vec3 b=texture2D(tBloom,vUv).rgb;c=vec3(c.r==c.r?c.r:0.0,c.g==c.g?c.g:0.0,c.b==c.b?c.b:0.0);b=vec3(b.r==b.r?min(b.r,8.0):0.0,b.g==b.g?min(b.g,8.0):0.0,b.b==b.b?min(b.b,8.0):0.0);\n'+
