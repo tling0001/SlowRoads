@@ -143,8 +143,10 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
     }
     light.diffuse = color(o.color);
     light.specular = color(o.color);
-    light.intensity = o.intensity;
-    light.range = o.distance > 0 ? o.distance : 1000;
+    // Local lights should carry a little farther in dark scenes, matching the
+    // game's visible headlamp beams without changing their daytime behavior.
+    light.intensity = o.intensity * (1 + nightBlend * 0.28);
+    light.range = (o.distance > 0 ? o.distance : 1000) * (1 + nightBlend * 0.12);
     light.setEnabled(o.visible !== false && o.intensity > 0);
     entry.seen = frame;
   }
@@ -548,6 +550,13 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
       });
       for (const entry of dynamicLightEntries) {
         if (entry.seen !== frame) entry.light.setEnabled(false);
+      }
+      if (postPipeline?.imageProcessing) {
+        postPipeline.imageProcessing.exposure = 1.12 + nightBlend * 0.24;
+        postPipeline.imageProcessing.contrast = 1.1 - nightBlend * 0.045;
+      }
+      if (postPipeline?.bloomEnabled) {
+        postPipeline.bloomWeight = 0.16 + nightBlend * 0.07;
       }
       for (const [o,item] of objects) {
         if (item.seen !== frame) { item.mesh.dispose(); objects.delete(o); }
