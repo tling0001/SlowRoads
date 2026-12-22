@@ -116,7 +116,7 @@ function terrY(ad,ry,x,z){
 /* =====================================================================
    Infinite road (center-line points)
    ===================================================================== */
-const GRAV=20, STEP=4, N=16, WALL_D=163, WALL_P=161.5;
+const GRAV=20, STEP=4, N=16;
 const pts=[];
 let curveMul=1; // "Curve density" slider (1 = the original road)
 function roadK(s){
@@ -190,7 +190,8 @@ function groundAt(x,z,hint){
 /* =====================================================================
    Chunk geometry
    ===================================================================== */
-const OFFS=[-180,-120,-85,-60,-42,-28,-18,-11,-7,-4.4,-3.4,0,3.4,4.4,7,11,18,28,42,60,85,120,180];
+const OFFS=[-900,-700,-520,-380,-280,-200,-140,-95,-60,-42,-28,-18,-11,-7,-4.4,-3.4,0,3.4,4.4,7,11,18,28,42,60,95,140,200,280,380,520,700,900];
+let WORLD_RADIUS=600;
 const BACK=8;let AHEAD=26;
 /* ===================== v7.0 · graphics core: shared state + procedural surface shaders ===================== */
 const GFX={uTime:{value:0},uWet:{value:0},uRain:{value:0},uNight:{value:0},uRefl:{value:null},uVP:{value:new THREE.Matrix4()},uReflOn:{value:0},
@@ -622,6 +623,7 @@ function buildChunk(ci){
       // even a small depth/height mismatch can hide the water and leave a brown land strip.
       if(B.id==='coastal'&&signedAd< -27)continue;
       const ad=(Math.abs(OFFS[c])+Math.abs(OFFS[c+1]))/2;
+      if(ad>WORLD_RADIUS)continue;
       const jv=Math.sin(mx*12.9898+mz*78.233)*43758.5453;const jit=(jv-Math.floor(jv))-0.5;
       quadColor(tmpC,rel,noise2(mx*0.015,mz*0.015),ad,jit);
       const idx=[a,b,cc,a,cc,dd];
@@ -699,7 +701,7 @@ function buildChunk(ci){
       }
     }
   }
-  const nObj=B.id==='city'?8:B.id==='forest'?118:B.id==='coastal'?54:B.id==='desert'?20:26;
+  const nObj=B.id==='city'?8:B.id==='forest'?330:B.id==='hills'?110:B.id==='coastal'?70:B.id==='desert'?28:38;
   // Check the whole footprint against nearby road segments, not just the
   // lateral offset at the spawn point (curves and large clusters can overlap).
   const roadClear=(x,z,radius,margin=4.5)=>{
@@ -720,7 +722,7 @@ function buildChunk(ci){
     return {x:x,z:z,y:terrY(Math.abs(d),by,x,z)};
   };
   for(let n=0;n<nObj;n++){
-    const P=B.id==='city'?placeAt(6.8,2.5,1.1):(B.id==='forest'?placeAt(7,155,1.15):B.id==='coastal'?placeAt(8,125,1.3,1):placeAt(8,95,1.6)),x=P.x,z=P.z,y=P.y;
+    const P=B.id==='city'?placeAt(6.8,2.5,1.1):(B.id==='forest'?placeAt(7,560,1.15):B.id==='hills'?placeAt(8,520,1.5):B.id==='coastal'?placeAt(8,125,1.3,1):placeAt(8,180,1.6)),x=P.x,z=P.z,y=P.y;
     const sc=0.8+rnd()*1.1,yaw=rnd()*6.28,kind=rnd();
     // Rock clusters extend beyond their central boulder; reserve their full
     // footprint, including satellite rocks and foliage.
@@ -846,6 +848,32 @@ function buildChunk(ci){
         obs.push({x:x,z:z,r:Math.max(w,d)*0.48,k:'building',s:1,w:w,h:h,d:d,yaw:yaw});
       }
     }
+    // Low- and mid-rise neighbourhood blocks continue well beyond the street frontage.
+    // They are generated with their road chunk, so the city fills in progressively as the player approaches.
+    for(const ring of [30,62,108,170,250,350]){
+      for(let r=2;r<N;r+=6){
+        const p=pts[i0+r],q=pts[i0+r+1],t=0.25+rnd()*0.5,hh=lerp(p.h,q.h,t);
+        const bx=lerp(p.x,q.x,t),bz=lerp(p.z,q.z,t),baseY=lerp(p.y,q.y,t)-0.06;
+        for(const side of [-1,1]){
+          const w=9+rnd()*10,d=9+rnd()*12,off=side*(ring+rnd()*12);
+          const x=bx-Math.cos(hh)*off,z=bz+Math.sin(hh)*off;
+          if(Math.abs(off)+Math.max(w,d)>WORLD_RADIUS||!roadClear(x,z,Math.hypot(w,d)*0.5,5))continue;
+          const floors=1+Math.floor(rnd()*5),h=floors*3.0;
+          const facade=facades[Math.floor(rnd()*facades.length)],trim=trims[Math.floor(rnd()*trims.length)];
+          addBox(D,x,baseY+h*0.5,z,w,h,d,hh,facade);
+          addBox(D,x,baseY+h+0.12,z,w+0.2,0.24,d+0.2,hh,trim);
+          for(let floor=0;floor<floors;floor++){
+            const yy=baseY+floor*3+1.65;
+            for(let col=-1;col<=1;col++){
+              const lx=col*w*0.27,fx=x+Math.cos(hh)*lx+Math.sin(hh)*side*d*0.5;
+              const fz=z-Math.sin(hh)*lx+Math.cos(hh)*side*d*0.5;
+              addBox(D,fx,yy,fz,w*0.17,1.15,0.1,hh,windows[(floor+col+3)%windows.length]);
+            }
+          }
+          obs.push({x:x,z:z,r:Math.max(w,d)*0.48,k:'building',s:1,w:w,h:h,d:d,yaw:hh});
+        }
+      }
+    }
     // Sidewalk streetlights and occasional parked cars add recognizable street scale.
     for(let r=2;r<N;r+=4){
       const p=pts[i0+r],q=pts[i0+r+1],t=0.5,hh=lerp(p.h,q.h,t),bx=lerp(p.x,q.x,t),bz=lerp(p.z,q.z,t),baseY=lerp(p.y,q.y,t)-0.08;
@@ -881,9 +909,9 @@ function buildChunk(ci){
     }
   }
   // v7.0: ground cover close to the road: grass / scrub tufts, flowers, bushes
-  const nCov=B.id==='city'?0:B.id==='forest'?360:B.id==='desert'?55:B.id==='coastal'?110:80;
+  const nCov=B.id==='city'?0:B.id==='forest'?820:B.id==='desert'?65:B.id==='coastal'?110:140;
   for(let n=0;n<nCov;n++){
-    const P=B.id==='forest'?placeAt(5.5,105,1.15):B.id==='coastal'?placeAt(5.8,58,1.25,1):placeAt(5.8,38,1.4),k=rnd(),sc=0.7+rnd()*0.9;
+    const P=B.id==='forest'?placeAt(5.5,470,1.15):B.id==='coastal'?placeAt(5.8,58,1.25,1):placeAt(5.8,210,1.4),k=rnd(),sc=0.7+rnd()*0.9;
     if(!roadClear(P.x,P.z,sc*1.5))continue;
     if(B.id==='forest'){
       if(k<0.48)grassTuft(D,P.x,P.y,P.z,sc*0.9,rnd,[0.20,0.36,0.16]);
@@ -903,14 +931,6 @@ function buildChunk(ci){
     }else{
       if(k<0.5)grassTuft(D,P.x,P.y,P.z,sc,rnd,[0.62,0.60,0.52]);
       else{bushGrp(D,P.x,P.y,P.z,sc*0.8,rnd,[0.78,0.84,0.90]);deco.push({x:P.x,z:P.z,s:sc*0.8,yaw:0,k:'bush'});}
-    }
-  }
-  for(const side of [-1,1]){ // v3.2: world-edge walls
-    for(let r=0;r<N;r++){
-      const pa=pts[i0+r],pb=pts[i0+r+1],d=side*WALL_D;
-      const xa=pa.x-Math.cos(pa.h)*d,za=pa.z+Math.sin(pa.h)*d,xb=pb.x-Math.cos(pb.h)*d,zb=pb.z+Math.sin(pb.h)*d;
-      const ya=terrY(WALL_D,pa.y,xa,za),yb=terrY(WALL_D,pb.y,xb,zb);
-      quad(D,[xa,ya-4,za],[xb,yb-4,zb],[xb,yb+16,zb],[xa,ya+16,za],C(0x2b3644));
     }
   }
   if(D.p.length) meshes.push(makeMesh(new Float32Array(D.p),new Float32Array(D.c),decorMat,true,true,null,new Float32Array(D.n)));
@@ -2887,7 +2907,7 @@ function edgeWall(g,dt){ // v3.2: solid wall at the world edge
   }
 }
 function checkCollisions(g,dt){
-  edgeWall(g,dt);
+  // The world is open-ended; there are no invisible side barriers.
   const spd0=Math.abs(car.vf),cc=Math.floor(car.idx/N);
   const fx=Math.sin(car.h),fz=Math.cos(car.h),rx=-Math.cos(car.h),rz=Math.sin(car.h);
   // 1) border posts (where there is no rail): knocked over
@@ -3904,6 +3924,14 @@ function updateHUD(dt){
 }
 fitTesla();
 
+function detectGraphicsQuality(){
+  const cores=navigator.hardwareConcurrency||4,mem=navigator.deviceMemory||4;
+  const compact=matchMedia('(max-width: 900px), (pointer: coarse)').matches;
+  if(cores<=4||mem<=4)return 'low';
+  if(compact||cores<=8||mem<=8)return 'medium';
+  return 'high';
+}
+
 /* =====================================================================
    v7.0 · Post-processing + reflections + image-based lighting
    HDR scene target -> bloom (glow on lights, sun, wet highlights) -> filmic shoulder, vignette, grain.
@@ -3911,6 +3939,17 @@ fitTesla();
    Everything is wrapped in fallbacks: if anything is unsupported the game renders the old way.
    ===================================================================== */
 (function(){
+  const worldRange=document.getElementById('worldDistance');
+  const worldValue=document.getElementById('worldDistanceValue');
+  function setWorldDistance(value){
+    WORLD_RADIUS=clamp(Number(value)||600,250,800);
+    if(worldValue)worldValue.textContent=Math.round(WORLD_RADIUS)+' m';
+    try{localStorage.setItem('slowroads.worldDistance',String(WORLD_RADIUS));}catch(e){}
+    clearChunks();updateChunks();
+  }
+  let savedWorld=600;try{const v=Number(localStorage.getItem('slowroads.worldDistance'));if(v>=250&&v<=800)savedWorld=v;}catch(e){}
+  if(worldRange){worldRange.value=String(savedWorld);worldRange.addEventListener('input',()=>{if(worldValue)worldValue.textContent=worldRange.value+' m';});worldRange.addEventListener('change',()=>setWorldDistance(worldRange.value));}
+  setWorldDistance(savedWorld);
   if(window.__SLOWROADS_RENDERER_MODE==='babylon'){
     // Babylon owns its render loop; Three.js-only post-processing is unavailable.
     const levels={low:{pr:0.75,far:1400,ahead:16,fog:1.15},medium:{pr:1,far:2100,ahead:24,fog:1},high:{pr:1.25,far:2900,ahead:32,fog:0.9},ultra:{pr:1.5,far:3600,ahead:40,fog:0.82}};
@@ -3923,7 +3962,7 @@ fitTesla();
       document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===name));
     }
     document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.addEventListener('click',()=>quality(b.dataset.q)));
-    let initial='ultra';try{initial=localStorage.getItem('slowroads.gfx')||initial;}catch(e){}
+    let initial=detectGraphicsQuality();try{initial=localStorage.getItem('slowroads.gfx')||initial;}catch(e){}
     quality(initial);GFX.setQuality=quality;
     return;
   }
@@ -3942,7 +3981,7 @@ fitTesla();
       document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===name));
     }
     document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.addEventListener('click',()=>{setWebGPUQuality(b.dataset.q);if(typeof toast==='function')toast('Graphics: '+b.textContent);}));
-    let initial='high';try{const saved=localStorage.getItem('slowroads.gfx');if(levels[saved])initial=saved;}catch(e){}
+    let initial=detectGraphicsQuality();try{const saved=localStorage.getItem('slowroads.gfx');if(levels[saved])initial=saved;}catch(e){}
     setWebGPUQuality(initial);
     const status=document.getElementById('gbufferStatus');if(status)status.textContent='G-buffer export remains WebGL-only; the WebGPU renderer now uses TSL surface materials, rounded vehicle normals and native SSR/bloom post-processing.';
     const exportButton=document.getElementById('gbufferExport');if(exportButton)exportButton.disabled=true;
@@ -3995,7 +4034,7 @@ fitTesla();
   let fxOn=true;
   try{if(/[?&]fx=(0|off)/.test(location.search))fxOn=false;}catch(e){}
   const QL={low:{fx:false,refl:false,ms:0,pr:0.75,far:1400,ahead:16,shadow:1024,fog:1.28},medium:{fx:true,refl:false,ms:0,pr:1,far:2100,ahead:24,shadow:2048,fog:1},high:{fx:true,refl:true,ms:4,pr:1.35,far:2900,ahead:32,shadow:3072,fog:0.82},ultra:{fx:true,refl:true,ms:4,pr:1.75,far:3600,ahead:40,shadow:4096,fog:0.68}};
-  let Q=QL.ultra,qName='ultra',fxForcedOff=!fxOn;
+  let Q=QL.medium,qName='medium',fxForcedOff=!fxOn;
   const gl=renderer.getContext();
   const isGL2=!!renderer.capabilities.isWebGL2;
   const hdr=isGL2&&renderer.extensions.has('EXT_color_buffer_float');
@@ -4133,7 +4172,7 @@ fitTesla();
   }
   GFX.setQuality=setQuality;
   document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.addEventListener('click',()=>{setQuality(b.dataset.q);if(typeof toast==='function')toast('Graphics: '+b.textContent);}));
-  try{const sv=localStorage.getItem('slowroads.gfx');setQuality(QL[sv]?sv:'ultra');}catch(e){setQuality('ultra');}
+  let initial=detectGraphicsQuality();try{const sv=localStorage.getItem('slowroads.gfx');if(QL[sv])initial=sv;}catch(e){}setQuality(initial);
 
   /* ---------- AlayaRenderer experiment: five-channel, 16-frame G-buffer export ---------- */
   const GBW=832,GBH=448,GBN=16,GBChannels=['albedo','depth','metallic','normal','roughness'];
