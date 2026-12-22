@@ -2590,7 +2590,7 @@ function startGame(relax){
   if(touchMode&&touchPad)touchPad.style.display='grid';
   const pedals=document.getElementById('srTiltPedals');if(pedals)pedals.hidden=inputMode!=='tilt';
   $('start').classList.add('gone');
-  updateChunks();
+  try{updateChunks();}catch(error){ROAD_DEBUG.buildErrors++;ROAD_DEBUG.lastError=String(error&&error.stack||error);console.error('[SlowRoads initial road generation]',error);}
   updateRoadGenerationOverlay();
   enableTiltSteering();
   initAudio();
@@ -4599,7 +4599,7 @@ function frame(now){
   updateProxGame();
   updateDebris(dt);
   updateDrift(dt);
-  updateChunks();
+  try{updateChunks();}catch(error){ROAD_DEBUG.buildErrors++;ROAD_DEBUG.lastError=String(error&&error.stack||error);console.error('[SlowRoads road generation update]',error);}
   updateRoadGenerationOverlay();
   updateEnv(dt);
   updateCamera(dt);
