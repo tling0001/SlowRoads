@@ -3946,6 +3946,29 @@ function updateHUD(dt){
 }
 fitTesla();
 
+function runStartupGraphicsTest(levels,applyQuality){
+  let saved=null;try{saved=localStorage.getItem('slowroads.gfx');}catch(e){}
+  if(saved&&levels[saved]){applyQuality(saved);return;}
+  const order=['low','medium','high','ultra'].filter(name=>levels[name]);
+  const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  (async()=>{
+    let best='low';
+    applyQuality('low');
+    for(let i=0;i<45;i++)await nextFrame();
+    for(const name of order){
+      applyQuality(name);
+      const start=performance.now();let frames=0,now=start;
+      while(frames<90){await nextFrame();frames++;now=performance.now();}
+      if(frames*1000/Math.max(1,now-start)>=30)best=name;
+      else break;
+    }
+    applyQuality(best);
+    try{localStorage.setItem('slowroads.gfx',best);}catch(e){}
+    const status=document.getElementById('rendererStatus');
+    if(status)status.textContent='Automatic graphics test selected '+best+' quality (30 FPS target).';
+  })().catch(error=>console.warn('[SlowRoads graphics test]',error));
+}
+
 function detectGraphicsQuality(){
   const cores=navigator.hardwareConcurrency||4,mem=navigator.deviceMemory||4;
   const compact=matchMedia('(max-width: 900px), (pointer: coarse)').matches;
@@ -3969,7 +3992,7 @@ function detectGraphicsQuality(){
     try{localStorage.setItem('slowroads.worldDistance',String(WORLD_RADIUS));}catch(e){}
     clearChunks();updateChunks();
   }
-  let savedWorld=600;try{const v=Number(localStorage.getItem('slowroads.worldDistance'));if(v>=250&&v<=800)savedWorld=v;}catch(e){}
+  let savedWorld=250;try{const raw=localStorage.getItem('slowroads.worldDistance');if(raw!==null){const v=Number(raw);if(v>=250&&v<=800)savedWorld=v;}}catch(e){}
   if(worldRange){worldRange.value=String(savedWorld);worldRange.addEventListener('input',()=>{if(worldValue)worldValue.textContent=worldRange.value+' m';});worldRange.addEventListener('change',()=>setWorldDistance(worldRange.value));}
   setWorldDistance(savedWorld);
   if(window.__SLOWROADS_RENDERER_MODE==='babylon'){
@@ -3984,8 +4007,7 @@ function detectGraphicsQuality(){
       document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===name));
     }
     document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.addEventListener('click',()=>quality(b.dataset.q)));
-    let initial=detectGraphicsQuality();try{initial=localStorage.getItem('slowroads.gfx')||initial;}catch(e){}
-    quality(initial);GFX.setQuality=quality;
+    runStartupGraphicsTest(levels,quality);GFX.setQuality=quality;
     return;
   }
   if(window.__SLOWROADS_WEBGPU_ACTIVE){
@@ -4003,8 +4025,7 @@ function detectGraphicsQuality(){
       document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===name));
     }
     document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.addEventListener('click',()=>{setWebGPUQuality(b.dataset.q);if(typeof toast==='function')toast('Graphics: '+b.textContent);}));
-    let initial=detectGraphicsQuality();try{const saved=localStorage.getItem('slowroads.gfx');if(levels[saved])initial=saved;}catch(e){}
-    setWebGPUQuality(initial);
+    runStartupGraphicsTest(levels,setWebGPUQuality);
     const status=document.getElementById('gbufferStatus');if(status)status.textContent='G-buffer export remains WebGL-only; the WebGPU renderer now uses TSL surface materials, rounded vehicle normals and native SSR/bloom post-processing.';
     const exportButton=document.getElementById('gbufferExport');if(exportButton)exportButton.disabled=true;
     const tsl=window.__SLOWROADS_TSL_HELPERS;
@@ -4056,7 +4077,7 @@ function detectGraphicsQuality(){
   let fxOn=true;
   try{if(/[?&]fx=(0|off)/.test(location.search))fxOn=false;}catch(e){}
   const QL={low:{fx:false,refl:false,ms:0,pr:0.75,far:1400,ahead:16,shadow:1024,fog:1.28},medium:{fx:true,refl:false,ms:0,pr:1,far:2100,ahead:24,shadow:2048,fog:1},high:{fx:true,refl:true,ms:4,pr:1.35,far:2900,ahead:32,shadow:3072,fog:0.82},ultra:{fx:true,refl:true,ms:4,pr:1.75,far:3600,ahead:40,shadow:4096,fog:0.68}};
-  let Q=QL.medium,qName='medium',fxForcedOff=!fxOn;
+  let Q=QL.low,qName='low',fxForcedOff=!fxOn;
   const gl=renderer.getContext();
   const isGL2=!!renderer.capabilities.isWebGL2;
   const hdr=isGL2&&renderer.extensions.has('EXT_color_buffer_float');
@@ -4194,7 +4215,7 @@ function detectGraphicsQuality(){
   }
   GFX.setQuality=setQuality;
   document.querySelectorAll('#gfxPanel button[data-q]').forEach(b=>b.addEventListener('click',()=>{setQuality(b.dataset.q);if(typeof toast==='function')toast('Graphics: '+b.textContent);}));
-  let initial=detectGraphicsQuality();try{const sv=localStorage.getItem('slowroads.gfx');if(QL[sv])initial=sv;}catch(e){}setQuality(initial);
+  runStartupGraphicsTest(QL,setQuality);
 
   /* ---------- AlayaRenderer experiment: five-channel, 16-frame G-buffer export ---------- */
   const GBW=832,GBH=448,GBN=16,GBChannels=['albedo','depth','metallic','normal','roughness'];
