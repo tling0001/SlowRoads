@@ -49,7 +49,7 @@
       car.position.x = Math.max(-4, Math.min(4, car.position.x + ((keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0)) * Math.abs(speed) * dt * .25));
       distance += speed * dt;
       const shift = Math.floor((distance + 300) / 600) * 600;
-      road.position.z = ground.position.z = distance - shift;
+      road.position.z = ground.position.z = distance;
       for (const m of markers) {
         const z = m.position.z + shift;
         if (z < distance - 290) m.position.z += 600;
