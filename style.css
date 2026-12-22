@@ -620,7 +620,7 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight
 #tesla.park #tsBgDrive{border-radius:26px!important;overflow:hidden;
   background:radial-gradient(70% 55% at 50% 62%,rgba(255,255,255,.95) 0%,rgba(255,255,255,0) 100%),linear-gradient(160deg,#f6f7fb 0%,#dfe2ec 100%);
   box-shadow:0 18px 44px rgba(10,14,30,.38),0 0 0 1px rgba(255,255,255,.55),inset 0 1px 0 rgba(255,255,255,.9)}
-#tesla.park.dark #tsBgDrive{background:radial-gradient(60% 45% at 50% 64%,rgba(79,125,255,.30) 0%,rgba(79,125,255,0) 100%),linear-gradient(160deg,#242838 0%,#12141c 100%);
+#tesla.park.dark #tsBgDrive{background:radial-gradient(70% 55% at 50% 62%,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 100%),linear-gradient(160deg,#292b30 0%,#17191d 100%);
   box-shadow:0 18px 44px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.14)}
 #tesla.park #tsBgDrive::before{content:"";position:absolute;inset:0;opacity:.5;
   background-image:linear-gradient(rgba(30,36,60,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(30,36,60,.07) 1px,transparent 1px);background-size:26px 26px;
