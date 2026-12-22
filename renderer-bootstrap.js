@@ -71,11 +71,23 @@ async function start() {
       const { createBabylonRenderer } = await import('./babylon-renderer.js');
       renderer = await createBabylonRenderer(canvas, appThree);
       activeMode = 'babylon';
-      message = 'Experimental Babylon.js · live scene bridge (limited materials)';
+      message = 'Babylon.js · ' + renderer.backend + ' · live scene bridge';
     } catch (error) {
+      console.warn('Babylon startup failed', error);
       canvas = freshCanvas(canvas);
       renderer = null;
-      message = 'Babylon.js unavailable (' + String(error?.message || error) + ') · using WebGL';
+      // Retry Babylon on a fresh WebGL canvas before falling back to Three.
+      try {
+        const { createBabylonRenderer } = await import('./babylon-renderer.js');
+        renderer = await createBabylonRenderer(canvas, appThree, { forceWebGL: true });
+        activeMode = 'babylon';
+        message = 'Babylon.js · WebGL fallback';
+      } catch (retryError) {
+        console.warn('Babylon WebGL retry failed', retryError);
+        canvas = freshCanvas(canvas);
+        renderer = null;
+        message = 'Babylon.js unavailable · using Three.js WebGL';
+      }
     }
   }
 
