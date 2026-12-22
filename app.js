@@ -850,8 +850,8 @@ function buildChunk(ci){
     }
     // Low- and mid-rise neighbourhood blocks continue well beyond the street frontage.
     // They are generated with their road chunk, so the city fills in progressively as the player approaches.
-    for(const ring of [30,62,108,170,250,350]){
-      for(let r=2;r<N;r+=6){
+    for(const ring of [30,62,108,170,250,350,500,700]){
+      for(let r=2;r<N;r+=8){
         const p=pts[i0+r],q=pts[i0+r+1],t=0.25+rnd()*0.5,hh=lerp(p.h,q.h,t);
         const bx=lerp(p.x,q.x,t),bz=lerp(p.z,q.z,t),baseY=lerp(p.y,q.y,t)-0.06;
         for(const side of [-1,1]){
