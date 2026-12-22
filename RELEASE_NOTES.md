@@ -34,6 +34,7 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 - Match off-road scenery density to the near-road baseline when extending lateral world coverage, preventing distant Savanna trees and ground cover from forming dense clumps.
 - Reclaim the removed directions card's map-overlay space by expanding the remaining dashboard controls across the available width.
 - Use the supported PCF shadow-map mode without referencing the removed PCFSoftShadowMap constant.
+- Omit the WebGPU adapter power-preference hint on Windows, where Chromium ignores it.
 - Fix renderer startup after the directions widget removal by avoiding stale `navAp` element lookups while retaining touchscreen autopilot icon behavior.
 - Guard optional dashboard elements during renderer initialization and per-frame HUD updates, including the vehicle preview icon and cruise gauge markers, so removed or unavailable UI nodes do not stop the driving loop.
 - Remove obsolete turn-by-turn DOM updates after removing the directions widget, while keeping the map's biome label updated.
