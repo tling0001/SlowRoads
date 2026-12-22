@@ -623,7 +623,6 @@ function buildChunk(ci){
       // even a small depth/height mismatch can hide the water and leave a brown land strip.
       if(B.id==='coastal'&&signedAd< -27)continue;
       const ad=(Math.abs(OFFS[c])+Math.abs(OFFS[c+1]))/2;
-      if(ad>WORLD_RADIUS)continue;
       const jv=Math.sin(mx*12.9898+mz*78.233)*43758.5453;const jit=(jv-Math.floor(jv))-0.5;
       quadColor(tmpC,rel,noise2(mx*0.015,mz*0.015),ad,jit);
       const idx=[a,b,cc,a,cc,dd];
@@ -719,10 +718,11 @@ function buildChunk(ci){
     const side=forcedSide|| (rnd()<0.5?-1:1),d=side*(dMin+Math.pow(rnd(),pw)*dSpan);
     const bx=lerp(p.x,q.x,fr),bz=lerp(p.z,q.z,fr),by=lerp(p.y,q.y,fr),hh=lerp(p.h,q.h,fr);
     const x=bx+(-Math.cos(hh))*d,z=bz+Math.sin(hh)*d;
-    return {x:x,z:z,y:terrY(Math.abs(d),by,x,z)};
+    return {x:x,z:z,y:terrY(Math.abs(d),by,x,z),d:d};
   };
   for(let n=0;n<nObj;n++){
     const P=B.id==='city'?placeAt(6.8,2.5,1.1):(B.id==='forest'?placeAt(7,560,1.15):B.id==='hills'?placeAt(8,520,1.5):B.id==='coastal'?placeAt(8,125,1.3,1):placeAt(8,180,1.6)),x=P.x,z=P.z,y=P.y;
+    if(Math.abs(P.d)>WORLD_RADIUS)continue;
     const sc=0.8+rnd()*1.1,yaw=rnd()*6.28,kind=rnd();
     // Rock clusters extend beyond their central boulder; reserve their full
     // footprint, including satellite rocks and foliage.
@@ -912,6 +912,7 @@ function buildChunk(ci){
   const nCov=B.id==='city'?0:B.id==='forest'?820:B.id==='desert'?65:B.id==='coastal'?110:140;
   for(let n=0;n<nCov;n++){
     const P=B.id==='forest'?placeAt(5.5,470,1.15):B.id==='coastal'?placeAt(5.8,58,1.25,1):placeAt(5.8,210,1.4),k=rnd(),sc=0.7+rnd()*0.9;
+    if(Math.abs(P.d)>WORLD_RADIUS)continue;
     if(!roadClear(P.x,P.z,sc*1.5))continue;
     if(B.id==='forest'){
       if(k<0.48)grassTuft(D,P.x,P.y,P.z,sc*0.9,rnd,[0.20,0.36,0.16]);
