@@ -29,6 +29,7 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 
 ### Dashboard
 - Remove the directions/turn-by-turn widget from the driving dashboard.
+- Fix renderer startup after the directions widget removal by avoiding stale `navAp` element lookups while retaining touchscreen autopilot icon behavior.
 
 ### Release
 - Bump the desktop application version to 9.5.0.
