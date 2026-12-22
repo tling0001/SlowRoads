@@ -170,6 +170,41 @@ export async function createBabylonRenderer(canvas, THREE, options = {}) {
     item.seen = frame;
     const mesh = item.mesh;
     mesh.material = material(o.material);
+    const shaderUniforms = o.material.uniforms || {};
+    if (shaderUniforms.top?.value && shaderUniforms.horizon?.value && o.geometry.getAttribute('position')) {
+      // Native Babylon approximation of the game's animated sky shader:
+      // bake its horizon-to-zenith gradient and sun glow into per-vertex colors.
+      const positions = o.geometry.getAttribute('position');
+      const top = shaderUniforms.top.value, horizon = shaderUniforms.horizon.value;
+      const sunDir = shaderUniforms.sunDir?.value;
+      const sunCol = shaderUniforms.sunCol?.value;
+      const sunVis = shaderUniforms.sunVis?.value ?? 0;
+      const colors = new Float32Array(positions.count * 4);
+      for (let i = 0; i < positions.count; i++) {
+        const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
+        const len = Math.hypot(x, y, z) || 1;
+        const h = Math.max(0, y / len);
+        const blend = Math.pow(h, 0.5);
+        let r = horizon.r + (top.r - horizon.r) * blend;
+        let g = horizon.g + (top.g - horizon.g) * blend;
+        let b = horizon.b + (top.b - horizon.b) * blend;
+        if (sunDir && sunCol) {
+          const dot = Math.max(0, (x * sunDir.x + y * sunDir.y + z * sunDir.z) / len);
+          const glow = Math.pow(dot, 8) * 0.16 + Math.pow(dot, 64) * 0.35 +
+            (dot > 0.9994 ? 1.6 : 0);
+          r += sunCol.r * sunVis * glow;
+          g += sunCol.g * sunVis * glow;
+          b += sunCol.b * sunVis * glow;
+        }
+        colors.set([r, g, b, 1], i * 4);
+      }
+      mesh.setVerticesData(B.VertexBuffer.ColorKind, colors, true, 4);
+      mesh.useVertexColors = true;
+      mesh.material.useVertexColors = true;
+      mesh.material.disableLighting = true;
+    } else {
+      mesh.useVertexColors = !!o.material.vertexColors;
+    }
     mesh.isVisible = o.material.visible !== false && o.visible !== false;
     mesh.visibility = o.visible ? 1 : 0;
     mesh.receiveShadows = true;
