@@ -68,7 +68,7 @@ scene.add(dirLight,dirLight.target);
    ===================================================================== */
 const hex=h=>new THREE.Color(h);
 const BIOMES={
-  hills:{id:'hills',name:'European Hills',amp:20,f:0.010,ridge:1.0,
+  hills:{id:'hills',name:'Savanna',amp:20,f:0.010,ridge:1.0,
     c1:hex(0x5c9b3d),c2:hex(0x8cbd57),cVerge:hex(0x86a05a),cLow:hex(0x3f7d3b),lowAt:-9,
     cRock:hex(0x8d8b78),rockAt:22,cFar:hex(0x4a7f6a),tint:hex(0xffffff),tintK:0,ground:hex(0x5a6a45)},
   forest:{id:'forest',name:'Forest',amp:22,f:0.012,ridge:0.95,
@@ -77,13 +77,13 @@ const BIOMES={
   desert:{id:'desert',name:'Desert Dunes',amp:17,f:0.008,ridge:0.8,
     c1:hex(0xe7c283),c2:hex(0xd09a58),cVerge:hex(0xd9b878),cLow:hex(0xc98a4c),lowAt:-7,
     cRock:hex(0xa8643d),rockAt:14,cFar:hex(0xb87a6a),tint:hex(0xffcf94),tintK:0.28,ground:hex(0x8a6d46)},
-  snow:{id:'snow',name:'Arctic',amp:70,f:0.005,ridge:2.2,
+  snow:{id:'snow',name:'Tundra',amp:70,f:0.005,ridge:2.2,
     c1:hex(0xf3f7fc),c2:hex(0xd8e5f3),cVerge:hex(0xe4edf6),cLow:hex(0xaec2d8),lowAt:-14,
     cRock:hex(0x7b8796),rockAt:52,cFar:hex(0x9fb3cc),tint:hex(0xdfeaff),tintK:0.32,ground:hex(0x9fb0c4)},
   coastal:{id:'coastal',name:'Coastal Highway',amp:8,f:0.006,ridge:0.22,
     c1:hex(0xd8c18e),c2:hex(0xc8b17d),cVerge:hex(0xb8aa78),cLow:hex(0x8b9d72),lowAt:-8,
     cRock:hex(0x8b8271),rockAt:16,cFar:hex(0x4c8ca0),tint:hex(0xd8edf2),tintK:0.12,ground:hex(0xb4a77b)},
-  city:{id:'city',name:'City',amp:1.2,f:0.014,ridge:0.05,
+  city:{id:'city',name:'Urban',amp:1.2,f:0.014,ridge:0.05,
     c1:hex(0x777d82),c2:hex(0x858b90),cVerge:hex(0x777d82),cLow:hex(0x70767b),lowAt:-100,
     cRock:hex(0x85898d),rockAt:1000,cFar:hex(0x858b90),tint:hex(0xffffff),tintK:0,ground:hex(0x747a7f)}
 };
