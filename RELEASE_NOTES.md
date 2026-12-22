@@ -6,6 +6,27 @@ The heading version must exactly match package.json.
 GitHub Actions extracts only the matching section and uses it as the release body.
 -->
 
+## [9.5.0] - 2026-12-22
+
+### Rendering and vehicle visuals
+- Restore the original lit terrain material for every biome, including desert and tundra, removing the special unlit ground-material path and its manual day/night tint.
+- Restore the original desert and snow terrain palettes so their ground, rock, and distant colors return to the prior appearance and respond naturally to sun, ambient light, weather, and nighttime lighting.
+- Restore rounded vehicle body-panel shading and smoother silhouettes across the supported renderer paths.
+
+### World generation and biomes
+- Stream newly explored off-road scenery in incremental lateral bands across biomes without rebuilding or replacing existing terrain and scenery.
+- Preserve vegetation density as the explored world expands, and avoid duplicating city frontage during lateral scenery generation.
+- Improve city scenery coverage and detail as the player explores farther from the road.
+- Rename the visible Snow biome to **Tundra**, Hills to **Savanna**, and City to **Urban**, while retaining the existing internal biome identifiers for saved-setting compatibility.
+- Lower the minimum world-detail distance setting from 250m to 150m.
+
+### Park preview
+- Size the parked-vehicle preview canvas and viewport to the actual preview widget instead of rendering fullscreen and cropping it.
+- Replace the blue parking-pad accents and preview background with neutral charcoal tones.
+
+### Release
+- Bump the desktop application version to 9.5.0.
+
 ## [9.1.0] - 2026-12-21
 
 ### Rendering
