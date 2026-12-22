@@ -11,7 +11,21 @@ export async function createBabylonRenderer(canvas, THREE) {
     });
   }
   const B = window.BABYLON;
-  const engine = new B.Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true });
+  // Prefer WebGPU when supported; fall back to WebGL if initialization fails.
+  let engine;
+  let backend = 'webgl';
+  if (B.WebGPUEngine && await B.WebGPUEngine.IsSupportedAsync) {
+    try {
+      engine = new B.WebGPUEngine(canvas, { antialias: true, stencil: true });
+      await engine.initAsync();
+      backend = 'webgpu';
+    } catch (error) {
+      console.warn('Babylon WebGPU initialization failed; using WebGL', error);
+      engine?.dispose();
+      engine = null;
+    }
+  }
+  if (!engine) engine = new B.Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true });
   const scene = new B.Scene(engine);
   scene.useRightHandedSystem = true;
   const camera = new B.FreeCamera('game-camera', B.Vector3.Zero(), scene);
@@ -112,8 +126,9 @@ export async function createBabylonRenderer(canvas, THREE) {
   }
   const renderer = {
     domElement: canvas,
+    backend,
     shadowMap: {enabled:false, autoUpdate:false},
-    capabilities: {isWebGL2:false, getMaxAnisotropy:()=>1},
+    capabilities: {isWebGL2:backend === 'webgl' && engine.webGLVersion === 2, getMaxAnisotropy:()=>engine.getCaps().maxAnisotropy || 1},
     setPixelRatio(r) { engine.setHardwareScalingLevel(1 / Math.max(0.5, r)); },
     setSize(w,h) { canvas.style.width=w+'px'; canvas.style.height=h+'px'; engine.resize(); },
     render(world, view) {
@@ -131,10 +146,12 @@ export async function createBabylonRenderer(canvas, THREE) {
         scene.clearColor = new B.Color4(c.r,c.g,c.b,1);
       }
       if (world.fog) {
-        scene.fogMode = B.Scene.FOGMODE_EXP2;
+        scene.fogMode = world.fog.isFogExp2 ? B.Scene.FOGMODE_EXP2 : B.Scene.FOGMODE_LINEAR;
         scene.fogDensity = world.fog.density || 0;
+        scene.fogStart = world.fog.near ?? 0;
+        scene.fogEnd = world.fog.far ?? view.far;
         scene.fogColor = color(world.fog.color);
-      }
+      } else scene.fogMode = B.Scene.FOGMODE_NONE;
       world.traverseVisible(o => {
         if (o.isHemisphereLight) {
           ambient.diffuse = color(o.color); ambient.groundColor = color(o.groundColor);
