@@ -692,6 +692,17 @@ function buildChunk(ci){
     }
   }
   const nObj=B.id==='city'?8:B.id==='forest'?118:B.id==='coastal'?54:B.id==='desert'?20:26;
+  // Check the whole footprint against nearby road segments, not just the
+  // lateral offset at the spawn point (curves and large clusters can overlap).
+  const roadClear=(x,z,radius,margin=4.5)=>{
+    const reach=radius+margin,lo=Math.max(0,i0-32),hi=Math.min(pts.length-2,i0+N+32);
+    for(let i=lo;i<=hi;i++){
+      const a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z;
+      const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);
+      if((x-a.x-t*dx)**2+(z-a.z-t*dz)**2<reach*reach)return false;
+    }
+    return true;
+  };
   const placeAt=(dMin,dSpan,pw,forcedSide=0)=>{
     const rr=rnd()*N,ri=Math.floor(rr),fr=rr-ri;
     const p=pts[i0+ri],q=pts[i0+ri+1];
@@ -703,6 +714,9 @@ function buildChunk(ci){
   for(let n=0;n<nObj;n++){
     const P=B.id==='city'?placeAt(6.8,2.5,1.1):(B.id==='forest'?placeAt(7,155,1.15):B.id==='coastal'?placeAt(8,125,1.3,1):placeAt(8,95,1.6)),x=P.x,z=P.z,y=P.y;
     const sc=0.8+rnd()*1.1,yaw=rnd()*6.28,kind=rnd();
+    // Rock clusters extend beyond their central boulder; reserve their full
+    // footprint, including satellite rocks and foliage.
+    if(!roadClear(x,z,8))continue;
     if(B.id==='city'){
       treeBroad(D,x,y,z,0.82+rnd()*0.24,yaw,rnd,false);
       obs.push({x:x,z:z,r:1.1,k:'tree',s:0.95,yaw:yaw});
@@ -744,7 +758,9 @@ function buildChunk(ci){
         const residential=rnd()<0.34;
         const w=residential?7+rnd()*4.5:8+rnd()*6.5,d=residential?7+rnd()*4.5:8+rnd()*5.5;
         const floors=residential?1+Math.floor(rnd()*2):(rnd()<0.16?1:2+Math.floor(rnd()*6)),floorH=residential?2.8:3.05,h=floors*floorH;
-        const off=side*(6.55+d*0.5),x=bx-Math.cos(hh)*off,z=bz+Math.sin(hh)*off;
+        const off=side*(9.5+d*0.5),x=bx-Math.cos(hh)*off,z=bz+Math.sin(hh)*off;
+        // Keep the full building, roof and frontage clear on curved streets.
+        if(!roadClear(x,z,Math.hypot(w,d)*0.55,4.5))continue;
         const yaw=hh+(rnd()-0.5)*0.025,base=facades[Math.floor(rnd()*facades.length)],trim=trims[Math.floor(rnd()*trims.length)];
         const streetZ=z+Math.cos(yaw)*(side*d*0.5);
         addBox(D,x,baseY,z,w,h,d,yaw,base);
@@ -860,6 +876,7 @@ function buildChunk(ci){
   const nCov=B.id==='city'?0:B.id==='forest'?360:B.id==='desert'?55:B.id==='coastal'?110:80;
   for(let n=0;n<nCov;n++){
     const P=B.id==='forest'?placeAt(5.5,105,1.15):B.id==='coastal'?placeAt(5.8,58,1.25,1):placeAt(5.8,38,1.4),k=rnd(),sc=0.7+rnd()*0.9;
+    if(!roadClear(P.x,P.z,sc*1.5))continue;
     if(B.id==='forest'){
       if(k<0.48)grassTuft(D,P.x,P.y,P.z,sc*0.9,rnd,[0.20,0.36,0.16]);
       else if(k<0.82){bushGrp(D,P.x,P.y,P.z,sc*1.05,rnd,[0.13,0.31,0.12]);deco.push({x:P.x,z:P.z,s:sc,yaw:0,k:'bush'});}
