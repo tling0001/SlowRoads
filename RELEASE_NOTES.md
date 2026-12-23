@@ -33,7 +33,7 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 - Replace the blue parking-pad accents and preview background with neutral charcoal tones.
 
 ### Tablet settings
-- Replace the tablet settings panel's CSS multi-column flow with a two-column grid so every settings section remains in the scrollable panel instead of being clipped or misplaced by column balancing.
+- Arrange the tablet settings dialog as a two-column layout with Environment, Weather, Interface theme, Units, and Audio on the left, and the complete Drive / Driving controls section on the right; keep all sections in the scrollable panel.
 
 ### Follow-up dashboard layout corrections
 - Restore the original vehicle/profile symbol in the in-game status pill; put the current SlowRoads app icon on the welcome-screen GitHub repository link instead.
