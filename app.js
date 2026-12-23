@@ -2708,6 +2708,7 @@ function startGame(relax){
   setupRequested=false;started=true;ROAD_DEBUG.startedAt=performance.now();
   if(touchMode&&touchPad)touchPad.style.display='grid';
   const pedals=document.getElementById('srTiltPedals');if(pedals)pedals.hidden=inputMode!=='tilt';
+  fitTesla();requestAnimationFrame(fitTesla);
   $('start').classList.add('gone');
   try{updateChunks();}catch(error){ROAD_DEBUG.buildErrors++;ROAD_DEBUG.lastError=String(error&&error.stack||error);console.error('[SlowRoads initial road generation]',error);}
   updateRoadGenerationOverlay();
