@@ -2158,7 +2158,6 @@ function setInputMode(mode){
   document.body.classList.toggle('touch-mode',touchMode);
   document.body.classList.toggle('desktop-mode',mode==='keyboard');
   document.body.classList.toggle('tilt-mode',mode==='tilt');
-  fitTesla();
   if(touchPad)touchPad.style.display=mode==='joystick'&&started?'grid':'none';
   if(mode!=='joystick'&&touchPointer!==null){
     for(const k of ['w','s','a','d'])keys[k]=false;
@@ -2169,6 +2168,10 @@ function setInputMode(mode){
   if(mode!=='tilt'){tiltThrottle=0;tiltBrake=0;}
   const pedals=document.getElementById('srTiltPedals');
   if(pedals)pedals.hidden=mode!=='tilt'||!started;
+  // Measure after the pedals become visible: Tilt's preview dimensions depend
+  // on their real rendered width/height, not the hidden element's fallback.
+  fitTesla();
+  requestAnimationFrame(fitTesla);
   document.querySelectorAll('[data-input-mode]').forEach(b=>b.classList.toggle('on',b.dataset.inputMode===mode));
 }
 function activateTouchControls(){
@@ -4121,7 +4124,11 @@ function updateHUD(dt){
     if(VZ.ok&&VZ.pk>0.02){
       const f=VZ.labels('f'),t=VZ.labels('t'),r=VZ.labels('r'),c=VZ.labels('c');
       const put=(id,p,dx,dy)=>{const el=$(id);el.style.left=(p[0]+dx).toFixed(1)+'px';el.style.top=(p[1]+dy).toFixed(1)+'px';};
-      {const R=VZ.rect,pw=$('lblPwr'),fr=$('lblFrunk'),tr=$('lblTrunk'),w0=pw.offsetWidth||34,w1=fr.offsetWidth||90,w2=tr.offsetWidth||90,g=8,x0=R.x+R.w/2-(w0+w1+w2+2*g)/2,y=R.y+16;   // static row at the top of the card: powertrain icon, Frunk, Trunk
+      {const R=VZ.rect,pw=$('lblPwr'),fr=$('lblFrunk'),tr=$('lblTrunk');
+        const ms=clamp(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ms'))||1,0.05,1.15),w0=(pw.offsetWidth||34)*ms,w1=(fr.offsetWidth||90)*ms,w2=(tr.offsetWidth||90)*ms,g=8*ms,x0=R.x+R.w/2-(w0+w1+w2+2*g)/2,y=R.y+16;
+        // Scale the floating controls with the preview so the row remains inside
+        // the card at narrow Tilt-mode widths as well as normal dashboard sizes.
+        [pw,fr,tr].forEach(el=>{el.style.transform='scale('+ms+')';el.style.transformOrigin='left top';});
         pw.classList.toggle('ev',!!PW.isEV);if(pw.firstElementChild)pw.firstElementChild.title=PW.isEV?'Electric':'Gas';
         pw.style.left=x0.toFixed(1)+'px';pw.style.top=y.toFixed(1)+'px';
         fr.style.left=(x0+w0+g).toFixed(1)+'px';fr.style.top=y.toFixed(1)+'px';tr.style.left=(x0+w0+w1+2*g).toFixed(1)+'px';tr.style.top=y.toFixed(1)+'px';}
