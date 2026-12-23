@@ -10,7 +10,7 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 
 ### Dashboard follow-up
 - Keep the GitHub logo on the welcome link and the SlowRoads icon on the in-game repository pill.
-- Increase the normal keyboard/mouse right-side widget column maximum to 380px, with a 300px Tilt mode limit and clearance for HUD controls and pedals.
+- Set the normal keyboard/mouse and joystick right-side widget column width cap to 420px, retaining the 380px height limit and 300px Tilt mode limit and clearance for HUD controls and pedals.
 - Restore the map in Tilt mode and keep the full map viewport visible rather than cropping it in touch control modes.
 - Reserve the music card and spacing within the normal-mode column height limit so the map retains its original aspect ratio without flex shrinking.
 
