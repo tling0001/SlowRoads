@@ -12,7 +12,7 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 - Keep the GitHub logo on the welcome link and the SlowRoads icon on the in-game repository pill.
 - Set the normal keyboard/mouse and joystick right-side widget column width cap to 420px, retaining the 380px height limit; in Tilt mode, match the widget column width to the accelerator pedal rather than imposing a fixed height cap and clearance for HUD controls and pedals.
 - Recalculate Tilt dashboard sizing after the pedals become visible (including when a drive starts) so the parked-car preview fits immediately without waiting for a pedal press.
-- Scale and reposition the parked-preview powertrain, Frunk, and Trunk pills with the preview width so the controls remain inside the card at compact sizes. Keep their native design size in the preview's unscaled coordinate space so the parent canvas applies scaling only once and the pills do not become unnecessarily tiny.
+- Scale the parked-preview powertrain, Frunk, and Trunk label elements with the responsive preview factor while calculating their positions from their unscaled design widths, keeping the pills proportional and inside compact cards without double-scaling.
 - Restore the map in Tilt mode and keep the full map viewport visible rather than cropping it in touch control modes.
 - Reserve the music card and spacing within the normal-mode column height limit so the map retains its original aspect ratio without flex shrinking.
 
