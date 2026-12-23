@@ -628,7 +628,7 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight
 #tesla.park.dark #tsBgDrive::before{background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px)}
 
 /* ---- v8.5: park labels float beside the car, joined to it by a leader line + anchor dot ---- */
-.plbl{height:auto;width:max-content;border-left:0;padding:0;transform:none;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))}
+.plbl{height:auto;width:max-content;border-left:0;padding:0;transform:scale(var(--ms,1));transform-origin:top left;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))}
 .plbl::after{display:none}
 .plbl .lt{position:relative;display:flex;flex-direction:row;align-items:center;gap:9px;padding:7px 8px 7px 13px;border-radius:13px;white-space:nowrap;
   background:rgba(14,16,22,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
@@ -918,6 +918,10 @@ body.touch-mode .vtypes button{
   body.touch-mode #panel .settings-section{
     display:block;min-width:0;width:100%;padding:0 4px 14px;margin:0;
   }
+  /* Keep the main settings categories in the left column and reserve the
+     right column for the complete Drive / Driving controls section. */
+  body.touch-mode #panel .settings-section{grid-column:1}
+  body.touch-mode #panel .settings-section:nth-of-type(3){grid-column:2;grid-row:1 / span 6}
   body.touch-mode #panel .settings-section:first-of-type{padding-right:44px}
   body.touch-mode #panel .settings-section h3{margin:10px 0 8px}
   body.touch-mode #panel .settings-section .lbl{margin:7px 0 4px}
