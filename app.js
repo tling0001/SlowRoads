@@ -3931,12 +3931,14 @@ function fitTesla(){
   const W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
   const tilt=document.body.classList.contains('tilt-mode');
   const pedal=tilt?($('srTiltPedals')?.getBoundingClientRect().height || Math.min(H*0.28,270)):0;
+  const accelWidth=tilt?($('srTiltPedals .srPedal.accel')?.getBoundingClientRect().width || 190):0;
+  if(tilt)document.documentElement.style.setProperty('--sr-tilt-widget-width',`${accelWidth}px`);
   const available=H-88-72-(tilt?pedal+18:124);
   // Reserve space for the music card and gap before sizing the map.
   const music=$('musicCard');
   const musicHeight=!tilt && music ? music.getBoundingClientRect().height : 0;
-  const mapLimit=tilt?300:Math.max(0,380-musicHeight-12);
-  const ms=clamp(Math.min(W*0.34/460,tilt?Infinity:420/460,available/396,mapLimit/396),0.05,1.15); // fit the right-hand widgets to the remaining height
+  const mapLimit=tilt?Infinity:Math.max(0,380-musicHeight-12);
+  const ms=clamp(Math.min(W*0.34/460,tilt?accelWidth/460:420/460,available/396,mapLimit/396),0.05,1.15); // fit the right-hand widgets to the remaining height
   document.documentElement.style.setProperty('--ms',ms.toFixed(4));
   TSK=ms*dpr;
   const mc=$('mapCv');mc.width=Math.round(460*TSK);mc.height=Math.round(396*TSK);
