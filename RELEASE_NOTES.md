@@ -35,6 +35,9 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 ### Tablet settings
 - Arrange the tablet settings dialog as a two-column layout with Environment, Weather, Interface theme, Units, and Audio on the left, and the complete Drive / Driving controls section on the right; keep all sections in the scrollable panel.
 
+### Park preview controls
+- Size the powertrain, Frunk, and Trunk pills from the available dashboard width instead of reusing the map's height-constrained scale, keeping the controls comfortably readable in compact Tilt layouts.
+
 ### Follow-up dashboard layout corrections
 - Restore the original vehicle/profile symbol in the in-game status pill; put the current SlowRoads app icon on the welcome-screen GitHub repository link instead.
 - Keep the parked-car preview visible in Tilt mode on short screens, position it above the accelerator/brake pedals, and constrain it to the available vertical space. Use a more-specific layout rule so the pedal clearance is not overridden by the dashboard's base positioning.
