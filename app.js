@@ -4126,10 +4126,9 @@ function updateHUD(dt){
       const f=VZ.labels('f'),t=VZ.labels('t'),r=VZ.labels('r'),c=VZ.labels('c');
       const put=(id,p,dx,dy)=>{const el=$(id);el.style.left=(p[0]+dx).toFixed(1)+'px';el.style.top=(p[1]+dy).toFixed(1)+'px';};
       {const R=VZ.rect,pw=$('lblPwr'),fr=$('lblFrunk'),tr=$('lblTrunk');
-        const ms=clamp(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ms'))||1,0.05,1.15),w0=(pw.offsetWidth||34)*ms,w1=(fr.offsetWidth||90)*ms,w2=(tr.offsetWidth||90)*ms,g=8*ms,x0=R.x+R.w/2-(w0+w1+w2+2*g)/2,y=R.y+16;
-        // Scale the floating controls with the preview so the row remains inside
-        // the card at narrow Tilt-mode widths as well as normal dashboard sizes.
-        [pw,fr,tr].forEach(el=>{el.style.transform='scale('+ms+')';el.style.transformOrigin='left top';});
+        const w0=pw.offsetWidth||34,w1=fr.offsetWidth||90,w2=tr.offsetWidth||90,g=8,x0=R.x+R.w/2-(w0+w1+w2+2*g)/2,y=R.y+16;
+        // The preview canvas is already scaled by --ms at #tsMap. Keep these
+        // controls at their native design size here to avoid double-scaling.
         pw.classList.toggle('ev',!!PW.isEV);if(pw.firstElementChild)pw.firstElementChild.title=PW.isEV?'Electric':'Gas';
         pw.style.left=x0.toFixed(1)+'px';pw.style.top=y.toFixed(1)+'px';
         fr.style.left=(x0+w0+g).toFixed(1)+'px';fr.style.top=y.toFixed(1)+'px';tr.style.left=(x0+w0+w1+2*g).toFixed(1)+'px';tr.style.top=y.toFixed(1)+'px';}
