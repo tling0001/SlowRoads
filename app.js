@@ -4127,8 +4127,8 @@ function updateHUD(dt){
       const put=(id,p,dx,dy)=>{const el=$(id);el.style.left=(p[0]+dx).toFixed(1)+'px';el.style.top=(p[1]+dy).toFixed(1)+'px';};
       {const R=VZ.rect,pw=$('lblPwr'),fr=$('lblFrunk'),tr=$('lblTrunk');
         const w0=pw.offsetWidth||34,w1=fr.offsetWidth||90,w2=tr.offsetWidth||90,g=8,x0=R.x+R.w/2-(w0+w1+w2+2*g)/2,y=R.y+16;
-        // The preview canvas is already scaled by --ms at #tsMap. Keep these
-        // controls at their native design size here to avoid double-scaling.
+        // Keep positions and widths in the preview's native coordinate space;
+        // CSS scales each label once with the responsive --ms factor.
         pw.classList.toggle('ev',!!PW.isEV);if(pw.firstElementChild)pw.firstElementChild.title=PW.isEV?'Electric':'Gas';
         pw.style.left=x0.toFixed(1)+'px';pw.style.top=y.toFixed(1)+'px';
         fr.style.left=(x0+w0+g).toFixed(1)+'px';fr.style.top=y.toFixed(1)+'px';tr.style.left=(x0+w0+w1+2*g).toFixed(1)+'px';tr.style.top=y.toFixed(1)+'px';}
