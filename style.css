@@ -1039,7 +1039,7 @@ body.tilt-mode #tesla #rightCol {
   max-height: min(380px, max(0px, calc(100dvh - 88px - 72px)));
 }
 body.tilt-mode #tesla #rightCol {
-  max-height: min(250px, max(0px, calc(100dvh - 86px - env(safe-area-inset-bottom) - var(--sr-tilt-pedal-height) - 18px - 72px)));
+  max-height: min(300px, max(0px, calc(100dvh - 86px - env(safe-area-inset-bottom) - var(--sr-tilt-pedal-height) - 18px - 72px)));
 }
 
 /* Keep the map's logical 460:396 viewport intact in every control mode.
