@@ -19,7 +19,14 @@ for (const file of [
   'webgpu-lab.html',
   'babylon-lab.html',
   'babylon-lab.js',
-  'webgpu-lab.js'
+  'webgpu-lab.js',
+  'm3e-lab.html',
+  'm3e-ui.js',
+  'm3e-ui.css',
+  'vendor/m3e/all.min.js',
+  'vendor/m3e/LICENSE',
+  'vendor/m3e/LICENSE-APACHE',
+  'vendor/m3e/NOTICE'
 ]) {
   const source = path.join(__dirname, file);
   if (!fs.existsSync(source)) {

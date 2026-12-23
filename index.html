@@ -242,6 +242,7 @@
       <button type="button" data-renderer="babylon">Babylon.js <small>Experimental · limited materials</small></button>
     </div>
     <a href="babylon-lab.html" target="_blank" rel="noopener">Open experimental Babylon.js renderer lab</a>
+    <a href="m3e-lab.html" target="_blank" rel="noopener">Try the experimental Material 3 Expressive interface</a>
     <div id="rendererStatus" role="status">Selecting renderer…</div>
     <h4>Quality</h4>
     <div class="gq">
@@ -393,6 +394,13 @@
 <div id="loading">GENERATING ROAD…</div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@latest/build/three.webgpu.js","three/webgpu":"https://cdn.jsdelivr.net/npm/three@latest/build/three.webgpu.js","three/tsl":"https://cdn.jsdelivr.net/npm/three@latest/build/three.tsl.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@latest/examples/jsm/"}}</script>
+<script type="module">
+// Experimental Material 3 Expressive interface: open with ?ui=m3e
+if (new URLSearchParams(location.search).get('ui') === 'm3e') {
+  document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'm3e-ui.css' }));
+  import('./m3e-ui.js').catch(error => console.error('[SlowRoads M3E interface]', error));
+}
+</script>
 <script type="module" src="renderer-bootstrap.js"></script>
 <script type="module" src="edenlive-connector.js"></script>
 </body>
