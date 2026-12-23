@@ -846,10 +846,10 @@ body.touch-mode #roadGenerating{z-index:100}
 .srPedal span{position:relative;z-index:1;font-size:12px;font-weight:700;letter-spacing:.1em;text-shadow:0 1px 5px #000}
 .srPedal.brake{border-color:rgba(255,105,105,.5)}.srPedal.brake:before{background:linear-gradient(0deg,rgba(235,65,75,.65),rgba(235,65,75,.12))}
 .srPedal.accel{border-color:rgba(100,210,150,.48)}.srPedal.accel:before{background:linear-gradient(0deg,rgba(55,190,125,.6),rgba(55,190,125,.1))}
-body.tilt-mode #gTach,body.tilt-mode #lblPwr,body.tilt-mode #powerRing,body.tilt-mode #navCard,body.tilt-mode #musicCard,body.tilt-mode #tsMap{display:none!important}
+body.tilt-mode #gTach,body.tilt-mode #lblPwr,body.tilt-mode #powerRing,body.tilt-mode #navCard,body.tilt-mode #musicCard{display:none!important}
 #tsTask .srShowMore{display:none}
 @media(max-width:700px){
- body.tilt-mode #gTach,body.tilt-mode #lblPwr,body.tilt-mode #powerRing,body.tilt-mode #navCard,body.tilt-mode #musicCard,body.tilt-mode #tsMap{display:none!important}
+ body.tilt-mode #gTach,body.tilt-mode #lblPwr,body.tilt-mode #powerRing,body.tilt-mode #navCard,body.tilt-mode #musicCard{display:none!important}
  body.tilt-mode #tsTask .srShowMore{display:flex!important;align-items:center;justify-content:center;min-width:88px;padding:0 12px;border:1px solid rgba(255,255,255,.2);border-radius:14px;color:#fff;background:rgba(255,255,255,.1);font-weight:600}
  body.tilt-mode #tsTask{justify-content:center}
  body.tilt-mode #srTiltPedals{left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));gap:12px}
@@ -857,7 +857,7 @@ body.tilt-mode #gTach,body.tilt-mode #lblPwr,body.tilt-mode #powerRing,body.tilt
 }
 
 @media(max-height:779px){
- body.tilt-mode #gTach,body.tilt-mode #lblPwr,body.tilt-mode #powerRing,body.tilt-mode #navCard,body.tilt-mode #musicCard,body.tilt-mode #tsMap{display:none!important}
+ body.tilt-mode #gTach,body.tilt-mode #lblPwr,body.tilt-mode #powerRing,body.tilt-mode #navCard,body.tilt-mode #musicCard{display:none!important}
  body.tilt-mode #srTiltPedals{bottom:calc(86px + env(safe-area-inset-bottom))}
 }
 
@@ -1040,4 +1040,17 @@ body.tilt-mode #tesla #rightCol {
 }
 body.tilt-mode #tesla #rightCol {
   max-height: min(250px, max(0px, calc(100dvh - 86px - env(safe-area-inset-bottom) - var(--sr-tilt-pedal-height) - 18px - 72px)));
+}
+
+/* Keep the map's logical 460:396 viewport intact in every control mode.
+   The dashboard scale determines both dimensions; never crop the canvas to fit. */
+body.tilt-mode #tesla #rightCol {
+  height: auto !important;
+}
+body.tilt-mode #tesla.drive #rightCol #tsScreen2 {
+  height: calc(396px * var(--ms)) !important;
+  flex: 0 0 auto;
+}
+body.tilt-mode #tesla.drive #tsScreen2 #tsMap {
+  display: block !important;
 }
