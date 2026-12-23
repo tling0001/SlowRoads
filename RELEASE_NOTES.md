@@ -12,6 +12,7 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 - Keep the GitHub logo on the welcome link and the SlowRoads icon on the in-game repository pill.
 - Reduce the right-side widget column maximum to 340px (250px in Tilt mode), preserving the map aspect ratio and reserving space below the top HUD controls and above tilt pedals.
 - Restore the map in Tilt mode and keep the full map viewport visible rather than cropping it in touch control modes.
+- Reserve the music card and spacing within the normal-mode column height limit so the map retains its original aspect ratio without flex shrinking.
 
 ### Rendering and vehicle visuals
 - Restore the original lit terrain material for every biome, including desert and tundra, removing the special unlit ground-material path and its manual day/night tint.
