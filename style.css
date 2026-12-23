@@ -206,7 +206,7 @@ kbd{border-color:rgba(95,242,255,.4);color:#e6fdff;box-shadow:0 0 6px rgba(95,24
 #lightStack .belt{color:#e82127;opacity:1}#lightStack .belt.on{color:var(--sub);opacity:.8}   /* red until the belt is fastened */
 /* labels follow the car every frame, so only fade them (no left/top glide, which made them lag and smear while dragging) */
 .plbl,#bolt{transition:opacity .5s}
-.plbl{position:absolute;z-index:4;height:70px;padding-left:0;border-left:1px solid var(--ln);transform:translateY(-100%);pointer-events:none;white-space:nowrap;line-height:1.15;will-change:left,top}
+.plbl{position:absolute;z-index:4;height:70px;padding-left:0;border-left:1px solid var(--ln);transform:scale(var(--ms)) translateY(-100%);transform-origin:top left;pointer-events:none;white-space:nowrap;line-height:1.15;will-change:left,top}
 .plbl .lt{display:block;position:absolute;left:0;top:0;padding:5px 11px 5px 9px;background:var(--card);border-radius:0 8px 8px 0;box-shadow:0 1px 5px rgba(0,0,0,.2);pointer-events:auto;cursor:pointer;transition:filter .2s,transform .1s}
 .plbl .lt:hover{filter:brightness(.94)}.plbl .lt:active{transform:scale(.96)}
 #tesla.drive .plbl .lt{pointer-events:none}
