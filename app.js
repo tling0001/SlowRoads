@@ -3944,6 +3944,12 @@ function fitTesla(){
   const mapLimit=tilt?Infinity:Math.max(0,380-musicHeight-12);
   const ms=clamp(Math.min(W*0.34/460,tilt?accelWidth/460:420/460,available/396,mapLimit/396),0.05,1.15); // fit the right-hand widgets to the remaining height
   document.documentElement.style.setProperty('--ms',ms.toFixed(4));
+  // Park action pills are outside the scaled map canvas. Size them against
+  // the dashboard's actual available width rather than shrinking them with
+  // the map's height-driven scale factor.
+  const parkLabelWidth=tilt?accelWidth:420;
+  const parkLabelScale=clamp(parkLabelWidth/230,0.72,1.15);
+  document.documentElement.style.setProperty('--park-label-scale',parkLabelScale.toFixed(4));
   TSK=ms*dpr;
   const mc=$('mapCv');mc.width=Math.round(460*TSK);mc.height=Math.round(396*TSK);
   if(VZ.ok)VZ.resize(Math.round(W*dpr),Math.round(H*dpr),dpr);   // the 3D view spans the whole viewport
