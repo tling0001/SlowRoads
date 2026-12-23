@@ -4132,12 +4132,16 @@ function updateHUD(dt){
       const f=VZ.labels('f'),t=VZ.labels('t'),r=VZ.labels('r'),c=VZ.labels('c');
       const put=(id,p,dx,dy)=>{const el=$(id);el.style.left=(p[0]+dx).toFixed(1)+'px';el.style.top=(p[1]+dy).toFixed(1)+'px';};
       {const R=VZ.rect,pw=$('lblPwr'),fr=$('lblFrunk'),tr=$('lblTrunk');
-        const w0=pw.offsetWidth||34,w1=fr.offsetWidth||90,w2=tr.offsetWidth||90,g=8,x0=R.x+R.w/2-(w0+w1+w2+2*g)/2,y=R.y+16;
-        // Keep positions and widths in the preview's native coordinate space;
-        // CSS scales each label once with the responsive --ms factor.
+        // Fit the actual scaled pills as a compact row inside the preview.
+        // offsetWidth is unscaled, so account for the label transform here too.
+        const w0=pw.offsetWidth||34,w1=fr.offsetWidth||90,w2=tr.offsetWidth||90;
+        const gap=Math.min(5,Math.max(2,R.w*0.012)), inset=Math.min(8,R.w*0.025);
+        const scale=Math.max(0.1,Math.min(1.15,(R.w-2*inset-2*gap)/(w0+w1+w2)));
+        document.documentElement.style.setProperty('--park-label-scale',scale.toFixed(4));
+        const g=gap,x0=R.x+(R.w-(w0+w1+w2)*scale-2*g)/2,y=R.y+Math.min(12,R.w*0.035);
         pw.classList.toggle('ev',!!PW.isEV);if(pw.firstElementChild)pw.firstElementChild.title=PW.isEV?'Electric':'Gas';
         pw.style.left=x0.toFixed(1)+'px';pw.style.top=y.toFixed(1)+'px';
-        fr.style.left=(x0+w0+g).toFixed(1)+'px';fr.style.top=y.toFixed(1)+'px';tr.style.left=(x0+w0+w1+2*g).toFixed(1)+'px';tr.style.top=y.toFixed(1)+'px';}
+        fr.style.left=(x0+w0*scale+g).toFixed(1)+'px';fr.style.top=y.toFixed(1)+'px';tr.style.left=(x0+(w0+w1)*scale+2*g).toFixed(1)+'px';tr.style.top=y.toFixed(1)+'px';}
     }
   }
   {  // v6.7: the autopilot icon turns exactly like the steering wheel
