@@ -628,7 +628,7 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight
 #tesla.park.dark #tsBgDrive::before{background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px)}
 
 /* ---- v8.5: park labels float beside the car, joined to it by a leader line + anchor dot ---- */
-.plbl{height:auto;width:max-content;border-left:0;padding:0;transform:scale(var(--ms,1));transform-origin:top left;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))}
+.plbl{height:auto;width:max-content;border-left:0;padding:0;transform:scale(var(--park-label-scale,1));transform-origin:top left;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))}
 .plbl::after{display:none}
 .plbl .lt{position:relative;display:flex;flex-direction:row;align-items:center;gap:9px;padding:7px 8px 7px 13px;border-radius:13px;white-space:nowrap;
   background:rgba(14,16,22,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
