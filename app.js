@@ -4303,7 +4303,7 @@ function savedGraphicsQuality(levels){
         scene.environment=webgpuEnvTarget.texture;scene.environmentIntensity=1.0;
         if(previous)previous.dispose();
       };
-      updateWebGPUEnvironment(true);
+      // Not built here: the sky and lights are not set until updateEnv() runs, so the first frame builds it.
       window.__SLOWROADS_UPDATE_ENVIRONMENT=updateWebGPUEnvironment;
     }catch(error){console.warn('[SlowRoads WebGPU PMREM] Environment lighting unavailable:',error);webgpuPMREM=null;}
     setWebGPUQuality(initialQuality);

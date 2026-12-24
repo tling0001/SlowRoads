@@ -78,7 +78,7 @@ body.m3e #menuBtn + m3e-icon-button { position: absolute; right: 20px; top: 16px
 body.m3e #m3Fps { position: absolute; right: 210px; top: 16px; z-index: 30; pointer-events: auto; }
 body.m3e #m3Fps small { margin-left: 4px; }
 body.m3e #m3Brand { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 30; pointer-events: auto; }
-body.m3e #m3Brand img { width: 24px; height: 24px; margin-right: 8px; }
+body.m3e #m3Brand img { width: 20px; height: 20px; object-fit: contain; }
 body.m3e #m3Brand .bVer { margin-left: 8px; font-size: 11px; color: var(--md-sys-color-on-surface-variant); }
 body.m3e #m3Brand em { font-style: normal; }
 body.m3e #zoomCtl { align-items: center; }
@@ -99,6 +99,12 @@ body.m3e .mBar m3e-linear-progress-indicator { display: block; width: 100%; }
 /* ---------------- warnings, messages, loading ---------------- */
 body.m3e .m3-warning { width: min(400px, 92vw); text-align: center; pointer-events: auto; }
 body.m3e .m3-warning .m3-actions { justify-content: center; }
+body.m3e .m3-danger {
+  color: #fff; --m3e-elevated-card-container-color: #ba1a1a; --m3e-elevated-card-text-color: #fff;
+  --m3e-filled-button-container-color: #fff; --m3e-filled-button-label-text-color: #ba1a1a;
+  --m3e-filled-button-hover-label-text-color: #ba1a1a; --m3e-filled-button-focus-label-text-color: #ba1a1a; --m3e-filled-button-pressed-label-text-color: #ba1a1a;
+}
+body.m3e .m3-danger m3e-heading { color: #fff; }
 body.m3e .m3-toast { align-self: center; max-width: min(520px, 92vw); text-align: center; }
 body.m3e .roadGenerating-card { color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface-container-high); border: 0; }
 
@@ -110,7 +116,8 @@ body.m3e.touch-mode .m3-body m3e-slider { touch-action: pan-y; }
 /* Tablet: Settings in two columns, Drive on the right, as in the classic menu. */
 @media (min-width: 760px) and (min-height: 500px) {
   body.m3e.touch-mode #panel { display: block; }
-  body.m3e.touch-mode #panel.hidden { display: none !important; }
+  /* not display:none when closed (as style.css does), or there is nothing to animate from */
+  body.m3e.touch-mode #panel.hidden { display: block !important; }
   body.m3e.touch-mode #panel .m3-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, max-content) 1fr; column-gap: 32px; align-items: start; }
   body.m3e.touch-mode #panel .m3-section { grid-column: 1; }
   body.m3e.touch-mode #panel .m3-section:nth-child(3) { grid-column: 2; grid-row: 1 / span 6; padding-top: 32px; }

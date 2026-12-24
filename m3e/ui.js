@@ -293,11 +293,11 @@ function setupDialog() {
 
 /* ---------------- warnings and messages ---------------- */
 // Cards, not modal dialogs: the driver has to keep steering while they are up.
-function warningCard(source, title, text, actions) {
+function warningCard(source, title, text, actions, extra = '') {
   const content = el('div', { slot: 'content', class: 'm3-group' }, mirrorText(title, heading('')));
   if (text) content.append(mirrorText(text, el('div', { class: 'm3-text' })));
   content.append(el('div', { class: 'm3-actions' }, ...actions));
-  const card = act('m3e-card', { class: 'm3-warning', variant: 'elevated', role: 'alertdialog', 'aria-live': 'assertive' }, content);
+  const card = act('m3e-card', { class: `m3-warning ${extra}`.trim(), variant: 'elevated', role: 'alertdialog', 'aria-live': 'assertive' }, content);
   $('popStack').append(card);
   hide(source);
   const update = () => prop(card, 'hidden', !source.classList.contains('show'));
@@ -389,6 +389,7 @@ function hud() {
 
   replace($('fpsCtl'), button($('fpsCtl'), { size: 'small', id: 'm3Fps', title: 'Graphics settings' }));
   replace($('brand'), button($('brand'), { size: 'small', id: 'm3Brand', title: $('brand').title }));
+  $('m3Brand').querySelector('.bMark').setAttribute('slot', 'icon');
   replace($('unit'), button($('unit'), { id: 'm3Unit', title: $('unit').title }));
   $$('.plbl .lt').forEach(source => {
     const b = act('m3e-button', { variant: 'tonal', size: 'extra-small', title: source.title, 'data-for': source.dataset.act });
@@ -467,7 +468,7 @@ async function boot() {
   setupDialog();
   warningCard($('stuckWarn'), $('stuckWarn').querySelector('b'), $('swTxt'),
     [button($('swOff'), { variant: 'text', size: 'small' }), button($('swGo'), { variant: 'filled', size: 'small' })]);
-  warningCard($('roadWarn'), $('rwTxt'), null, [button($('rwKey'), { variant: 'filled', size: 'small', title: 'Reset car to road (R)' })]);
+  warningCard($('roadWarn'), $('rwTxt'), null, [button($('rwKey'), { variant: 'filled', size: 'small', title: 'Reset car to road (R)' })], 'm3-danger');
   messagePill();
   touchControls();
   setInterval(sync, 120);
