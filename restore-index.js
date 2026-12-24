@@ -1,6 +1,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+require('./m3e/build.js');   // keep the experimental page in step with index.html
+
 const distDirectory = path.join(__dirname, 'dist');
 fs.mkdirSync(distDirectory, { recursive: true });
 
@@ -20,13 +22,13 @@ for (const file of [
   'babylon-lab.html',
   'babylon-lab.js',
   'webgpu-lab.js',
-  'm3e-lab.html',
-  'm3e-ui.js',
-  'm3e-ui.css',
-  'vendor/m3e/all.min.js',
-  'vendor/m3e/LICENSE',
-  'vendor/m3e/LICENSE-APACHE',
-  'vendor/m3e/NOTICE'
+  'm3e/index.html',
+  'm3e/ui.js',
+  'm3e/ui.css',
+  'm3e/vendor/all.min.js',
+  'm3e/vendor/LICENSE',
+  'm3e/vendor/LICENSE-APACHE',
+  'm3e/vendor/NOTICE'
 ]) {
   const source = path.join(__dirname, file);
   if (!fs.existsSync(source)) {
