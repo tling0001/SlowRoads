@@ -1,0 +1,1069 @@
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight:400;color:#fff;user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.glass{background:rgba(16,22,30,.38);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border:1px solid rgba(255,255,255,.14);border-radius:14px}
+#hud{position:fixed;inset:0;pointer-events:none;transition:opacity .4s}
+#hud.off{opacity:0}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,10,20,.6) 100%);opacity:.35;transition:opacity .2s}
+#carPanel{position:absolute;left:22px;bottom:78px;width:310px;padding:16px 18px 14px;pointer-events:auto;
+    transition:opacity .25s,transform .25s;transform-origin:bottom left}
+#carPanel.hidden{opacity:0;pointer-events:none;transform:translateY(8px) scale(.97)}
+#carPanel .kbTitle{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:3px;
+    text-transform:uppercase;font-weight:500;opacity:.85;padding-bottom:10px;border-bottom:1px solid rgba(95,242,255,.2)}
+#carPanel .kbTitle kbd{font-size:10px}
+#carPanel h4{font-size:9.5px;letter-spacing:2.5px;text-transform:uppercase;font-weight:500;opacity:.75;margin:14px 0 8px;color:#5ff2ff}
+.sw{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.sw button{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0;background:var(--c);transition:transform .15s}
+.sw button:hover{transform:scale(1.12)}
+.sw button.on{border-color:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.4),0 0 12px var(--c)}
+#carPanel input[type=color]{width:34px;height:26px;border:1px solid rgba(95,242,255,.4);border-radius:6px;background:none;padding:0;cursor:pointer}
+#brand{position:absolute;left:22px;top:20px;font-size:13px;letter-spacing:5px;text-transform:uppercase;opacity:.75;font-weight:300}
+#menuBtn{position:absolute;right:20px;top:16px;width:42px;height:42px;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;pointer-events:auto;border:1px solid rgba(255,255,255,.14);color:#fff}
+#menuBtn:hover{background:rgba(255,255,255,.18)}
+#zoomCtl{position:absolute;right:72px;top:16px;height:42px;display:flex;align-items:stretch;pointer-events:auto;overflow:hidden;color:#fff;
+    border:1px solid rgba(95,242,255,.3)}
+#zoomCtl .zb{width:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;font-weight:500;line-height:1;transition:background .2s}
+#zoomCtl .zb:hover{background:rgba(95,242,255,.2);box-shadow:inset 0 0 10px rgba(95,242,255,.15)}
+#zoomCtl .zb:active{background:rgba(95,242,255,.32)}
+#zoomCtl .zb.off{opacity:.35;pointer-events:none}
+#zVal{min-width:54px;display:flex;align-items:center;justify-content:center;font-size:13px;letter-spacing:1px;font-variant-numeric:tabular-nums;
+    border-left:1px solid rgba(95,242,255,.18);border-right:1px solid rgba(95,242,255,.18)}
+#fpsCtl{position:absolute;right:210px;top:16px;height:42px;min-width:74px;padding:0 12px;display:flex;align-items:center;justify-content:center;gap:5px;pointer-events:auto;cursor:pointer;transition:background .2s;color:#fff;border:1px solid rgba(95,242,255,.3);font-size:13px;letter-spacing:1px;font-variant-numeric:tabular-nums}
+#fpsCtl:hover{background:rgba(95,242,255,.2)}
+#fpsCtl small{font-size:9px;opacity:.65;letter-spacing:1.5px}
+#kbPanel{position:absolute;left:22px;bottom:78px;width:310px;padding:16px 18px 12px;pointer-events:auto;
+    transition:opacity .25s,transform .25s;transform-origin:bottom left}
+#kbPanel.hidden{opacity:0;pointer-events:none;transform:translateY(8px) scale(.97)}
+#kbPanel .kbTitle{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:3px;
+    text-transform:uppercase;font-weight:500;opacity:.85;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.12)}
+#kbPanel .kbTitle kbd{font-size:10px}
+#kbPanel h4{font-size:9.5px;letter-spacing:2.5px;text-transform:uppercase;font-weight:500;opacity:.5;margin:14px 0 4px}
+.kbRow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:5px 0;font-size:12.5px}
+.kbRow span{opacity:.88}
+.keys{display:flex;gap:4px;align-items:center}
+.keys i{font-style:normal;font-size:10px;opacity:.45;margin:0 1px}
+kbd{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 8px;
+    font:inherit;font-size:11.5px;font-weight:500;color:#fff;background:linear-gradient(rgba(255,255,255,.2),rgba(255,255,255,.1));
+    border:1px solid rgba(255,255,255,.28);border-bottom-width:3px;border-radius:7px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+#toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);padding:9px 20px;font-size:13px;letter-spacing:1px;opacity:0;transition:opacity .35s}
+#toast.show{opacity:1}
+#roadWarn{position:absolute;left:50%;top:14px;transform:translate(-50%,-14px);z-index:30;display:flex;flex-direction:column;align-items:center;gap:7px;
+  padding:11px 30px 12px;border-radius:14px;background:rgba(190,24,24,.92);color:#fff;border:1px solid rgba(255,255,255,.3);
+  box-shadow:0 6px 24px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#stuckWarn{position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:40;box-sizing:border-box;width:min(400px,92vw);padding:14px 18px;text-align:center;border-radius:12px;
+  background:rgba(38,30,16,.92);border:1px solid #e8a33d;color:#fff;font:14px/1.45 system-ui,sans-serif;box-shadow:0 4px 20px rgba(0,0,0,.35);display:none}
+#stuckWarn.show{display:block}
+#stuckWarn b{display:block;font-size:17px;color:#ffc56b;margin-bottom:4px}
+#stuckWarn p{margin:0 0 10px}
+#stuckWarn button{font:inherit;cursor:pointer;margin:0 4px;padding:6px 12px;border-radius:7px;border:1px solid #e8a33d;background:#e8a33d;color:#1d1608}
+#stuckWarn button+button{background:transparent;color:#fff}
+#stuckWarn button:disabled{opacity:.4;cursor:default}
+#roadWarn.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;animation:rwPulse 1s ease-in-out infinite}
+#roadWarn b{font-size:19px;font-weight:700;letter-spacing:.04em;white-space:nowrap}
+#roadWarn kbd{min-width:32px;width:32px;height:32px;padding:0;font-size:15px;font-weight:700;border-radius:7px;cursor:pointer}
+@keyframes rwPulse{0%,100%{background:rgba(190,24,24,.92)}50%{background:rgba(120,12,12,.92)}}
+
+#panel{position:fixed;right:20px;top:68px;width:290px;max-height:calc(100vh - 90px);overflow:auto;padding:14px 16px 16px;
+    font-size:12.5px;transition:opacity .25s,transform .25s;z-index:5}
+#panel.hidden{opacity:0;pointer-events:none;transform:translateY(-8px)}
+#panel h3{font-size:10.5px;letter-spacing:3px;text-transform:uppercase;font-weight:500;opacity:.6;margin:14px 0 8px}
+#panel h3:first-child{margin-top:2px}
+.lbl{display:flex;justify-content:space-between;margin:8px 0 5px;opacity:.9}
+.seg{display:flex;gap:4px}
+#biomeSeg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#biomeSeg button{min-width:0}
+.seg button,.btn{flex:1;padding:7px 6px;font:inherit;font-size:12px;color:#fff;background:rgba(255,255,255,.09);
+    border:1px solid rgba(255,255,255,.12);border-radius:9px;cursor:pointer;transition:background .2s}
+.seg button:hover,.btn:hover{background:rgba(255,255,255,.2)}
+.seg button.on{background:rgba(255,255,255,.32);border-color:rgba(255,255,255,.4)}
+.chk{display:flex;align-items:center;gap:8px;margin:8px 0;cursor:pointer}
+.chk input{accent-color:#7fdcb0;width:15px;height:15px}
+input[type=range]{width:100%;accent-color:#7fdcb0;height:18px}
+.btn{width:100%;margin-top:6px}
+#start{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;flex-direction:column;
+    background:#f3f1ec;color:#343a3d;text-align:center;padding:24px;transition:opacity .9s ease,visibility .9s}
+#start.gone{opacity:0;pointer-events:none;visibility:hidden}
+#start .logo{width:clamp(96px,17vmin,150px);height:auto;margin-bottom:clamp(18px,4vmin,40px);display:block;animation:stIn 1.2s ease both}
+#start h1{font-family:Orbitron,Rajdhani,sans-serif;font-weight:500;font-size:clamp(28px,6.6vw,76px);line-height:1;
+    letter-spacing:.22em;margin:0 -.22em 0 0;text-transform:lowercase;color:#343a3d;text-shadow:none;white-space:nowrap;animation:stIn 1.2s .15s ease both}
+#start h1 span{display:inline-block;width:.45em}
+#start p{font-family:Rajdhani,"Inter","Segoe UI",system-ui,sans-serif;font-weight:500;font-size:clamp(14px,2.2vw,19px);letter-spacing:.12em;
+    color:#9a9c9b;opacity:1;margin:clamp(14px,3vmin,26px) 0 clamp(30px,6vmin,56px);animation:stIn 1.2s .3s ease both}
+#start .by{font-family:Rajdhani,"Inter","Segoe UI",system-ui,sans-serif;font-weight:500;font-size:clamp(12px,1.8vw,15px);letter-spacing:.16em;color:#9a9c9b;margin:calc(-1 * clamp(18px,4vmin,34px)) 0 4px;animation:stIn 1.2s .38s ease both}
+#start .forkCredit{font-family:Rajdhani,"Inter","Segoe UI",system-ui,sans-serif;font-weight:500;font-size:clamp(11px,1.6vw,13px);letter-spacing:.14em;color:#9a9c9b;margin:0 0 clamp(30px,6vmin,52px);animation:stIn 1.2s .42s ease both}
+#start .row{display:flex;flex-direction:column;align-items:center;gap:18px;animation:stIn 1.2s .45s ease both}
+#start button{font-family:Orbitron,Rajdhani,sans-serif;cursor:pointer;transition:background .3s,transform .3s,color .3s,box-shadow .3s}
+#start #goDrive{padding:0;width:clamp(180px,30vw,210px);height:clamp(50px,8vmin,64px);font-size:13px;font-weight:500;letter-spacing:.12em;text-transform:lowercase;
+    color:#f3f1ec;background:#343a3d;border:0;border-radius:40px;box-shadow:0 6px 18px rgba(52,58,61,.16)}
+#start #goDrive:hover{background:#22282a;transform:translateY(-1px);box-shadow:0 10px 26px rgba(52,58,61,.22)}
+#start #goRelax{background:none;border:0;padding:6px 10px;font-size:11px;letter-spacing:.1em;text-transform:lowercase;color:#9a9c9b;box-shadow:none}
+#start #goRelax:hover{color:#343a3d;background:none}
+@keyframes stIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#loading{position:fixed;inset:0;background:#0b121a;z-index:20;display:flex;align-items:center;justify-content:center;
+    letter-spacing:6px;font-size:12px;opacity:.9;transition:opacity .6s}
+body{font-family:"Rajdhani","Inter","Segoe UI",system-ui,sans-serif;letter-spacing:.3px}
+.glass{background:linear-gradient(160deg,rgba(14,26,40,.55),rgba(6,12,22,.5));border:1px solid rgba(95,242,255,.3);border-radius:10px;
+    box-shadow:0 0 22px rgba(95,242,255,.1),inset 0 0 16px rgba(95,242,255,.05)}
+#menuBtn{border:1px solid rgba(95,242,255,.3)}
+#brand{font-family:Orbitron,Rajdhani,sans-serif;letter-spacing:7px;font-weight:500;opacity:.9;text-shadow:0 0 12px #5ff2ff}
+#menuBtn:hover{background:rgba(95,242,255,.2);box-shadow:0 0 18px rgba(95,242,255,.45),inset 0 0 10px rgba(95,242,255,.15)}
+#panel,#kbPanel,#carPanel,#gfxPanel{font-size:14px}
+.kbRow{font-size:14px}
+kbd{border-color:rgba(95,242,255,.4);color:#e6fdff;box-shadow:0 0 6px rgba(95,242,255,.2)}
+#kbPanel h4,#panel h3{color:#5ff2ff;opacity:.75}
+#kbPanel .kbTitle{border-bottom-color:rgba(95,242,255,.2)}
+.seg button,.btn{border-color:rgba(95,242,255,.25);background:rgba(95,242,255,.07)}
+.seg button:hover,.btn:hover{background:rgba(95,242,255,.2)}
+.seg button.on{background:rgba(95,242,255,.25);border-color:#5ff2ff;box-shadow:0 0 10px rgba(95,242,255,.35)}
+.chk input,input[type=range]{accent-color:#5ff2ff}
+#toast{font-family:Orbitron,Rajdhani,sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase}
+#carPanel{max-height:calc(100vh - 100px);overflow-y:auto}
+.vtypes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.vtypes button{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#e6fdff;
+    background:rgba(95,242,255,.07);border:1px solid rgba(95,242,255,.25);border-radius:10px;padding:0;
+    transition:background .2s,box-shadow .2s,transform .15s}
+.vtypes button svg{width:58%;height:58%;pointer-events:none}
+.vtypes button:hover{background:rgba(95,242,255,.2);transform:translateY(-1px)}
+.vtypes button.on{background:rgba(95,242,255,.25);border-color:#5ff2ff;box-shadow:0 0 12px rgba(95,242,255,.45),inset 0 0 10px rgba(95,242,255,.15)}
+#ptSeg button{display:flex;align-items:center;justify-content:center;gap:6px}
+#ptSeg svg{width:14px;height:14px;flex:none}
+#chipPwr{min-width:56px;text-align:center}
+#maxBox.dis{opacity:.4;pointer-events:none}
+#kbPanel{max-height:calc(100vh - 100px);overflow-y:auto}
+#gfxPanel{position:absolute;left:22px;bottom:78px;width:310px;padding:16px 18px 14px;pointer-events:auto;font-size:14px;transition:opacity .25s,transform .25s;transform-origin:bottom left;max-height:calc(100vh - 100px);overflow-y:auto}
+#gfxPanel.hidden{opacity:0;pointer-events:none;transform:translateY(8px) scale(.97)}
+#gfxPanel .kbTitle{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:3px;text-transform:uppercase;font-weight:500;opacity:.85;padding-bottom:10px;border-bottom:1px solid rgba(95,242,255,.2)}
+#gfxPanel .kbTitle kbd{font-size:10px}
+#gfxPanel h4{font-size:9.5px;letter-spacing:2.5px;text-transform:uppercase;font-weight:500;opacity:.75;margin:14px 0 8px;color:#5ff2ff}
+#gfxPanel .gq{display:flex;flex-direction:column;gap:6px}
+#gfxPanel .gq button{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;font:inherit;font-size:13px;color:inherit;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);cursor:pointer;text-align:left;transition:background .2s}
+#gfxPanel .gq button:hover{background:rgba(255,255,255,.12)}
+#gfxPanel .gq button.on{background:#2c6bed;border-color:#2c6bed;color:#fff}
+#gfxPanel .gq small{font-size:10.5px;opacity:.65}
+#tunePanel{position:absolute;left:22px;bottom:78px;width:310px;padding:16px 18px 14px;pointer-events:auto;font-size:14px;
+    transition:opacity .25s,transform .25s;transform-origin:bottom left;max-height:calc(100vh - 100px);overflow-y:auto}
+#tunePanel.hidden{opacity:0;pointer-events:none;transform:translateY(8px) scale(.97)}
+#tunePanel .kbTitle{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:3px;
+    text-transform:uppercase;font-weight:500;opacity:.85;padding-bottom:10px;border-bottom:1px solid rgba(95,242,255,.2)}
+#tunePanel .kbTitle kbd{font-size:10px}
+#tunePanel h4{font-size:9.5px;letter-spacing:2.5px;text-transform:uppercase;font-weight:500;opacity:.75;margin:14px 0 4px;color:#5ff2ff}
+#tunePanel .lbl span:last-child{font-family:Orbitron,Rajdhani,sans-serif;font-size:11px;color:#5ff2ff}
+#tuneNote{font-size:12px;opacity:.55;margin-top:10px;line-height:1.35}
+#flash{position:fixed;inset:0;pointer-events:none;background:#d6e4ff;opacity:0;z-index:3;mix-blend-mode:screen}
+/* ===================== v5.0 · Tesla-style centre display ===================== */
+:root{--ts:1;--tsh:626px;--tsw:1028px}
+#tesla{position:absolute;right:12px;bottom:8px;width:488px;height:928px;display:flex;flex-direction:column;gap:12px;transform:scale(var(--ts));transform-origin:100% 100%;pointer-events:none;
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:0;text-shadow:none;
+  --sbg:#f6f6f8;--vbg:#eeeef2;--tx:#171a20;--sub:#6e7178;--card:rgba(255,255,255,.96);--chip:rgba(255,255,255,.6);--ln:rgba(23,26,32,.16);--acc:#3e6ae1;--ico:#2a2d33;--gface:rgba(255,255,255,.55)}
+#tesla.dark{--sbg:#131417;--vbg:#1a1b1f;--tx:#f2f3f5;--sub:#9b9ea6;--card:rgba(66,68,77,.97);--chip:rgba(255,255,255,.07);--ln:rgba(255,255,255,.2);--acc:#4f7dff;--ico:#e9eaee;--gface:rgba(255,255,255,.06)}
+#tesla *{box-sizing:border-box}
+#tesla button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+#tesla svg{display:block}
+#tesla .tsFrame{position:relative;flex:none;border-radius:34px;padding:14px;pointer-events:none;
+  background:linear-gradient(165deg,#34363b 0%,#0c0d0f 38%,#1b1c20 100%);
+  box-shadow:0 18px 44px rgba(0,0,0,.55),inset 0 0 0 1.5px #44464c,inset 0 0 0 5px #08080a}
+#tsScreen,#tsScreen2{position:relative;width:460px;height:400px;border-radius:14px;overflow:hidden;background:var(--sbg);color:var(--tx);pointer-events:auto;transition:background .6s}
+/* ---- backgrounds ---- */
+#tsBgPark{position:absolute;left:0;top:0;width:460px;height:400px;transition:opacity .6s;
+  background:linear-gradient(180deg,#fdfdfe 0%,#f7f7f9 52%,#dcdde1 100%)}
+#tesla.dark #tsBgPark{background:linear-gradient(180deg,#1e1f23 0%,#17181b 52%,#0c0c0e 100%)}
+#tsBgDrive{position:absolute;left:0;top:0;width:460px;height:400px;background:var(--vbg);opacity:0;transition:opacity .6s}
+#tesla.drive #tsBgPark{opacity:0}#tesla.drive #tsBgDrive{opacity:1}
+#vizCv{position:absolute;left:0;top:0;width:460px;height:400px;pointer-events:auto;touch-action:none;cursor:grab;-webkit-mask-image:linear-gradient(to bottom,transparent 52px,rgba(0,0,0,.55) 110px,#000 175px);mask-image:linear-gradient(to bottom,transparent 52px,rgba(0,0,0,.55) 110px,#000 175px)}
+#vizCv.dragging,#mapCv.dragging{cursor:grabbing}
+/* ---- mode visibility ---- */
+.pk,.dr{transition:opacity .5s,left .55s cubic-bezier(.4,0,.2,1),top .55s cubic-bezier(.4,0,.2,1),transform .55s cubic-bezier(.4,0,.2,1)}
+#tesla.drive .pk{opacity:0;pointer-events:none}
+#tesla.park .dr{opacity:0;pointer-events:none}
+/* ---- status bar ---- */
+#tsTop{position:absolute;left:0;top:0;width:460px;height:46px;z-index:5;pointer-events:none;font-size:13px;font-weight:500;color:var(--tx)}
+#tsTop>*{position:absolute;top:0;height:46px;display:flex;align-items:center;gap:9px;white-space:nowrap;pointer-events:auto;transition:left .55s cubic-bezier(.4,0,.2,1),opacity .5s}
+#tsGear{left:20px}
+.prnd{display:flex;gap:7px;font-size:12.5px;letter-spacing:.14em}
+.prnd b{font-weight:500;color:var(--sub);opacity:.75;transition:color .25s}
+.prnd b.on{font-weight:700;color:var(--tx);opacity:1}
+#tesla.drive .prnd b.on{color:var(--acc)}
+.apI{width:22px;height:22px;color:var(--sub);opacity:.0;cursor:pointer;transition:color .25s,opacity .3s}
+.apI svg{width:22px;height:22px;transform-origin:50% 50%}
+.apI.on{color:var(--acc);opacity:1}.apI.tacc{color:var(--sub);opacity:1}
+#gearBox{display:flex;align-items:center;gap:5px;margin-left:2px}
+#gearL{font-style:normal;font-size:8.5px;letter-spacing:.14em;color:var(--sub);font-weight:600}
+#gearV{font-style:normal;font-size:11px;font-weight:700;color:#fff;background:var(--acc);border-radius:5px;padding:1px 7px;min-width:22px;text-align:center}
+#tsBat svg{width:26px;height:13px}
+#tsLock .lkO{display:none}#tesla.park #tsLock .lkO{display:block}#tesla.park #tsLock .lkC{display:none}
+#tsProfile svg{width:20px;height:20px}
+#tsBadge i{display:flex;align-items:center;gap:5px;background:#5b5e65;border-radius:3px;padding:5px 7px 5px 6px;font-style:normal;height:26px}
+#tsBadge svg{width:14px;height:14px}
+/* ---- park: headlight stack + car labels + cards ---- */
+#lightStack button{width:28px;height:24px;color:var(--sub);opacity:.8}
+#lightStack button svg{width:28px;height:24px}
+#lightStack button.on{color:#27b26a;opacity:1}
+#lightStack #lsHigh.on{color:#3e6ae1}
+#lightStack .belt{color:#e82127;opacity:1}#lightStack .belt.on{color:var(--sub);opacity:.8}   /* red until the belt is fastened */
+/* labels follow the car every frame, so only fade them (no left/top glide, which made them lag and smear while dragging) */
+.plbl,#bolt{transition:opacity .5s}
+.plbl{position:absolute;z-index:4;height:70px;padding-left:0;border-left:1px solid var(--ln);transform:scale(var(--ms)) translateY(-100%);transform-origin:top left;pointer-events:none;white-space:nowrap;line-height:1.15;will-change:left,top}
+.plbl .lt{display:block;position:absolute;left:0;top:0;padding:5px 11px 5px 9px;background:var(--card);border-radius:0 8px 8px 0;box-shadow:0 1px 5px rgba(0,0,0,.2);pointer-events:auto;cursor:pointer;transition:filter .2s,transform .1s}
+.plbl .lt:hover{filter:brightness(.94)}.plbl .lt:active{transform:scale(.96)}
+#tesla.drive .plbl .lt{pointer-events:none}
+.plbl small{display:block;font-size:9px;color:var(--sub);font-weight:500}
+.plbl b{font-size:12px;font-weight:600;color:var(--tx)}
+.card{position:absolute;background:var(--card);border-radius:9px;box-shadow:0 1px 4px rgba(0,0,0,.14);color:var(--tx);overflow:hidden}
+.mArt{width:42px;height:42px;border-radius:4px;flex:none;background:#2a2d3a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%233e6ae1'/%3E%3Cstop offset='1' stop-color='%23171a2e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' fill='url(%23g)'/%3E%3Ccircle cx='47' cy='17' r='7' fill='%23ffd27a'/%3E%3Cpath d='M0 64 28 26h8l28 38z' fill='%23232634'/%3E%3Cpath d='M32 28v34' stroke='%23fff' stroke-width='2.4' stroke-dasharray='5 4'/%3E%3C/svg%3E") center/cover}
+.mTxt{display:flex;flex-direction:column;justify-content:center;min-width:0;line-height:1.25}
+.mTitle{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mSub{font-size:9.5px;color:var(--sub);white-space:nowrap}
+.mSrc{font-size:9px;color:var(--sub);white-space:nowrap;display:flex;align-items:center;gap:4px}
+.mSrc svg{width:9px;height:9px}
+#cardMedia .mHead{display:flex;gap:10px;padding:8px 10px 0}
+#cardMedia .mBar{margin:7px 0 0;height:2px;background:var(--ln);position:relative}
+.mBar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--tx);opacity:.8}
+.mBar i::after{content:"";position:absolute;right:-3px;top:-2px;width:6px;height:6px;border-radius:50%;background:var(--tx)}
+#cardMedia .mCtl{display:flex;justify-content:space-around;align-items:center;height:38px;padding:0 6px}
+.mCtl button,.mStrip button{width:30px;height:28px;display:flex;align-items:center;justify-content:center;color:var(--tx);border-radius:6px;transition:background .2s,color .2s}
+.mCtl button:hover,.mStrip button:hover{background:rgba(127,127,135,.18)}
+.mCtl svg,.mStrip svg{width:17px;height:17px}
+.mCtl .dim,.mStrip .dim{color:var(--sub)}
+/* ---- drive: speed block, set speed, chips, gauges ---- */
+#spd{font-size:62px;line-height:1;font-weight:400;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+#unit{font-size:10.5px;letter-spacing:.12em;color:var(--sub);font-weight:500;margin-top:2px;cursor:pointer;pointer-events:auto}
+#unit:hover{color:var(--tx)}
+#thr{margin-top:9px;width:130px;height:4px;border-radius:2px;background:var(--ln);overflow:hidden}
+#thrF{height:100%;width:0;background:var(--acc);border-radius:2px}
+#chips2{display:none;gap:8px}#chips2.show{display:flex}
+#chips2 span{display:none;flex-direction:column;align-items:center;justify-content:center;min-width:52px;padding:6px 8px 5px;border-radius:9px;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#chips2 span.on{display:flex}
+#chips2 b{font-size:23px;line-height:1;font-weight:500;font-style:normal;font-variant-numeric:tabular-nums}
+#chips2 small{font-size:8px;letter-spacing:.14em;font-weight:600;margin-top:3px}
+#chips2 svg{width:13px;height:13px;margin-bottom:2px}
+#chipCruise{color:#27b26a}#chipCruise small{color:#27b26a}#chipMax{color:var(--acc)}#chipMax small{color:var(--acc)}
+#chips{position:absolute;z-index:4;display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:370px}
+#chips>span{font-size:9px;font-weight:600;letter-spacing:.1em;padding:4px 9px;border-radius:11px;border:1px solid var(--ln);color:var(--sub);background:var(--chip);cursor:default;white-space:nowrap;transition:background .2s,color .2s}
+#chips>span[data-act]{cursor:pointer}
+#chips>span.on{color:#fff;background:var(--acc);border-color:var(--acc)}
+#chips>span#chipBoost{display:inline-block}#chips>span#chipBoost.on{background:#f0952a;border-color:#f0952a}
+#chips>span#chipPwr{min-width:44px;text-align:center}
+#chips>span#regen{position:relative;display:inline-block;width:104px;height:20px;padding:0;overflow:hidden;border-radius:10px;vertical-align:middle}
+#chips>span#regen.hidden{display:none}
+#regen i{position:absolute;top:4px;bottom:4px;width:0}
+#rgReg{right:50%;border-radius:2px 0 0 2px;background:#27b26a}
+#rgPwr{left:50%;border-radius:0 2px 2px 0;background:var(--acc)}
+#regen u{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--ln)}
+#rgThumb{position:absolute;top:2px;bottom:2px;left:50%;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--tx)}
+#tesla .gFace{fill:var(--gface);stroke:var(--ln);stroke-width:1}
+#tesla .gTrack{fill:none;stroke:var(--ln);stroke-width:4}
+#tesla .gRed{fill:none;stroke:rgba(232,33,39,.45);stroke-width:4}
+#tesla .gProg{fill:none;stroke-width:4;stroke-linecap:round}
+#tesla .gProg.redline{stroke:#e82127}
+#tesla .tk{stroke:var(--sub);stroke-opacity:.55;stroke-width:1}
+#tesla .tkM{stroke:var(--tx);stroke-opacity:.75;stroke-width:1.6}
+#tesla .tk.red,#tesla .tkM.red{stroke:#e82127;stroke-opacity:1}
+#tesla .gNum{fill:var(--tx);font:500 10px 'Inter',-apple-system,BlinkMacSystemFont,sans-serif}
+#tesla .gLbl{fill:var(--sub);font:500 9.5px 'Inter',-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:1.4px}
+#tesla .gNeedle polygon{fill:var(--tx)}
+#tesla .gHub{fill:var(--sbg);stroke:var(--tx);stroke-width:1.6}
+/* ---- map ---- */
+#navCard .nTurn{display:flex;align-items:center;gap:14px;padding:11px 14px 10px}
+#navCard .nTurn svg{width:30px;height:30px;color:var(--tx)}
+#navCard .nTurn b{display:block;font-size:15px;font-weight:600;line-height:1.1}
+#navCard .nTurn span{font-size:10.5px;color:var(--sub);font-weight:500}
+#navCard .nEta{display:flex;gap:12px;align-items:baseline;padding:8px 14px 0;font-size:10.5px;font-weight:500;border-top:1px solid var(--ln)}
+#navCard .nLbl{padding:1px 14px 8px;font-size:10px;color:var(--sub)}
+#navCard .nBtns{display:flex;gap:8px;padding:0 10px 10px;align-items:center}
+#navCard .nBtns button{height:30px;border-radius:7px;background:rgba(127,127,135,.16);font-size:10.5px;font-weight:600;display:flex;align-items:center;justify-content:center;transition:background .2s}
+#navCard .nBtns button:hover{background:rgba(127,127,135,.28)}
+#navCard .nBtns .nAp{width:34px;color:var(--sub)}#navCard .nBtns .nAp.on{color:var(--acc)}
+#navCard .nBtns .nAp svg{width:18px;height:18px}
+#navCard .nBtns .nCancel{flex:1}#navCard .nBtns .nMore{width:40px}
+#navCard .nBtns .nMore svg{width:16px;height:16px}
+#mapPill b{font-weight:700;margin-right:6px}
+.mStrip .gap{flex:1}
+/* ---- taskbar ---- */
+.tb:hover{background:rgba(255,255,255,.1)}
+.tb.on::after,.tb.active::after{content:"";position:absolute;left:24%;right:24%;bottom:1px;height:2px;border-radius:2px;background:currentColor}
+#cruiseBtn.on{color:#2fd27a}
+.clim i{font-style:normal;font-size:15px;color:#8c8e96;cursor:pointer;padding:6px 4px;line-height:1}
+.clim i:hover{color:#fff}
+#volPop.show{opacity:1;pointer-events:auto;transform:none}
+#volPop svg{width:18px;height:18px;flex:none}
+#volRange{flex:1;accent-color:#fff;height:18px}
+/* ---- panels opened from the screen (Tesla look) ---- */
+#kbPanel,#carPanel,#tunePanel,#gfxPanel,#panel{background:rgba(26,27,30,.95);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.1);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.5);
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:13px;letter-spacing:0;color:#f2f3f5}
+#kbPanel .kbTitle,#carPanel .kbTitle,#tunePanel .kbTitle,#gfxPanel .kbTitle{border-bottom-color:rgba(255,255,255,.12);font-weight:600;letter-spacing:.16em}
+#kbPanel h4,#carPanel h4,#tunePanel h4,#gfxPanel h4,#panel h3{color:#8fb0ff;opacity:1;font-weight:600;letter-spacing:.16em}
+#tunePanel .lbl span:last-child{color:#8fb0ff;font-family:inherit}
+.kbRow{font-size:13px}
+kbd{font-family:inherit;border-color:rgba(255,255,255,.22);background:linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.06));box-shadow:0 1px 2px rgba(0,0,0,.3);color:#fff}
+.seg button,.btn{border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.07);border-radius:10px;font-family:inherit;font-weight:500}
+.seg button:hover,.btn:hover{background:rgba(255,255,255,.16)}
+.seg button.on{background:#3e6ae1;border-color:#3e6ae1;box-shadow:none}
+.chk input,input[type=range]{accent-color:#3e6ae1}
+.vtypes button{border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#f2f3f5}
+.vtypes button:hover{background:rgba(255,255,255,.15)}
+.vtypes button.on{background:#3e6ae1;border-color:#3e6ae1;box-shadow:none}
+#carPanel input[type=color]{border-color:rgba(255,255,255,.3)}
+.sw button.on{border-color:#fff}
+
+/* ---- v5.0 vertical layout (portrait screen docked on the right) ---- */
+#tsBat{left:196px;font-size:12.5px}
+#tsClock{left:300px;font-size:15px}#tsTemp{left:386px;font-size:15px}
+#tsLock,#tsProfile,#tsHome,#tsBadge{top:44px;height:28px}
+#tsLock{left:16px;width:20px}
+#tsProfile{left:44px;gap:8px;font-size:13px;font-weight:500}
+#tsHome{left:190px;width:24px}
+#tsBadge{left:372px;gap:5px;font-size:6.5px;line-height:1.15;letter-spacing:.03em;font-weight:600;color:#fff}
+#tesla.drive #tsProfile,#tesla.drive #tsHome{opacity:0;pointer-events:none}
+#lightStack{position:absolute;left:14px;top:88px;display:flex;flex-direction:column;gap:10px;z-index:4}
+#cardMedia{left:16px;top:588px;width:428px;height:92px;z-index:4}
+/* v7.9.1 (from v8.0): FSD status pill, wheel-icon states + pop animation, brake in the throttle bar */
+#fsdPill{position:absolute;left:50%;top:48px;z-index:6;display:inline-flex;align-items:center;gap:7px;height:26px;max-width:270px;padding:0 12px 0 8px;border-radius:13px;
+  background:color-mix(in srgb,var(--card) 88%,transparent);box-shadow:0 1px 6px rgba(0,0,0,.22),inset 0 0 0 1px color-mix(in srgb,var(--pc,var(--acc)) 38%,transparent);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--tx);font-size:11.5px;font-weight:600;letter-spacing:.01em;white-space:nowrap;pointer-events:none;
+  opacity:0;transform:translate(-50%,-8px) scale(.96);transition:opacity .35s ease,transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+#fsdPill.show{opacity:1;transform:translate(-50%,0) scale(1)}
+#tesla.park #fsdPill{opacity:0}
+#fsdPill svg{width:16px;height:16px;flex:none;color:var(--pc,var(--acc));transition:color .35s}
+#fsdPill span{overflow:hidden;text-overflow:ellipsis}
+#fsdPill.s0{--pc:var(--acc)}#fsdPill.s1{--pc:#e8a33d}#fsdPill.s2{--pc:#ee7a3b}#fsdPill.s3{--pc:#e8454b}
+#fsdPill.s3{animation:fsdNudge 1.6s ease-in-out infinite}
+@keyframes fsdNudge{0%,100%{box-shadow:0 1px 6px rgba(0,0,0,.22),inset 0 0 0 1px rgba(232,69,75,.45)}50%{box-shadow:0 1px 10px rgba(232,69,75,.35),inset 0 0 0 1.5px rgba(232,69,75,.9)}}
+.apI{position:relative}
+.apI.on.warn{color:#e8a33d}.apI.on.take{color:#e8454b}.apI.na{opacity:.45;color:var(--sub)}
+.apI.pulse::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--acc);opacity:0;animation:apPulse .9s ease-out 1}
+@keyframes apPulse{0%{transform:scale(.7);opacity:.85}100%{transform:scale(1.5);opacity:0}}
+#thr{position:relative}#brkF{position:absolute;right:0;top:0;bottom:0;width:0;background:#e8454b;border-radius:2px}
+#spdBlk{position:absolute;left:18px;top:76px;z-index:3}
+#setBox{position:absolute;right:18px;top:80px;z-index:3}
+#tesla.park #chips{left:230px;top:84px;transform:translateX(-50%);justify-content:center;width:360px}
+#tesla.drive #chips{left:18px;top:184px;transform:none;justify-content:flex-start;width:300px}
+#tesla .gauge{position:absolute;width:128px;height:128px;overflow:visible;z-index:3;top:268px}
+#gTach{left:4px}#gSpd{left:328px}
+#tsMap{position:absolute;left:0;top:400px;width:460px;height:396px;overflow:hidden;opacity:0;transform:translateY(36px);transition:opacity .55s,transform .55s cubic-bezier(.4,0,.2,1);pointer-events:none;z-index:2;background:var(--sbg);box-shadow:0 -1px 0 var(--ln)}
+#tesla.drive #tsMap{opacity:1;transform:none;pointer-events:auto}
+#mapCv{position:absolute;left:0;top:0;width:460px;height:396px;touch-action:none;cursor:grab}
+#navCard{left:10px;top:10px;width:250px;z-index:3;padding:0}
+#mapPill{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);z-index:3;background:var(--card);border-radius:12px;padding:4px 12px;font-size:9.5px;font-weight:500;color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.14);white-space:nowrap}
+.mStrip{position:absolute;left:0;right:0;bottom:0;height:56px;z-index:3;background:var(--card);border-top:1px solid var(--ln);display:flex;align-items:center;gap:3px;padding:0 8px}
+.mStrip{gap:2px;padding:0 10px}
+.mStrip .mArt{width:36px;height:36px;margin-right:6px;flex:none}
+.mStrip .mTxt{width:108px;flex:none;overflow:hidden}
+.mStrip .mTitle{font-size:11px}
+.mStrip .mSub,.mStrip .mSrc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mStrip .mSrc em{overflow:hidden;text-overflow:ellipsis}
+.mStrip button{width:30px;height:30px;flex:none}
+.mStrip .sep{width:1px;height:22px;background:var(--ln);margin:0 6px;flex:none}
+.mStrip .gap{flex:1}
+/* v6.9: drive toolbar to the right of the ETA card: 3 columns x 2 rows, evenly spaced */
+#sigBar{left:268px;top:10px;width:182px;height:132px;z-index:3;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);place-items:center;padding:0}
+#sigBar button{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--sub);transition:background .2s,color .15s}
+#sigBar button:hover{background:rgba(127,127,135,.16)}
+#sigBar button svg{width:28px;height:24px}
+#sigBar button.on,#lightStack .sg.on{color:#27b26a;opacity:1}
+#sigBar #tbHigh.on{color:#3e6ae1}
+#lightStack #lsHaz{color:#c9383c;opacity:.85}#lightStack #lsHaz.on{color:#ff2a2f;opacity:1}
+#sigBar #tbHaz{color:#c9383c;opacity:.85}#sigBar #tbHaz.on{color:#ff2a2f;opacity:1}
+#tesla #beltDr{position:absolute;left:10px;bottom:64px;z-index:3;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.18);color:#e82127}
+#tesla #beltDr.on{color:var(--sub)}
+#tesla #beltDr svg{width:22px;height:20px}
+/* v6.9: red flashing border of the top-screen 3D view while a road warning is up */
+#vizWarn{position:absolute;left:0;top:0;width:460px;height:400px;pointer-events:none;opacity:0;z-index:2;box-shadow:inset 0 0 34px 8px rgba(232,33,39,.95),inset 0 0 95px 14px rgba(232,33,39,.5);transition:opacity .25s}
+#vizWarn.show{animation:vzFlash .9s ease-in-out infinite}
+@keyframes vzFlash{0%,100%{opacity:.12}50%{opacity:1}}
+/* v6.9: proximity "STOP" label in the 3D view */
+#stopTxt{position:absolute;z-index:4;left:0;top:0;transform:translate(-50%,-50%);font-size:12px;font-weight:600;letter-spacing:.1em;color:var(--tx);opacity:0;transition:opacity .15s;pointer-events:none;text-shadow:0 0 6px rgba(255,255,255,.35)}
+#stopTxt.show{opacity:1}
+#sigBar .belt{color:#e82127}#sigBar .belt.on{color:var(--sub)}
+#tsTask{position:absolute;left:0;bottom:0;width:460px;height:64px;z-index:6;display:flex;align-items:center;justify-content:space-between;padding:0 8px;color:#e9e9ee;background:linear-gradient(180deg,#17181a,#0c0c0e);border-top:1px solid #2b2c30}
+#tsTask .grp{display:flex;align-items:center;gap:2px}
+.tb{position:relative;width:36px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:10px;color:#e9e9ee;cursor:pointer;transition:background .2s,color .2s}
+.tb>svg{width:23px;height:23px}
+.tile{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:inherit;background:none!important}
+.tile svg{width:23px;height:23px}
+.clim{display:flex;align-items:center;gap:4px;font-size:17px;font-weight:400;color:#ececf0;min-width:62px;justify-content:center;font-variant-numeric:tabular-nums}
+#volPop{position:absolute;right:10px;bottom:72px;z-index:8;width:200px;padding:12px 14px;border-radius:12px;background:rgba(36,37,41,.97);color:#fff;display:flex;align-items:center;gap:10px;box-shadow:0 6px 22px rgba(0,0,0,.4);opacity:0;pointer-events:none;transform:translateY(6px);transition:opacity .2s,transform .2s}
+#kbPanel,#carPanel,#tunePanel,#gfxPanel{left:22px;right:auto;bottom:14px;max-height:calc(100vh - 28px);transform-origin:bottom left}
+#panel{left:22px;right:auto;top:68px;max-height:calc(100vh - 90px)}
+
+/* ---- v5.0 two separate screens: top = visualisation, bottom = map + menus ---- */
+#tsScreen2{height:460px}
+#tsMap{top:0;opacity:1;transform:none;pointer-events:auto;box-shadow:none}
+#cardMedia{top:296px}
+
+#gearL{display:none!important}
+.prnd b[data-g]{cursor:pointer}
+#gC{font-size:inherit;letter-spacing:inherit;margin-left:2px}
+#tesla .prnd #gC.on{color:#27b26a}
+#tsBat{left:236px!important}
+#tsClock{left:306px!important}
+
+/* =====================================================================
+   v8.0 · full-screen HUD
+   ===================================================================== */
+:root{--ms:.6}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight:400;letter-spacing:0}
+#toast{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:13px;font-weight:500;letter-spacing:0;text-transform:none}
+#loading{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.2em;font-weight:500}
+
+/* ---- title: modern pill, version beside it ---- */
+#hud #brand{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:31;display:flex;align-items:center;gap:9px;height:42px;padding:0 8px 0 14px;border-radius:21px;
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:16px;font-weight:600;letter-spacing:-.02em;text-transform:none;opacity:1;text-shadow:none;color:#fff;white-space:nowrap;
+  background:rgba(18,19,23,.42);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 6px 20px rgba(0,0,0,.22);pointer-events:none}
+#brand .bMark{width:18px;height:18px;flex:none;color:#fff}
+#brand .bName em{font-style:normal;font-weight:400;opacity:.76}
+#brand .bVer{font-size:11px;font-weight:500;letter-spacing:0;line-height:1;padding:6px 9px;border-radius:14px;background:rgba(255,255,255,.14);color:rgba(255,255,255,.88);font-variant-numeric:tabular-nums}
+
+/* ---- top-right controls: same neutral glass as the rest of the HUD ---- */
+#menuBtn,#zoomCtl,#fpsCtl{z-index:30;border:0;border-radius:14px;background:rgba(18,19,23,.42);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight:500;letter-spacing:0}
+#menuBtn:hover,#fpsCtl:hover,#zoomCtl .zb:hover{background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+#zoomCtl .zb:active{background:rgba(255,255,255,.26)}
+#zVal{border-left:1px solid rgba(255,255,255,.12);border-right:1px solid rgba(255,255,255,.12);font-size:13px;letter-spacing:0}
+#fpsCtl{font-size:13px;letter-spacing:0}#fpsCtl small{letter-spacing:.04em}
+
+/* ---- the old top screen now fills the whole viewport ---- */
+#tesla{position:absolute;inset:0;width:auto;height:auto;display:block;gap:0;transform:none;font-weight:400}
+#tesla .tsFrame{display:contents}
+#tesla.drive,#tesla.park{--tx:#f5f6f8;--sub:#bcc0ca;--card:rgba(22,23,27,.66);--chip:rgba(255,255,255,.1);--ln:rgba(255,255,255,.22);--ico:#f5f6f8;--gface:rgba(255,255,255,.06)}
+#tesla.drive .card,#tesla.park .card{-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 8px 24px rgba(0,0,0,.28)}
+#tesla #tsScreen{position:absolute;inset:0;width:auto;height:auto;border-radius:0;background:transparent;overflow:hidden;pointer-events:none}
+#tesla button,#tesla [data-act],#tesla .tb,#tesla .clim i,#tesla #chips>span,#tesla input,#tesla #unit{pointer-events:auto}
+#tsScreen::before,#tsScreen::after{content:"";position:absolute;left:0;right:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .6s}
+#tsScreen::before{top:0;height:210px;background:linear-gradient(180deg,rgba(6,8,12,.55),rgba(6,8,12,0))}
+#tsScreen::after{bottom:0;height:280px;background:linear-gradient(0deg,rgba(6,8,12,.62),rgba(6,8,12,0))}
+#tesla #tsScreen::before,#tesla #tsScreen::after{opacity:1}
+#tesla #tsBgPark{position:absolute;inset:0;width:auto;height:auto}
+#tesla #tsBgDrive{position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:none;border-radius:20px;z-index:3}
+#tesla #tsBgPark{display:none}
+#tesla #vizCv{left:0;top:0;width:100%;height:100%;-webkit-mask-image:none;mask-image:none;z-index:1;transition:none}
+#tesla #vizCv.vzOff{pointer-events:none}
+#tesla #vizWarn{width:100%;height:100%;z-index:20}
+
+/* ---- status bar ---- */
+#tesla #tsTop{width:100%;height:100px;font-size:14px}
+#tesla #tsTop>*{top:12px}
+#tesla #tsGear{left:28px}
+#tesla #tsLock,#tesla #tsProfile{top:62px;height:28px}
+#tesla #tsLock{left:28px}
+#tesla #tsProfile{left:58px;font-size:13px}
+#tesla #tsTemp{left:auto!important;right:310px;font-size:14px}
+#tesla #tsClock{left:auto!important;right:378px;font-size:14px}
+#tesla #tsBat{left:auto!important;right:468px;font-size:13px}
+#tesla .prnd{font-size:13.5px;letter-spacing:.16em}
+
+/* ---- left column: digital speed + vehicle controls ---- */
+#tesla #leftCol{position:absolute;left:28px;top:98px;width:320px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:14px;pointer-events:none}
+#tesla #spdBlk{position:static;left:auto;top:auto}
+#tesla #spd{font-size:clamp(68px,13.5vh,124px);font-weight:500;letter-spacing:-.03em;line-height:.95;text-shadow:0 2px 20px rgba(0,0,0,.32)}
+#tesla #unit{font-size:12px;font-weight:500;letter-spacing:.1em;margin-top:6px}
+#tesla #thr{margin-top:12px;width:150px;height:4px}
+#tesla.drive #chips{position:static;left:auto;top:auto;transform:none;justify-content:flex-start;width:auto;max-width:320px}
+#tesla.park #chips{position:fixed;left:50%;top:68px;transform:translateX(-50%);width:auto;justify-content:center;z-index:6}
+#tesla #chips>span{font-weight:500;letter-spacing:.06em}
+#tesla.drive #chips>span{background:rgba(22,23,27,.52);color:#e3e5ea;border-color:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#tesla.drive #chips>span.on{color:#fff;background:var(--acc);border-color:var(--acc)}
+#tesla.drive #chips>span#chipBoost.on{background:#f0952a;border-color:#f0952a}
+#tesla #setBox{position:static;right:auto;top:auto}
+#tesla #sigBar{position:static;left:auto;top:auto;width:auto;height:46px;display:flex;align-items:center;gap:2px;padding:0 6px;border-radius:14px}
+#tesla #sigBar button{width:38px;height:38px;flex:none;border-radius:10px}
+#tesla #sigBar button svg{width:24px;height:20px}
+#tesla #sigBar #beltDr{position:static;width:38px;height:38px;border-radius:10px;background:none;box-shadow:none}
+#tesla #sigBar #beltDr svg{width:22px;height:20px}
+#tesla #lightStack{left:28px;top:112px}
+
+/* ---- RPM / power ring, bottom-left, above the app dock ---- */
+#tesla #gTach{position:absolute;left:28px;top:auto;bottom:88px;width:148px;height:148px;z-index:3;border-radius:50%;overflow:visible;
+  background:radial-gradient(circle at 50% 38%,rgba(46,48,57,.52),rgba(13,14,18,.66));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 10px 28px rgba(0,0,0,.32)}
+#tesla .gTrack{fill:none;stroke:rgba(255,255,255,.15);stroke-width:5;stroke-linecap:round}
+#tesla .gRed{fill:none;stroke:rgba(255,84,90,.5);stroke-width:5;stroke-linecap:round}
+#tesla .gProg{fill:none;stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 5px rgba(100,140,255,.6))}
+#tesla .gProg.redline{stroke:#ff4d52;filter:drop-shadow(0 0 6px rgba(255,77,82,.75))}
+#tesla .tk{stroke:rgba(255,255,255,.34);stroke-opacity:1;stroke-width:1}
+#tesla .tkM{stroke:rgba(255,255,255,.72);stroke-opacity:1;stroke-width:1.4}
+#tesla .tk.red,#tesla .tkM.red{stroke:#ff5a5f}
+#tesla .gDot{fill:#fff;stroke:rgba(0,0,0,.35);stroke-width:1}
+#tesla .gNdl{fill:#e5262d;stroke:rgba(0,0,0,.35);stroke-width:.6;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}
+#tesla .gHub2{fill:#1b1c20;stroke:#e5262d;stroke-width:2.2}
+#tesla .gGear{fill:var(--tx);font:700 28px 'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums}
+#tesla .gNum{fill:var(--sub)}
+#tesla .gVal{fill:var(--tx);font:500 36px 'Inter',-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#tesla .gLbl{fill:var(--sub);font:500 9.5px 'Inter',-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.1em}
+
+/* ---- bottom cards, right column (map + trip) and the app dock ---- */
+#tesla .mStrip{position:absolute;left:192px;right:auto;bottom:88px;width:380px;height:56px;z-index:3;border:0;border-radius:16px;overflow:hidden}
+#tesla #rightCol{position:absolute;right:24px;bottom:88px;width:calc(460px*var(--ms));z-index:2;display:flex;flex-direction:column;gap:12px;pointer-events:none}
+#tesla #tsScreen2{position:relative;width:100%;height:calc(396px*var(--ms));border-radius:20px;overflow:hidden;background:var(--sbg);pointer-events:auto;
+  box-shadow:0 10px 30px rgba(0,0,0,.34),0 0 0 1px rgba(255,255,255,.16)}
+#tesla #tsScreen2 #tsMap{position:absolute;left:0;top:0;width:460px;height:396px;opacity:1;transform:scale(var(--ms));transform-origin:0 0;pointer-events:auto;box-shadow:none}
+#tesla #mapPill{bottom:12px}
+/* v8.1: in park the left light/signal stack is gone; only the seatbelt lives on, in the card under the screen */
+#tesla #lightStack{display:none}
+/* v8.1: the left-hand drive HUD (speed, speed limit, chips, tach, strip) stays put in park */
+#tesla.park .dr{opacity:1;pointer-events:auto}
+/* v8.1: the control bar (turn signals, hazards, headlights, auto / high beams, seatbelt) now stays visible and clickable in park too */
+#tesla.park #sigBar{opacity:1;pointer-events:auto}
+#tesla.park #fsdPill{opacity:0;pointer-events:none}
+#tesla.park #cardMedia{display:none}
+#tesla.park #chips{position:static;left:auto;top:auto;transform:none;justify-content:flex-start;width:auto;max-width:320px}
+#tesla.park #chips>span{background:rgba(22,23,27,.52);color:#e3e5ea;border-color:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#tesla.park #chips>span.on{color:#fff;background:var(--acc);border-color:var(--acc)}
+/* v8.1: clearer park labels */
+.plbl .lt{background:rgba(14,15,18,.92);padding:7px 13px 7px 11px;box-shadow:0 2px 10px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.18)}
+.plbl small{font-size:11.5px;color:#c9ccd4;font-weight:600;letter-spacing:.02em}
+.plbl b{font-size:15px;font-weight:700;color:#fff}
+.plbl{border-left:1.5px solid rgba(255,255,255,.55)}
+#tesla.park #navCard{opacity:1;pointer-events:auto}
+#navCard .nBtns .nBelt{width:34px;color:#e82127}#navCard .nBtns .nBelt.on{color:var(--sub)}
+#navCard .nBtns .nBelt svg{width:20px;height:18px}
+#tesla #navCard{position:relative;left:auto;top:auto;width:100%;border-radius:16px}
+#tesla #cardMedia{left:28px;top:auto;bottom:88px;width:380px;height:92px;z-index:4;border-radius:16px}
+#tesla #fsdPill{top:64px}
+#tesla #tsTask{position:absolute;left:0;right:0;bottom:0;width:auto;height:64px;z-index:6;display:grid;grid-template-columns:1fr auto 1fr;padding:0 20px;pointer-events:auto;
+  background:linear-gradient(180deg,rgba(24,25,28,.74),rgba(10,10,12,.9));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid rgba(255,255,255,.1)}
+#tesla #tsTask .grp:first-child{justify-self:start}
+#tesla #tsTask .grp:nth-child(2){justify-self:center;gap:8px}
+#tesla #tsTask .grp:last-child{justify-self:end}
+#tesla .tb{width:44px;height:44px}
+#tesla #volPop{right:24px;bottom:76px}
+#kbPanel,#carPanel,#tunePanel,#gfxPanel,#panel{z-index:40}
+
+@media (max-height:660px){#tesla #gTach{width:120px;height:120px}#tesla #leftCol{top:88px;gap:8px}}
+
+/* =====================================================================
+   v8.2 · redesign pass
+   ===================================================================== */
+/* ---- brand pill is a link to the GitHub repo ---- */
+#hud #brand{pointer-events:auto;cursor:pointer;transition:background .2s,transform .2s,box-shadow .2s}
+#hud #brand:hover{background:rgba(40,42,50,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.24),0 8px 24px rgba(0,0,0,.28)}
+#hud #brand:active{transform:translateX(-50%) scale(.98)}
+#hud #brand:focus-visible{outline:2px solid rgba(255,255,255,.7);outline-offset:2px}
+
+/* ---- ONE popup design: the pill. Toasts, FSD status, road warnings and the FSD-stuck dialog all stack right under the title pill ---- */
+#popStack{position:absolute;left:50%;top:66px;transform:translateX(-50%);z-index:35;display:flex;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:94vw;pointer-events:none}
+#toast,#roadWarn,#stuckWarn{position:static;left:auto;top:auto;right:auto;transform:none;box-sizing:border-box;border:0;color:#fff;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;text-transform:none;letter-spacing:0;text-shadow:none;
+  background:rgba(18,19,23,.5);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.15),0 8px 24px rgba(0,0,0,.26)}
+#toast{--pc:#7b9dff;display:none;align-items:center;gap:9px;height:38px;padding:0 18px 0 14px;border-radius:19px;font-size:13px;font-weight:500;white-space:nowrap;opacity:1;pointer-events:none}
+#toast.show{display:inline-flex;animation:popIn .32s cubic-bezier(.2,.8,.2,1)}
+#toast::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--pc);box-shadow:0 0 10px var(--pc);flex:none}
+#toast .pIc{display:none;width:17px;height:17px;flex:none;color:var(--pc)}
+#toast.fsd::before{display:none}#toast.fsd .pIc{display:block}
+#toast.s1{--pc:#e8a33d}#toast.s2{--pc:#ee7a3b}#toast.s3{--pc:#e8454b;animation:popIn .32s cubic-bezier(.2,.8,.2,1),popNudge 1.6s ease-in-out .32s infinite}
+#toastTxt{overflow:hidden;text-overflow:ellipsis;max-width:min(520px,80vw)}
+@keyframes popIn{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes popNudge{0%,100%{box-shadow:inset 0 0 0 1px rgba(232,69,75,.45),0 8px 24px rgba(0,0,0,.26)}50%{box-shadow:inset 0 0 0 1.5px rgba(232,69,75,.95),0 8px 28px rgba(232,69,75,.35)}}
+#roadWarn{display:none;flex-direction:row;align-items:center;gap:12px;height:42px;padding:0 7px 0 20px;border-radius:21px;opacity:1;pointer-events:none;background:rgba(190,24,24,.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 8px 24px rgba(0,0,0,.3)}
+#popStack #roadWarn.show{display:flex;opacity:1;transform:none;pointer-events:auto;animation:popIn .32s cubic-bezier(.2,.8,.2,1),rwPulse2 1s ease-in-out .32s infinite}
+#roadWarn b{font-size:14px;font-weight:600;letter-spacing:0}
+#roadWarn kbd{min-width:28px;width:28px;height:28px;padding:0;font-size:13px;font-weight:600;border-radius:50%;background:rgba(255,255,255,.2);border:0;box-shadow:none}
+@keyframes rwPulse2{0%,100%{background:rgba(190,24,24,.62)}50%{background:rgba(120,12,12,.72)}}
+#popStack #stuckWarn{display:none;width:min(380px,92vw);padding:16px 18px 14px;border-radius:24px;text-align:center;font-size:13px;line-height:1.45;pointer-events:auto;background:rgba(28,22,12,.58);box-shadow:inset 0 0 0 1px rgba(232,163,61,.5),0 10px 30px rgba(0,0,0,.32)}
+#popStack #stuckWarn.show{display:block;animation:popIn .32s cubic-bezier(.2,.8,.2,1)}
+#stuckWarn b{display:block;font-size:15px;font-weight:600;color:#ffc56b;margin-bottom:4px}
+#stuckWarn p{margin:0 0 12px;opacity:.88}
+#stuckWarn button{font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;margin:0 3px;padding:8px 16px;border-radius:18px;border:0;background:#e8a33d;color:#1d1608;transition:filter .2s}
+#stuckWarn button:hover{filter:brightness(1.1)}
+#stuckWarn button+button{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+#stuckWarn button:disabled{opacity:.4;cursor:default}
+#stopTxtG{position:fixed;left:0;top:0;z-index:6;transform:translate(-50%,-50%);font-size:13px;font-weight:700;letter-spacing:.14em;color:#fff;padding:5px 12px;border-radius:14px;background:rgba(210,30,30,.78);box-shadow:0 4px 16px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .15s}
+#stopTxtG.show{opacity:1}
+
+/* ---- menus / vehicle options: translucent rounded glass that matches the HUD, clear of the bottom taskbar ---- */
+#kbPanel,#carPanel,#tunePanel,#gfxPanel,#panel{background:rgba(18,19,23,.5);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);border:0;border-radius:26px;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.15),0 20px 50px rgba(0,0,0,.34);padding:18px 18px 16px;width:318px;color:#f4f5f8;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.28) transparent}
+#kbPanel,#carPanel,#tunePanel,#gfxPanel{left:24px;right:auto;bottom:80px;max-height:calc(100vh - 80px - 24px);transform-origin:bottom left}
+#panel{left:24px;right:auto;top:68px;max-height:calc(100vh - 68px - 80px);transform-origin:top left}
+#kbPanel.hidden,#carPanel.hidden,#tunePanel.hidden,#gfxPanel.hidden{transform:translateY(10px) scale(.96)}
+#panel.hidden{transform:translateY(-10px) scale(.96)}
+#kbPanel::-webkit-scrollbar,#carPanel::-webkit-scrollbar,#tunePanel::-webkit-scrollbar,#gfxPanel::-webkit-scrollbar,#panel::-webkit-scrollbar{width:6px}
+#kbPanel::-webkit-scrollbar-thumb,#carPanel::-webkit-scrollbar-thumb,#tunePanel::-webkit-scrollbar-thumb,#gfxPanel::-webkit-scrollbar-thumb,#panel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.26);border-radius:3px}
+#kbPanel .kbTitle,#carPanel .kbTitle,#tunePanel .kbTitle,#gfxPanel .kbTitle{font-size:15px;font-weight:600;letter-spacing:-.01em;text-transform:none;opacity:1;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.12)}
+#kbPanel h4,#carPanel h4,#tunePanel h4,#gfxPanel h4,#panel h3{color:rgba(255,255,255,.56);font-size:10.5px;font-weight:600;letter-spacing:.14em;opacity:1;margin:18px 0 9px}
+#panel h3:first-child{margin-top:2px}
+#kbPanel kbd,#carPanel kbd,#tunePanel kbd,#gfxPanel kbd{min-width:24px;height:24px;border-radius:12px;padding:0 9px;font-size:11px;font-weight:600;background:rgba(255,255,255,.12);border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);color:#fff}
+#kbPanel .kbRow{padding:6px 0}
+.seg button,.btn{border:0;border-radius:14px;padding:9px 8px;background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);color:#f4f5f8;font-weight:500;transition:background .2s,box-shadow .2s}
+.seg button:hover,.btn:hover{background:rgba(255,255,255,.17)}
+.seg button.on{background:rgba(255,255,255,.26);box-shadow:inset 0 0 0 1px rgba(255,255,255,.42)}
+.vtypes button{border:0;border-radius:16px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.vtypes button:hover{background:rgba(255,255,255,.16)}
+.vtypes button.on{background:rgba(255,255,255,.25);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}
+#gfxPanel .gq button{border:0;border-radius:16px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+#gfxPanel .gq button:hover{background:rgba(255,255,255,.16)}
+#gfxPanel .gq button.on{background:rgba(255,255,255,.26);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);color:#fff}
+.sw button{border-width:2px}
+.chk input,input[type=range]{accent-color:#9db8ff}
+#carPanel input[type=color]{border:0;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+
+/* ---- right column: map, ETA card, music card (same width) ---- */
+#tesla #rightCol{bottom:88px}   /* taskbar 64px + 24px = same gap as the 24px to the right edge */
+#tesla #musicCard{position:relative;left:auto;right:auto;bottom:auto;top:auto;width:100%;height:auto;display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:10px 12px 8px;border:0;border-radius:16px;overflow:hidden;pointer-events:auto}
+#tesla #musicCard .mHead{display:flex;align-items:center;gap:10px}
+#tesla #musicCard .mArt{width:40px;height:40px;margin:0}
+#tesla #musicCard .mTxt{width:auto;flex:1;min-width:0}
+#tesla #musicCard .mTitle{font-size:12.5px}
+#tesla #musicCard .mCtl2{display:flex;align-items:center;justify-content:space-between;padding:0 2px}
+#tesla #musicCard .mCtl2 button{width:34px;height:30px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:8px;color:var(--tx);transition:background .2s}
+#tesla #musicCard .mCtl2 button:hover{background:rgba(255,255,255,.14)}
+#tesla #musicCard .mCtl2 .dim{color:var(--sub)}
+#tesla #musicCard .mCtl2 svg{width:17px;height:17px}
+
+/* ---- v8.3: park preview card (same size as the drive card, never expands) ---- */
+#tesla #tsScreen2 #tsMap{transition:opacity .2s,transform .55s cubic-bezier(.4,0,.2,1)}
+#tesla.park #tsScreen2 #tsMap{opacity:0;pointer-events:none}   /* the map (and its road) is gone the moment the car parks */
+#tesla.park #tsBgDrive{border-radius:26px!important;overflow:hidden;
+  background:radial-gradient(70% 55% at 50% 62%,rgba(255,255,255,.95) 0%,rgba(255,255,255,0) 100%),linear-gradient(160deg,#f6f7fb 0%,#dfe2ec 100%);
+  box-shadow:0 18px 44px rgba(10,14,30,.38),0 0 0 1px rgba(255,255,255,.55),inset 0 1px 0 rgba(255,255,255,.9)}
+#tesla.park.dark #tsBgDrive{background:radial-gradient(70% 55% at 50% 62%,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 100%),linear-gradient(160deg,#292b30 0%,#17191d 100%);
+  box-shadow:0 18px 44px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.14)}
+#tesla.park #tsBgDrive::before{content:"";position:absolute;inset:0;opacity:.5;
+  background-image:linear-gradient(rgba(30,36,60,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(30,36,60,.07) 1px,transparent 1px);background-size:26px 26px;
+  -webkit-mask-image:radial-gradient(75% 65% at 50% 55%,#000 20%,transparent 100%);mask-image:radial-gradient(75% 65% at 50% 55%,#000 20%,transparent 100%)}
+#tesla.park.dark #tsBgDrive::before{background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px)}
+
+/* ---- v8.5: park labels float beside the car, joined to it by a leader line + anchor dot ---- */
+.plbl{height:auto;width:max-content;border-left:0;padding:0;transform:scale(var(--park-label-scale,1));transform-origin:top left;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))}
+.plbl::after{display:none}
+.plbl .lt{position:relative;display:flex;flex-direction:row;align-items:center;gap:9px;padding:7px 8px 7px 13px;border-radius:13px;white-space:nowrap;
+  background:rgba(14,16,22,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.plbl .lt:hover{filter:brightness(1.18)}
+.plbl b{order:1;font-size:13px;font-weight:600;letter-spacing:.01em;color:#fff;line-height:1}
+.plbl small{order:2;display:block;font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;line-height:1;color:#fff;background:var(--acc);padding:4px 7px;border-radius:8px}
+
+#lblPwr .pw{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:13px;background:rgba(14,16,22,.88);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);color:#fff;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#lblPwr svg{width:19px;height:19px}
+#lblPwr .pwEv{display:none;color:#ffd84a}
+#lblPwr.ev .pwEv{display:block}#lblPwr.ev .pwGas{display:none}
+
+/* ---- v8.3: close (X) button, top right of every popup ---- */
+.pClose{position:sticky;float:right;top:-4px;margin:-18px -4px 0 8px;width:28px;height:28px;border-radius:50%;z-index:5;cursor:pointer;border:0;padding:0;
+  background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);color:#fff;transition:background .2s,transform .15s;
+  background-image:linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor);background-size:12px 1.8px,1.8px 12px;background-position:center;background-repeat:no-repeat;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.pClose{background-color:rgba(255,255,255,.14);transform:rotate(45deg)}
+.pClose:hover{background-color:rgba(255,255,255,.28)}
+.pClose:active{transform:rotate(45deg) scale(.9)}
+#panel .pClose+h3{margin-top:2px}
+
+/* ---- taskbar info pill: battery, clock, weather ---- */
+#infoPill{display:flex;align-items:center;gap:12px;height:34px;padding:0 15px;margin-right:10px;border-radius:17px;white-space:nowrap;font-size:13.5px;font-weight:500;color:#ececf0;
+  background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.13);font-variant-numeric:tabular-nums}
+#tesla #infoPill>span{position:static;left:auto;right:auto;top:auto;height:auto;display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:500}
+#infoPill #tsBat svg{width:24px;height:12px}
+
+/* ---- modern, minimal RPM / power gauge ---- */
+#tesla #gTach{bottom:92px;width:156px;height:156px;background:rgba(18,19,23,.4);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.26)}
+#tesla .gTrack{stroke:rgba(255,255,255,.13);stroke-width:6}
+#tesla .gRed{stroke:rgba(255,84,90,.4);stroke-width:6}
+#tesla .gProg{stroke-width:6;filter:drop-shadow(0 0 4px rgba(120,160,255,.45))}
+#tesla .gProg.redline{stroke:#ff4d52;filter:drop-shadow(0 0 5px rgba(255,77,82,.6))}
+#tesla .gMark{fill:rgba(255,255,255,.4)}
+#tesla .gMark.red{fill:rgba(255,100,104,.8)}
+#tesla .gKnob{fill:#fff;filter:drop-shadow(0 0 5px rgba(255,255,255,.7))}
+#tesla .gBig{fill:#fff;font:600 44px 'Inter',-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#tesla .gLbl{fill:rgba(255,255,255,.55);font:500 9.5px 'Inter',-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.12em}
+#tesla .gGear{fill:#fff;font:600 17px 'Inter',-apple-system,BlinkMacSystemFont,sans-serif}
+#tesla .gGearBg{fill:rgba(255,255,255,.12)}
+
+/* ---- start page: Inter like the title pill, see-through background ---- */
+#start{background:rgba(243,241,236,.52);-webkit-backdrop-filter:blur(22px) saturate(1.25);backdrop-filter:blur(22px) saturate(1.25)}
+#start h1{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight:600;letter-spacing:-.04em;margin:0}
+#start h1 span{width:.28em}
+#start p,#start .by{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-weight:500;letter-spacing:-.01em;color:#6d7073}
+#start .by{font-size:clamp(12px,1.6vw,14px)}
+#start button{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif}
+#start #goDrive{font-weight:600;letter-spacing:-.01em;font-size:14px;text-transform:none;color:#fff;background:rgba(32,36,38,.86)}
+#start #goRelax{font-weight:500;letter-spacing:0;font-size:12.5px;text-transform:none;color:#6d7073}
+#ghLink{position:absolute;right:22px;bottom:20px;width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:50%;color:#343a3d;background:rgba(255,255,255,.4);box-shadow:inset 0 0 0 1px rgba(52,58,61,.14);transition:background .25s,transform .25s}
+#ghLink:hover{background:rgba(255,255,255,.75);transform:translateY(-2px)}
+#ghLink svg{width:22px;height:22px}
+#ghLink img{width:25px;height:25px}
+#tesla #tsBgDrive{box-shadow:0 10px 30px rgba(0,0,0,.34),0 0 0 1px rgba(255,255,255,.16)}
+
+#start h1#bigPill{display:inline-flex;align-items:center;gap:.36em;font-size:clamp(34px,7.4vw,92px);line-height:1;height:1.9em;padding:0 .3em 0 .5em;border-radius:1em;text-transform:none;letter-spacing:-.02em;font-weight:600;color:#fff;white-space:nowrap;
+  background:rgba(18,19,23,.74);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 18px 50px rgba(0,0,0,.28);margin:0 0 clamp(8px,2vmin,18px)}
+#bigPill .bMark{width:.95em;height:.95em;flex:none;color:#fff}
+#bigPill .bName em{font-style:normal;font-weight:400;opacity:.76}
+#bigPill .bVer{font-size:.34em;font-weight:500;letter-spacing:0;line-height:1;padding:.55em .8em;border-radius:1em;background:rgba(255,255,255,.14);color:rgba(255,255,255,.88);margin-left:.2em}
+
+#start h1#bigPill span{display:inline-block;width:auto;margin:0}
+#start h1#bigPill{height:1.7em;padding:0 .42em 0 .62em;gap:.3em;font-size:clamp(30px,6.2vw,80px);max-width:94vw}
+#bigPill .bName{display:inline-block;line-height:1;padding-bottom:.06em}
+#bigPill .bMark{width:.8em;height:.8em;margin-right:.04em}
+#bigPill .bVer{font-size:.3em;padding:.6em .85em;margin-left:.35em}
+
+#start h1#bigPill{background:rgba(18,19,23,.22);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 12px 36px rgba(0,0,0,.12);color:#2b2f31;text-shadow:none}
+#bigPill .bMark{color:#2b2f31}
+#bigPill .bVer{background:rgba(255,255,255,.35);color:#2b2f31}
+
+/* dark translucent start page */
+#start{background:rgba(8,10,14,.42);-webkit-backdrop-filter:blur(20px) saturate(1.2);backdrop-filter:blur(20px) saturate(1.2);color:#fff}
+#start p,#start .by{color:rgba(255,255,255,.62)}
+#start #goDrive{color:#14161a;background:rgba(255,255,255,.92);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#start #goDrive:hover{background:#fff;box-shadow:0 10px 26px rgba(0,0,0,.32)}
+#start #goRelax{color:rgba(255,255,255,.65)}
+#start #goRelax:hover{color:#fff}
+#ghLink{color:#fff;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+#ghLink:hover{background:rgba(255,255,255,.26)}
+#start h1#bigPill{background:rgba(255,255,255,.07);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 14px 40px rgba(0,0,0,.18);color:#fff}
+#bigPill .bMark{color:#fff}
+#bigPill .bVer{background:rgba(255,255,255,.14);color:rgba(255,255,255,.9)}
+
+#tesla #musicCard .mHead{padding-bottom:9px;margin-bottom:5px;border-bottom:1px solid var(--ln)}
+
+/* EdenLive generated frame layer; hidden until a live stream is verified. */
+#edenLiveVideo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;display:none;pointer-events:none;background:#000}
+#hud{z-index:2}
+#flash{z-index:3}
+#gfxPanel{z-index:40}
+#edenLiveStatus{font-size:11px;line-height:1.45;opacity:.68;margin:7px 2px 2px}
+.eden-toggle{display:flex;align-items:flex-start;gap:10px;padding:10px 11px;border:1px solid rgba(95,242,255,.2);border-radius:10px;background:rgba(95,242,255,.06);cursor:pointer}
+.eden-toggle input{accent-color:#5ff2ff;width:16px;height:16px;margin-top:2px}
+.eden-toggle span{display:flex;flex-direction:column;gap:3px}
+.eden-toggle b{font-size:12px;font-weight:600}
+.eden-toggle small{font-size:10.5px;opacity:.65;line-height:1.35}
+
+#gbufferStatus{font-size:11px;line-height:1.45;opacity:.68;margin:7px 2px 2px}
+#gbufferExport{width:100%;margin-top:3px}
+
+/* WebGPU / WebGL renderer selector */
+#gfxPanel .renderer-choice{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#gfxPanel .renderer-choice button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 11px;border-radius:10px;color:inherit;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.14);font:inherit;font-size:12px;cursor:pointer;text-align:left}
+#gfxPanel .renderer-choice button small{font-size:10px;line-height:1.3;opacity:.62}
+#gfxPanel .renderer-choice button.on{border-color:#5ff2ff;background:rgba(95,242,255,.14);box-shadow:inset 0 0 0 1px rgba(95,242,255,.16)}
+#rendererStatus{font-size:10.5px;line-height:1.4;opacity:.68;margin:7px 2px 2px}
+#gfxPanel #gbufferExport:disabled{opacity:.45;cursor:not-allowed}
+
+/* Device motion steering status */
+#tiltStatus{margin:8px 0 0;color:var(--muted,#8d929b);font-size:11px;line-height:1.45}
+#tiltToggle.on{border-color:rgba(73,160,255,.55);background:rgba(55,125,230,.16)}
+
+
+/* Automatic input-mode presentation: larger, easier-to-hit controls while a touchscreen is active. */
+body.touch-mode button,
+body.touch-mode .btn,
+body.touch-mode .seg button,
+body.touch-mode .vtypes button,
+body.touch-mode #gfxPanel .renderer-choice button {
+  min-height:44px;
+}
+body.touch-mode input[type="checkbox"]{width:20px;height:20px}
+body.touch-mode input[type="range"]{height:30px}
+body.touch-mode #c{touch-action:none}
+body.touch-mode button,
+body.touch-mode input,
+body.touch-mode select,
+body.touch-mode textarea{touch-action:manipulation}
+body.desktop-mode #srTouchPad{display:none!important}
+
+/* Shown only when the first playable road chunk is not ready after Begin. */
+#roadGenerating{position:fixed;inset:0;z-index:80;display:grid;place-items:center;
+  background:rgba(5,9,15,.64);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  opacity:1;visibility:visible;transition:opacity .35s ease,visibility .35s ease;pointer-events:all}
+#roadGenerating.done{opacity:0;visibility:hidden;pointer-events:none}
+.roadGenerating-card{display:flex;flex-direction:column;align-items:center;gap:12px;min-width:220px;
+  padding:24px 30px;border-radius:22px;color:#fff;text-align:center;
+  background:rgba(20,24,31,.78);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 18px 50px rgba(0,0,0,.34)}
+.roadGenerating-card strong{font-size:15px;font-weight:600;letter-spacing:.01em}
+.roadGenerating-card small{font-size:12px;opacity:.65}
+.roadGenerating-spinner{width:27px;height:27px;border:2px solid rgba(255,255,255,.2);
+  border-top-color:#fff;border-radius:50%;animation:roadGeneratingSpin .8s linear infinite}
+@keyframes roadGeneratingSpin{to{transform:rotate(360deg)}}
+
+
+/* Touch mode: redesign the entire control surface, not just individual hit targets. */
+body.touch-mode #menuBtn,
+body.touch-mode #carBtn,
+body.touch-mode #cruiseBtn,
+body.touch-mode #engBtn,
+body.touch-mode #kbBtn,
+body.touch-mode #tbMenu,
+body.touch-mode #tbGfx,
+body.touch-mode #tbVol {
+  min-width:48px!important;min-height:48px!important;border-radius:16px!important;
+}
+body.touch-mode #tsTask{height:64px;padding:0 12px;gap:9px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+body.touch-mode #tsTask::-webkit-scrollbar{display:none}
+body.touch-mode #tsTask button{min-width:48px;min-height:48px;flex:none}
+body.touch-mode #infoPill{height:42px;padding:0 12px;font-size:12px;gap:8px}
+body.touch-mode #leftCol,body.touch-mode #rightCol{max-width:min(42vw,300px)}
+body.touch-mode #kbPanel,
+body.touch-mode #carPanel,
+body.touch-mode #tunePanel,
+body.touch-mode #gfxPanel,
+body.touch-mode #panel{
+  position:fixed!important;left:12px!important;right:12px!important;bottom:calc(88px + env(safe-area-inset-bottom))!important;top:auto!important;
+  width:auto!important;max-width:none!important;max-height:min(72dvh,680px)!important;
+  padding:20px!important;border-radius:24px!important;overflow-y:auto!important;overscroll-behavior:contain;
+  transform-origin:bottom center!important;z-index:60!important;
+  -webkit-overflow-scrolling:touch;
+}
+body.touch-mode #panel{top:12px!important;bottom:calc(88px + env(safe-area-inset-bottom))!important;max-height:none!important}
+body.touch-mode #kbPanel .kbTitle,
+body.touch-mode #carPanel .kbTitle,
+body.touch-mode #tunePanel .kbTitle,
+body.touch-mode #gfxPanel .kbTitle{font-size:17px;padding:4px 0 15px}
+body.touch-mode #kbPanel .kbRow{padding:11px 0;font-size:15px}
+body.touch-mode #kbPanel h4,
+body.touch-mode #carPanel h4,
+body.touch-mode #tunePanel h4,
+body.touch-mode #gfxPanel h4,
+body.touch-mode #panel h3{font-size:12px;margin:22px 0 12px}
+body.touch-mode .seg{gap:8px}
+body.touch-mode .seg button,
+body.touch-mode .btn,
+body.touch-mode #gfxPanel .renderer-choice button,
+body.touch-mode .vtypes button{min-height:50px!important;padding:12px!important;font-size:14px!important;border-radius:15px!important}
+body.touch-mode input[type="range"]{height:38px;min-height:38px;touch-action:pan-y}
+body.touch-mode input[type="checkbox"]{width:23px;height:23px}
+body.touch-mode .chk{min-height:48px;gap:12px;font-size:14px}
+body.touch-mode #start .row{width:min(440px,100%);display:flex;flex-direction:column;gap:12px}
+body.touch-mode #start .row button{width:100%;min-height:54px;padding:14px 20px;border-radius:18px;font-size:16px}
+body.touch-mode #ghLink{width:50px;height:50px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom))}
+body.touch-mode #roadGenerating{z-index:100}
+@media(max-width:700px){
+  body.touch-mode #leftCol,body.touch-mode #rightCol{max-width:38vw}
+  body.touch-mode #tesla #rightCol{right:10px}
+  body.touch-mode #tesla #leftCol{left:10px}
+  body.touch-mode #tsTask{left:8px;right:8px;bottom:env(safe-area-inset-bottom)}
+  body.touch-mode #kbPanel,body.touch-mode #carPanel,body.touch-mode #tunePanel,body.touch-mode #gfxPanel,body.touch-mode #panel{left:8px!important;right:8px!important}
+}
+
+/* Explicit driving modes and proportional tilt pedals. */
+.sr-input-modes{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+.sr-input-modes button{font-size:12px;padding:9px 5px}
+.sr-input-modes button.on{background:rgba(95,160,255,.24);box-shadow:inset 0 0 0 1px rgba(110,175,255,.55)}
+#srTiltPedals{position:fixed;z-index:8;left:18px;right:18px;bottom:calc(92px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;gap:clamp(20px,12vw,180px);pointer-events:none}
+#srTiltPedals[hidden]{display:none!important}
+.srPedal{position:relative;overflow:hidden;flex:1;max-width:190px;height:clamp(150px,28vh,270px);border:1px solid rgba(255,255,255,.25);border-radius:24px;background:rgba(12,17,24,.42);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#fff;touch-action:none;pointer-events:auto;box-shadow:0 10px 30px rgba(0,0,0,.28),inset 0 0 0 1px rgba(255,255,255,.08)}
+.srPedal:before{content:"";position:absolute;inset:auto 0 0;height:var(--pedal-height,0%);background:linear-gradient(0deg,rgba(255,255,255,.3),rgba(255,255,255,.06));border-radius:inherit;transition:height .04s}
+.srPedal span{position:relative;z-index:1;font-size:12px;font-weight:700;letter-spacing:.1em;text-shadow:0 1px 5px #000}
+.srPedal.brake{border-color:rgba(255,105,105,.5)}.srPedal.brake:before{background:linear-gradient(0deg,rgba(235,65,75,.65),rgba(235,65,75,.12))}
+.srPedal.accel{border-color:rgba(100,210,150,.48)}.srPedal.accel:before{background:linear-gradient(0deg,rgba(55,190,125,.6),rgba(55,190,125,.1))}
+body.tilt-mode #gTach,body.tilt-mode #lblPwr,body.tilt-mode #powerRing,body.tilt-mode #navCard,body.tilt-mode #musicCard{display:none!important}
+#tsTask .srShowMore{display:none}
+@media(max-width:700px){
+ body.tilt-mode #gTach,body.tilt-mode #lblPwr,body.tilt-mode #powerRing,body.tilt-mode #navCard,body.tilt-mode #musicCard{display:none!important}
+ body.tilt-mode #tsTask .srShowMore{display:flex!important;align-items:center;justify-content:center;min-width:88px;padding:0 12px;border:1px solid rgba(255,255,255,.2);border-radius:14px;color:#fff;background:rgba(255,255,255,.1);font-weight:600}
+ body.tilt-mode #tsTask{justify-content:center}
+ body.tilt-mode #srTiltPedals{left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));gap:12px}
+ .srPedal{height:clamp(145px,25vh,220px);border-radius:20px}
+}
+
+@media(max-height:779px){
+ body.tilt-mode #gTach,body.tilt-mode #lblPwr,body.tilt-mode #powerRing,body.tilt-mode #navCard,body.tilt-mode #musicCard{display:none!important}
+ body.tilt-mode #srTiltPedals{bottom:calc(86px + env(safe-area-inset-bottom))}
+}
+
+/* The bottom driving widgets are replaced by the pedals in Tilt mode. The park
+   preview (the upper dashboard screen) remains visible above them. */
+body.tilt-mode #rightCol{pointer-events:none}
+body.tilt-mode #srTiltPedals{z-index:20}
+/* Settings and other control dialogs must always layer above the tilt pedals. */
+body.tilt-mode #panel,
+body.tilt-mode #gfxPanel,
+body.tilt-mode #kbPanel,
+body.tilt-mode #carPanel,
+body.tilt-mode #tunePanel{z-index:1000!important}
+
+
+/* Keep the Tesla-style dashboard anchored to its normal bottom position in Tilt mode. */
+
+/* Touch panels: compact sheets, not edge-to-edge phone-sized overlays on tablets. */
+body.touch-mode #kbPanel,body.touch-mode #carPanel,body.touch-mode #tunePanel,
+body.touch-mode #gfxPanel,body.touch-mode #panel {
+  box-sizing:border-box!important;
+  left:50%!important;right:auto!important;
+  width:min(560px,calc(100vw - 32px))!important;
+  max-width:calc(100vw - 32px)!important;
+  translate:-50% 0;
+  bottom:calc(88px + env(safe-area-inset-bottom))!important;
+  top:auto!important;
+  max-height:calc(100dvh - 116px - env(safe-area-inset-bottom))!important;
+}
+body.touch-mode #panel .settings-section{min-width:0;break-inside:avoid}
+body.touch-mode #panel .pClose,body.touch-mode .glass .pClose{
+  width:44px!important;height:44px!important;
+  min-width:44px!important;min-height:44px!important;
+  max-width:44px!important;max-height:44px!important;
+  aspect-ratio:1!important;flex:0 0 44px!important;
+  border-radius:50%!important;padding:0!important;
+}
+body.touch-mode .vtypes button{
+  width:100%;height:auto;aspect-ratio:1!important;
+  min-height:0!important;min-width:0!important;
+  border-radius:16px!important;
+}
+@media(min-width:760px) and (min-height:500px){
+  body.touch-mode #panel{
+    width:min(850px,calc(100vw - 64px))!important;
+    max-width:calc(100vw - 64px)!important;
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-auto-rows:max-content;
+    align-content:start;
+    column-gap:28px;
+    row-gap:4px;
+  }
+  body.touch-mode #panel.hidden{display:none!important}
+  body.touch-mode #panel .pClose{
+    position:absolute;top:20px;right:20px;margin:0;
+  }
+  body.touch-mode #panel .settings-section{
+    display:block;min-width:0;width:100%;padding:0 4px 14px;margin:0;
+  }
+  /* Keep the main settings categories in the left column and reserve the
+     right column for the complete Drive / Driving controls section. */
+  body.touch-mode #panel .settings-section{grid-column:1}
+  body.touch-mode #panel .settings-section:nth-of-type(3){grid-column:2;grid-row:1 / span 6}
+  body.touch-mode #panel .settings-section:first-of-type{padding-right:44px}
+  body.touch-mode #panel .settings-section h3{margin:10px 0 8px}
+  body.touch-mode #panel .settings-section .lbl{margin:7px 0 4px}
+  body.touch-mode #panel .settings-section .chk{margin:6px 0}
+}
+@media(max-width:480px){
+  body.touch-mode #kbPanel,body.touch-mode #carPanel,body.touch-mode #tunePanel,
+  body.touch-mode #gfxPanel,body.touch-mode #panel{
+    width:calc(100vw - 24px)!important;max-width:calc(100vw - 24px)!important;
+  }
+}
+
+
+/* Mandatory multi-step first-run setup */
+.sr-setup[hidden]{display:none!important}.sr-setup{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:22px;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;color:#f7f8fa;font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;pointer-events:none}.sr-setup-card{pointer-events:auto}
+.sr-setup-card{width:min(720px,100%);max-height:min(900px,calc(100dvh - 44px));overflow:auto;padding:clamp(22px,4vw,38px);border:1px solid rgba(255,255,255,.17);border-radius:28px;background:linear-gradient(145deg,rgba(31,39,51,.97),rgba(15,20,28,.98));box-shadow:0 28px 90px rgba(0,0,0,.48)}
+.sr-setup-top{display:flex;align-items:center;justify-content:space-between;gap:16px}.sr-setup-brand{display:flex;align-items:center;gap:11px;font-size:14px;font-weight:650;letter-spacing:-.02em}.sr-setup-brand small{display:block;margin-top:3px;font-size:9px;letter-spacing:.14em;opacity:.5}.sr-setup-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:rgba(255,255,255,.12);font-size:19px}
+.sr-setup-steps{display:flex;align-items:center;gap:8px}.sr-setup-steps span{display:grid;place-items:center;width:27px;height:27px;border:1px solid rgba(255,255,255,.2);border-radius:50%;font-size:11px;opacity:.55}.sr-setup-steps span.active,.sr-setup-steps span.complete{opacity:1;background:#fff;color:#151a22;border-color:#fff}.sr-setup-steps i{width:20px;height:1px;background:rgba(255,255,255,.2)}
+.sr-setup-progress{height:3px;margin:23px 0 30px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}.sr-setup-progress span{display:block;width:33.333%;height:100%;background:#8cc8ff;transition:width .2s}
+.sr-setup-eyebrow{margin:0 0 9px;color:#9ccfff;font-size:10px;font-weight:700;letter-spacing:.14em}.sr-setup h2{margin:0;font-size:clamp(25px,4vw,34px);font-weight:600;letter-spacing:-.045em}.sr-setup-subtitle{margin:9px 0 24px;color:rgba(239,243,249,.62);font-size:13px;line-height:1.55}.sr-setup h3{margin:19px 0 10px;font-size:12px;font-weight:650;color:rgba(255,255,255,.78)}
+.sr-setup-options{display:grid;gap:9px}.sr-setup-vehicles{grid-template-columns:repeat(3,minmax(0,1fr))}.sr-setup-power{grid-template-columns:repeat(2,minmax(0,1fr))}.sr-setup-quality{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sr-setup-options button{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:13px;border:1px solid rgba(255,255,255,.14);border-radius:15px;background:rgba(255,255,255,.045);color:inherit;text-align:left;cursor:pointer}.sr-setup-options button.selected{border-color:#9ccfff;background:rgba(104,174,242,.16);box-shadow:inset 0 0 0 1px rgba(156,207,255,.18)}.sr-setup-options button b{font-size:13px;font-weight:650}.sr-setup-options button small{font-size:10px;line-height:1.35;color:rgba(255,255,255,.55)}.sr-setup-vehicle-icon{font-size:24px;margin-bottom:3px}
+.sr-setup-color{display:flex;align-items:center;justify-content:space-between;margin-top:18px;padding:10px 12px;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:rgba(255,255,255,.04);font-size:12px}.sr-setup-color input{width:48px;height:32px;padding:2px;border:0;background:transparent;cursor:pointer}
+.sr-setup-range{margin-top:25px;padding:16px;border:1px solid rgba(255,255,255,.12);border-radius:15px;background:rgba(255,255,255,.04)}.sr-setup-range>div{display:flex;justify-content:space-between;gap:12px;font-size:12px}.sr-setup-range>div b{font-variant-numeric:tabular-nums;color:#a9d6ff}.sr-setup-range input,.sr-setup-tuning input{width:100%;margin:15px 0 4px;accent-color:#8cc8ff}.sr-setup-range>small{display:block;color:rgba(255,255,255,.48);font-size:10px}
+.sr-setup-tuning{display:grid;grid-template-columns:1fr 1fr;gap:13px}.sr-setup-tuning>div{padding:14px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(255,255,255,.04)}.sr-setup-tuning label{font-size:11px;color:rgba(255,255,255,.7)}.sr-setup-tuning b{float:right;color:#a9d6ff;font-size:11px;font-variant-numeric:tabular-nums}.sr-setup-note{margin:18px 0 0;color:rgba(255,255,255,.48);font-size:11px;line-height:1.5}
+.sr-setup-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:30px;padding-top:18px;border-top:1px solid rgba(255,255,255,.1)}.sr-setup-footer span{font-size:10px;color:rgba(255,255,255,.4);text-align:center}.sr-setup-footer button{min-width:108px;padding:12px 17px;border:1px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(255,255,255,.08);color:#fff;font:600 12px Inter,sans-serif;cursor:pointer}.sr-setup-footer button:last-child{border-color:#fff;background:#fff;color:#141922}.sr-setup-footer button:disabled{opacity:.3;cursor:default}
+@media(max-width:560px){.sr-setup{padding:10px}.sr-setup-card{max-height:calc(100dvh - 20px);padding:20px;border-radius:22px}.sr-setup-vehicles button{padding:10px 8px}.sr-setup-options button small{font-size:9px}.sr-setup-quality{grid-template-columns:repeat(2,minmax(0,1fr))}.sr-setup-tuning{grid-template-columns:1fr 1fr}.sr-setup-footer span{display:none}.sr-setup-footer button{flex:1}}
+@media(max-height:650px){.sr-setup-card{max-height:calc(100dvh - 16px);padding:18px}.sr-setup-progress{margin:14px 0 18px}.sr-setup-subtitle{margin-bottom:14px}.sr-setup h3{margin-top:12px}.sr-setup-footer{margin-top:18px}}
+
+/* Road-generation diagnostics */
+#roadGenerating .roadGenerating-card{width:min(460px,calc(100vw - 32px));max-height:min(82vh,760px);overflow:auto}
+#roadGenerating .road-debug{margin-top:16px;padding-top:13px;border-top:1px solid rgba(255,255,255,.13);text-align:left}
+#roadGenerating .road-debug b{display:block;margin-bottom:8px;font-size:11px;letter-spacing:.04em;color:#a9d6ff}
+#roadGenerating .road-debug pre{max-height:180px;overflow:auto;margin:0 0 11px;white-space:pre-wrap;overflow-wrap:anywhere;font:10px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;color:rgba(255,255,255,.68)}
+#roadGenerating .road-debug button{padding:8px 12px;border:1px solid rgba(255,255,255,.22);border-radius:9px;background:rgba(255,255,255,.08);color:#fff;font:600 11px Inter,sans-serif;cursor:pointer}
+
+
+/* SlowRoads 9.5 · refreshed welcome and setup surfaces */
+#start{isolation:isolate;overflow:hidden;gap:0;padding:clamp(24px,5vw,64px);background:radial-gradient(ellipse at 50% 36%,rgba(34,91,115,.32),transparent 48%),linear-gradient(145deg,rgba(5,10,17,.88),rgba(7,17,25,.72) 55%,rgba(4,9,14,.9));}
+#start::before{content:"";position:absolute;inset:-18%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 18% 78%,rgba(39,121,113,.2),transparent 38%),radial-gradient(ellipse at 83% 18%,rgba(77,139,185,.22),transparent 35%),linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:auto,auto,54px 54px,54px 54px;mask-image:linear-gradient(to bottom,black,transparent 92%);}
+#start::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(110deg,transparent 15%,rgba(255,255,255,.035) 48%,transparent 78%);}
+#start>*{position:relative;z-index:1}
+#start .start-kicker{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 clamp(22px,4vh,42px);font-size:10px;font-weight:700;letter-spacing:.24em;color:rgba(220,237,245,.62);animation:stIn .9s ease both}
+#start .start-kicker span{width:28px;height:1px;background:linear-gradient(90deg,transparent,rgba(173,219,232,.72))}
+#start .start-kicker span:last-child{transform:scaleX(-1)}
+#start h1#bigPill{height:auto;min-height:0;padding:clamp(15px,2vw,22px) clamp(22px,3vw,34px);gap:clamp(10px,1.4vw,18px);border-radius:28px;background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,.045));border:1px solid rgba(255,255,255,.2);box-shadow:0 24px 80px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.18);-webkit-backdrop-filter:blur(30px) saturate(1.5);backdrop-filter:blur(30px) saturate(1.5);font-size:clamp(32px,6.2vw,76px);letter-spacing:-.055em;}
+#bigPill .splash-icon{display:block;width:.88em;height:.88em;flex:none;border-radius:.22em;box-shadow:0 8px 24px rgba(0,0,0,.24)}
+#bigPill .bName{font-weight:650;letter-spacing:-.065em}
+#bigPill .bName em{font-style:normal;color:#a9d7df}
+#bigPill .bVer{margin-left:.1em;padding:.55em .75em;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.1);color:rgba(255,255,255,.84);font-size:.22em;letter-spacing:.08em}
+#start>p{margin:clamp(20px,3vh,30px) 0 10px;color:rgba(238,246,249,.88);font-size:clamp(16px,2vw,21px);font-weight:500;letter-spacing:.015em;}
+#start .by{margin:12px 0 0;color:rgba(218,231,237,.62);font-size:12px;letter-spacing:.01em}
+#start .by a{color:#c3e8ef;text-decoration:none;border-bottom:1px solid rgba(195,232,239,.35)}
+#start .forkCredit{margin:6px 0 0;color:rgba(218,231,237,.48);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+#start .row{display:flex;gap:12px;margin-top:clamp(28px,5vh,48px);}
+#start .row button{min-width:190px;min-height:54px;padding:0 24px;border-radius:16px;border:1px solid rgba(255,255,255,.2);transition:transform .2s,background .2s,box-shadow .2s;}
+#start .row button:hover{transform:translateY(-2px)}
+#start #goDrive{background:linear-gradient(135deg,#e8f5f5,#b9dfe2);color:#14242b;box-shadow:0 12px 34px rgba(90,174,184,.2);}
+#start #goRelax{background:rgba(255,255,255,.07);color:rgba(241,248,250,.86);border-color:rgba(255,255,255,.14)}
+#ghLink{right:calc(22px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);}
+#ghLink:hover{background:rgba(255,255,255,.2)}
+.sr-setup{background:rgba(4,8,13,.48);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);pointer-events:auto;}
+.sr-setup-card{width:min(720px,100%);border:1px solid rgba(255,255,255,.16);border-radius:22px;background:linear-gradient(155deg,rgba(27,34,43,.94),rgba(12,17,24,.96));box-shadow:0 22px 70px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.07);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);}
+.sr-setup-mark{display:block;width:38px;height:38px;object-fit:cover;border-radius:11px;box-shadow:0 5px 16px rgba(0,0,0,.25);}
+.sr-setup-brand{gap:12px;}
+.sr-setup-progress span{background:linear-gradient(90deg,#8cc8ff,#a7e4d2);}
+.sr-setup-options button,.sr-setup-footer button{transition:transform .18s,border-color .18s,background .18s,box-shadow .18s;}
+.sr-setup-options button:hover,.sr-setup-footer button:not(:disabled):hover{transform:translateY(-1px);}
+/* The removed turn-by-turn card no longer reserves half of the map overlay. */
+#sigBar{left:10px!important;right:10px!important;top:10px!important;width:auto!important;height:48px!important;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;grid-template-rows:1fr!important;gap:4px!important;}
+#sigBar button{width:100%!important;height:100%!important;border-radius:10px;}
+@media(max-width:700px){#start .row{width:min(440px,100%);flex-direction:column;}#start .row button{width:100%;min-width:0;}#start .start-kicker{font-size:9px;letter-spacing:.16em;}#start h1#bigPill{max-width:94vw;} }
+@media(max-height:620px){#start{padding:16px;}#start .start-kicker{margin-bottom:12px;}#start>p{margin-top:12px;}#start .row{margin-top:18px;}#start .start-kicker{font-size:9px;} }
+
+/* Tilt mode: reserve a dedicated row for the parked-car preview above the
+   accelerator/brake pedals instead of positioning it as if the music card
+   were still present. Keep the spacing tied to the actual pedal height. */
+body.tilt-mode{--sr-tilt-pedal-height:clamp(150px,28vh,270px)}
+body.tilt-mode #srTiltPedals{bottom:calc(86px + env(safe-area-inset-bottom))!important}
+body.tilt-mode #srTiltPedals .srPedal{height:var(--sr-tilt-pedal-height)!important}
+body.tilt-mode #rightCol{bottom:calc(86px + env(safe-area-inset-bottom) + var(--sr-tilt-pedal-height) + 14px)!important}
+@media(max-width:700px){
+  body.tilt-mode{--sr-tilt-pedal-height:clamp(145px,25vh,220px)}
+}
+/* Keep the in-game vehicle/profile status symbol unchanged; use the app mark on the repository link. */
+#tsProfile svg{width:20px;height:20px;flex:none}
+#ghLink img{display:block;width:25px;height:25px;object-fit:contain;border-radius:6px}
+/* Keep the splash GitHub shortcut in the centered content flow so it cannot
+   drift over the edge or collide with the welcome actions at short sizes. */
+#ghLink{position:relative;right:auto;bottom:auto;align-self:center;margin-top:clamp(20px,3vh,30px);flex:none}
+
+/* Correct the park-preview placement in Tilt mode. The earlier rule lost to
+   the more-specific #tesla #rightCol bottom declaration; this selector wins.
+   Keep the preview visible on short displays and constrain its height to the
+   actual free space above the pedals. */
+body.tilt-mode #tesla #rightCol{
+  top:auto!important;
+  bottom:calc(86px + env(safe-area-inset-bottom) + var(--sr-tilt-pedal-height) + 18px)!important;
+  height:min(calc(396px*var(--ms)),calc(100dvh - 86px - env(safe-area-inset-bottom) - var(--sr-tilt-pedal-height) - 42px))!important;
+}
+body.tilt-mode #tesla #tsScreen2{height:100%!important;min-height:0}
+@media(max-height:779px){
+  body.tilt-mode #tesla #tsScreen2{display:block!important}
+}
+
+/* Keep the right dashboard below the top HUD controls on short viewports. */
+#tesla #rightCol {
+  max-height: max(0px, calc(100dvh - 88px - 72px));
+}
+#tesla #rightCol #tsScreen2 { flex: 0 1 auto; min-height: 0; }
+#tesla #rightCol #musicCard { flex: 0 0 auto; }
+body.tilt-mode #tesla #rightCol {
+  max-height: max(0px, calc(100dvh - 86px - env(safe-area-inset-bottom) - var(--sr-tilt-pedal-height) - 18px - 72px));
+  height: min(calc(396px * var(--ms)), max(0px, calc(100dvh - 86px - env(safe-area-inset-bottom) - var(--sr-tilt-pedal-height) - 18px - 72px))) !important;
+}
+
+/* Maximum right dashboard height, including the map/preview and music card. */
+#tesla #rightCol {
+  max-height: min(380px, max(0px, calc(100dvh - 88px - 72px)));
+}
+body.tilt-mode #tesla #rightCol {
+  width: var(--sr-tilt-widget-width, 190px) !important;
+  max-height: max(0px, calc(100dvh - 86px - env(safe-area-inset-bottom) - var(--sr-tilt-pedal-height) - 18px - 72px));
+}
+
+/* Keep the map's logical 460:396 viewport intact in every control mode.
+   The dashboard scale determines both dimensions; never crop the canvas to fit. */
+body.tilt-mode #tesla #rightCol {
+  height: auto !important;
+}
+body.tilt-mode #tesla.drive #rightCol #tsScreen2 {
+  height: calc(396px * var(--ms)) !important;
+  flex: 0 0 auto;
+}
+body.tilt-mode #tesla.drive #tsScreen2 #tsMap {
+  display: block !important;
+}
+
+
+/* Center the welcome-screen GitHub mark within its circular shortcut. */
+#ghLink{display:flex;align-items:center;justify-content:center;}
+#ghLink .github-mark{display:flex;align-items:center;justify-content:center;width:100%;height:100%;line-height:0;}
+#ghLink .github-mark svg{display:block;flex:none;margin:0;}
+/* Use the current app icon in the in-game repository pill. */
+#hud #brand .bMark{display:block;width:24px;height:24px;flex:none;object-fit:contain;}

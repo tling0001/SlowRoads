@@ -1,8 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-require('./m3e/build.js');   // generate index.html (M3E, the default) from classic.html
-
 const distDirectory = path.join(__dirname, 'dist');
 fs.mkdirSync(distDirectory, { recursive: true });
 
@@ -17,6 +15,12 @@ for (const file of [
   'app.js',
   'renderer-bootstrap.js',
   'edenlive-connector.js',
+  'classic-frozen/style.css',
+  'classic-frozen/app.js',
+  'classic-frozen/renderer-bootstrap.js',
+  'classic-frozen/edenlive-connector.js',
+  'classic-frozen/babylon-renderer.js',
+  'classic-frozen/webgpu-tsl.js',
   'babylon-renderer.js',
   'webgpu-tsl.js',
   'webgpu-lab.html',
@@ -26,6 +30,7 @@ for (const file of [
   'm3e/index.html',
   'm3e/ui.js',
   'm3e/ui.css',
+  'm3e/vendor/icons.js',
   'm3e/vendor/all.min.js',
   'm3e/vendor/LICENSE',
   'm3e/vendor/LICENSE-APACHE',

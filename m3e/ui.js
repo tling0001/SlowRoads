@@ -2,6 +2,7 @@
 // The classic controls stay in the page, hidden, and remain the source of truth
 // for app.js: M3E components forward input to them and mirror their state back.
 import './vendor/all.min.js';
+import './vendor/icons.js';
 
 const $ = id => document.getElementById(id);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -126,7 +127,7 @@ function choices(box) {
     return {
       source,
       text: box.classList.contains('vtypes') ? source.getAttribute('aria-label') : text.trim(),
-      icon: emoji || source.querySelector('svg'),
+      icon: emoji || source.querySelector('svg, m3e-icon'),
       label: source.getAttribute('aria-label') || text.trim(),
       selected: source.id in TIMES ? () => Math.abs($('tod').value - TIMES[source.id]) < 0.03 : null
     };
@@ -222,7 +223,7 @@ function build(source, out) {
       out.append(el('div', { class: 'm3-row' }, mirrorText(node.querySelector('label')), colorInput(node.querySelector('input'))));
     } else if (node.matches('.kbRow') && node.querySelector('.keys')) {
       let list = out.lastElementChild;
-      if (list?.tagName !== 'M3E-LIST') out.append(list = el('m3e-list'));
+      if (list?.tagName !== 'M3E-LIST') out.append(list = el('m3e-list', { variant: 'segmented' }));
       const keys = node.querySelector('.keys').cloneNode(true);
       keys.setAttribute('slot', 'trailing');
       list.append(el('m3e-list-item', {}, node.querySelector('span').textContent, keys));
@@ -253,7 +254,7 @@ function panel(id) {
   build(shell, body);
   const close = shell.querySelector(':scope > .pClose');
   const x = act('m3e-icon-button', { class: 'm3-close', size: 'small', variant: 'tonal', 'aria-label': 'Close', title: 'Close' });
-  x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  x.append(el('m3e-icon', { name: 'close', variant: 'rounded' }));
   forward(x, close);
   // A focused control keeps its keys away from the driving shortcuts.
   body.addEventListener('keydown', e => e.stopPropagation());
@@ -415,7 +416,34 @@ function hud() {
 
   gearSelector();
   chips();
+  powerRing();
   $$('#zoomCtl, #musicCard, #cardMedia, #sigBar, #infoPill, #tsTask, #volPop, #chipCruise, #chipMax').forEach(surface);
+}
+
+// The RPM / power ring. app.js keeps drawing the classic SVG dial (it stays the
+// source of truth, hidden); the value, label and gear are mirrored from it.
+function powerRing() {
+  const svg = $('gTach');
+  const ring = el('m3e-circular-progress-indicator', { variant: 'wavy', max: '100', 'aria-label': 'Engine' });
+  const value = el('b'), label = el('small'), gear = el('span', { class: 'm3-tach-gear' });
+  const box = el('div', { id: 'm3Tach', class: 'dr' }, ring, el('div', { class: 'm3-tach-text' }, value, label, gear));
+  svg.after(box);
+  hide(svg);
+  const update = () => {
+    const arc = svg.querySelector('.gProg');
+    if (!arc) return;
+    const percent = parseFloat(arc.getAttribute('stroke-dasharray')) || 0;
+    prop(ring, 'value', Math.round(percent * 2) / 2);
+    box.classList.toggle('redline', arc.classList.contains('redline'));
+    prop(value, 'textContent', svg.querySelector('.gBig')?.textContent || '0');
+    prop(label, 'textContent', svg.querySelector('.gLbl')?.textContent || '');
+    const g = svg.querySelector('.gGear');
+    prop(gear, 'hidden', !g);
+    if (g) prop(gear, 'textContent', g.textContent);
+    set(ring, 'aria-label', `${label.textContent}: ${value.textContent}`);
+  };
+  new MutationObserver(update).observe(svg, { subtree: true, childList: true, characterData: true, attributes: true });
+  update();
 }
 
 /* ---------------- touch controls ---------------- */

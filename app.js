@@ -175,30 +175,62 @@ function nearestIdx(x,z,hint){
   }
   return i;
 }
-/* v6.8: height of the terrain exactly as the rendered mesh draws it (same grid cell, same triangle split),
-   so the car sits on the visible mountain slope instead of the smooth analytic surface */
-function meshY(i,t,d){
-  if(Math.abs(d)>=OFFS[OFFS.length-1])return null;
-  let c=0;while(c<OFFS.length-2&&d>=OFFS[c+1])c++;
-  const d0=OFFS[c],d1=OFFS[c+1],u=(d-d0)/(d1-d0),p=pts[i],q=pts[i+1];
-  const vy=(pp,dv)=>terrY(Math.abs(dv),pp.y,pp.x-Math.cos(pp.h)*dv,pp.z+Math.sin(pp.h)*dv);
-  const ya=vy(p,d0),yb=vy(p,d1),yd=vy(q,d0),yc=vy(q,d1);
-  return u>=t?ya+(yb-ya)*u+(yc-yb)*t:ya+(yd-ya)*t+(yc-yd)*u;
+/* Vehicle ground height: a smooth surface through the same grid points the terrain mesh is built from.
+   Sampling the mesh's flat triangles (or the road's 4 m straight segments) made the car's height and tilt
+   change in steps at every edge; this curve has no such corners and stays within a few cm of what is drawn. */
+const catmull=(a,b,c,d,t)=>0.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
+const roadSurfaceY=(i,t)=>catmull(pts[Math.max(i-1,0)].y,pts[i].y,pts[i+1].y,pts[i+2].y,t);
+// Where (x,z) falls in the terrain grid: row i, fraction t towards row i+1, lateral offset d.
+// Grid rows fan out on bends, so this differs from the nearest point on the centre line away from the road.
+function gridCoord(x,z,i){
+  const ahead=p=>(x-p.x)*Math.sin(p.h)+(z-p.z)*Math.cos(p.h);
+  ensurePoints(i+4);
+  for(let n=0;n<60;n++){
+    if(i>0&&ahead(pts[i])<0)i--;
+    else if(ahead(pts[i+1])>0){i++;ensurePoints(i+4);}
+    else break;
+  }
+  const p=pts[i],q=pts[i+1];
+  const f=t=>{const h=lerp(p.h,q.h,t);return (x-lerp(p.x,q.x,t))*Math.sin(h)+(z-lerp(p.z,q.z,t))*Math.cos(h);};
+  let lo=0,hi=1,t=0.5;
+  for(let n=0;n<14;n++){t=(lo+hi)/2;if(f(t)>0)lo=t;else hi=t;}
+  const h=lerp(p.h,q.h,t);
+  return {i:i,t:t,d:(x-lerp(p.x,q.x,t))*-Math.cos(h)+(z-lerp(p.z,q.z,t))*Math.sin(h)};
+}
+function terrainSurfaceY(x,z,hint){
+  const g=gridCoord(x,z,hint),d=g.d,last=OFFS.length-1;
+  if(Math.abs(d)>=OFFS[last])return null;
+  let c=0;while(c<last-1&&d>=OFFS[c+1])c++;
+  const c0=Math.max(0,c-1),c3=Math.min(last,c+2),d0=OFFS[c0],d1=OFFS[c],d2=OFFS[c+1],d3=OFFS[c3];
+  const u=(d-d1)/(d2-d1),u2=u*u,u3=u2*u;
+  const vy=(p,dv)=>terrY(Math.abs(dv),p.y,p.x-Math.cos(p.h)*dv,p.z+Math.sin(p.h)*dv);
+  const across=row=>{   // cubic across the unevenly spaced columns
+    const p=pts[Math.max(row,0)],y0=vy(p,d0),y1=vy(p,d1),y2=vy(p,d2),y3=vy(p,d3);
+    const m1=(y2-y0)/(d2-d0)*(d2-d1),m2=(y3-y1)/(d3-d1)*(d2-d1);
+    return (2*u3-3*u2+1)*y1+(u3-2*u2+u)*m1+(-2*u3+3*u2)*y2+(u3-u2)*m2;
+  };
+  return catmull(across(g.i-1),across(g.i),across(g.i+1),across(g.i+2),g.t);
 }
 function groundAt(x,z,hint){
   const i=nearestIdx(x,z,hint),p=pts[i],q=pts[i+1];
   const sx=q.x-p.x,sz=q.z-p.z,l2=sx*sx+sz*sz;
   const t=clamp(((x-p.x)*sx+(z-p.z)*sz)/l2,0,1);
-  const cx=p.x+sx*t,cz=p.z+sz*t,cy=lerp(p.y,q.y,t),inv=1/Math.sqrt(l2);
+  const cx=p.x+sx*t,cz=p.z+sz*t,inv=1/Math.sqrt(l2);
   const d=(x-cx)*(-sz*inv)+(z-cz)*(sx*inv),ad=Math.abs(d);
+  const cy=roadSurfaceY(i,t);
   let y;
   if(ad<3.6) y=cy;
-  else if(ad<4.4) y=lerp(cy,cy-0.08,(ad-3.6)/0.8);
   else if(biome.id==='coastal'&&d< -27){
     // The seaward side has no terrain mesh. Keep its collision surface flat
     // at sea level instead of sampling hidden procedural coastal terrain.
     y=cy+0.025;
-  }else{y=meshY(i,t,d);if(y===null)y=terrY(ad,cy,x,z);}
+  }else{
+    // Shoulder: ease from the tarmac onto the terrain surface.
+    const k=smooth(3.6,7,ad),edge=cy-0.08*clamp((ad-3.6)/0.8,0,1);
+    let ground=k>0?terrainSurfaceY(x,z,i):edge;
+    if(ground===null)ground=terrY(ad,cy,x,z);
+    y=lerp(edge,ground,k);
+  }
   return {y:y,d:d,i:i,t:t};
 }
 
@@ -777,13 +809,8 @@ function buildChunk(ci,lateralBand=null){
   }
   const nObj=B.id==='city'?8:B.id==='forest'?330:B.id==='hills'?145:B.id==='coastal'?170:B.id==='desert'?85:38;
   const objDMin=B.id==='city'?6.8:B.id==='forest'?7:8;
-  const objDSpan=B.id==='city'?2.5:Math.max(B.id==='hills'?860:870,terrainExtent-30);
+  const objDSpan=B.id==='city'?2.5:B.id==='hills'?860:870;
   const objPower=B.id==='forest'?1.15:B.id==='coastal'?1.25:B.id==='city'?1.1:1.5;
-  const lateralDensity=(count,dMin,dSpan,power)=>{
-    const near=clamp((WORLD_RADIUS-dMin)/dSpan,0,1);
-    return count*Math.pow(near,1/power)/Math.max(1,2*WORLD_RADIUS);
-  };
-  const objCount=decorationOnly?Math.max(1,Math.round(lateralDensity(nObj,objDMin,objDSpan,objPower)*(lateralBand.max-lateralBand.min))):nObj;
   // Check the whole footprint against nearby road segments, not just the
   // lateral offset at the spawn point (curves and large clusters can overlap).
   const roadClear=(x,z,radius,margin=4.5)=>{
@@ -795,19 +822,40 @@ function buildChunk(ci,lateralBand=null){
     }
     return true;
   };
-  const placeAt=(dMin,dSpan,pw,forcedSide=0)=>{
+  /* Scenery is laid out in fixed 40 m wide lateral cells, each with its own random stream, so a cell
+     looks the same whether it was built with its chunk or added later as the driver wandered sideways.
+     (Adding it in thin strips that reused one stream drew the same objects again and again in straight lines.) */
+  const biomeNo={hills:1,forest:2,desert:3,snow:4,coastal:5,city:6}[B.id]||0;
+  const winLo=decorationOnly?lateralBand.min:PLAYER_LATERAL-WORLD_RADIUS,winHi=decorationOnly?lateralBand.max:PLAYER_LATERAL+WORLD_RADIUS;
+  const CELL=40;
+  const scatter=(layer,count,dMin,dSpan,pw,forcedSide,emit)=>{
+    const F=d=>Math.pow(clamp((d-dMin)/dSpan,0,1),1/pw);
+    const perSide=forcedSide?count:count/2;
+    // Far out the near-road falloff would leave bare ground, so hold the density found 150 m from the road.
+    const floorRho=B.id==='city'?0:perSide*Math.pow((150-dMin)/dSpan,1/pw-1)/(pw*dSpan);
+    for(let c=Math.floor(winLo/CELL);c<=Math.floor(winHi/CELL);c++){
+      const side=c<0?-1:1;
+      if(forcedSide&&side!==forcedSide)continue;
+      const a=Math.max(dMin,side>0?c*CELL:-(c+1)*CELL),b=(side>0?c+1:-c)*CELL;
+      if(b<=a)continue;
+      const cellRnd=mulberry32(Math.imul(ci+4099,73856093)^Math.imul(c+8191,19349663)^Math.imul(layer*8+biomeNo,83492791));
+      const falloff=perSide*(F(b)-F(a)),even=floorRho*(b-a),n=Math.floor(Math.max(falloff,even)+cellRnd());
+      for(let j=0;j<n;j++){
+        const rnd=mulberry32((cellRnd()*4294967296)|0);
+        const u=rnd();
+        const ad=falloff>=even?dMin+Math.pow(F(a)+u*(F(b)-F(a)),pw)*dSpan:a+u*(b-a);
+        const P=placeAt(side*ad,rnd);
+        if(P.d<winLo||P.d>=winHi||P.keep<0)continue;
+        emit(P,rnd);
+      }
+    }
+  };
+  const placeAt=(d,rnd)=>{
     const rr=rnd()*N,ri=Math.floor(rr),fr=rr-ri;
     const p=pts[i0+ri],q=pts[i0+ri+1];
-    let d;
-    if(decorationOnly){
-      const bandMin=forcedSide>0?Math.max(0,lateralBand.min):forcedSide<0?lateralBand.min:lateralBand.min;
-      const bandMax=forcedSide<0?Math.min(0,lateralBand.max):lateralBand.max;
-      d=bandMax>bandMin?lerp(bandMin,bandMax,rnd()): (forcedSide||1)*(dMin+Math.pow(rnd(),pw)*dSpan);
-    }else{
-      const side=forcedSide||(rnd()<0.5?-1:1);
-      d=side*(dMin+Math.pow(rnd(),pw)*dSpan);
-    }
-    const side=forcedSide||(d<0?-1:1);
+    // Road-relative offsets crowd together on the inside of a bend (and cross over beyond its centre):
+    // thin them out there so they do not pile into streaks.
+    const keep=clamp(1+lerp(p.k,q.k,fr)*d,0,1)-rnd();
     const bx=lerp(p.x,q.x,fr),bz=lerp(p.z,q.z,fr),by=lerp(p.y,q.y,fr),hh=lerp(p.h,q.h,fr);
     const x=bx+(-Math.cos(hh))*d,z=bz+Math.sin(hh)*d;
     // Sample the same triangulated terrain grid used by the visible ground.
@@ -822,15 +870,14 @@ function buildChunk(ci,lateralBand=null){
     };
     const y00=vertexY(p,da),y01=vertexY(p,db),y10=vertexY(q,da),y11=vertexY(q,db);
     const y0=lerp(y00,y01,u),y1=lerp(y10,y11,u);
-    return {x:x,z:z,y:lerp(y0,y1,fr),d:d};
+    return {x:x,z:z,y:lerp(y0,y1,fr),d:d,keep:keep};
   };
-  for(let n=0;n<objCount;n++){
-    const P=B.id==='city'?placeAt(6.8,2.5,1.1):(B.id==='forest'?placeAt(7,Math.max(870,terrainExtent-30),1.15):B.id==='hills'?placeAt(8,Math.max(860,terrainExtent-30),1.5):B.id==='coastal'?placeAt(8,Math.max(870,terrainExtent-30),1.25,1):placeAt(8,Math.max(870,terrainExtent-30),1.5)),x=P.x,z=P.z,y=P.y;
-    if(decorationOnly?!inBand(P.d):Math.abs(P.d-PLAYER_LATERAL)>WORLD_RADIUS)continue;
+  const emitObject=(P,rnd)=>{
+    const x=P.x,z=P.z,y=P.y;
     const sc=0.8+rnd()*1.1,yaw=rnd()*6.28,kind=rnd();
     // Rock clusters extend beyond their central boulder; reserve their full
     // footprint, including satellite rocks and foliage.
-    if(!roadClear(x,z,8))continue;
+    if(!roadClear(x,z,8))return;
     if(B.id==='city'){
       treeBroad(D,x,y,z,0.82+rnd()*0.24,yaw,rnd,false);
       obs.push({x:x,z:z,r:1.1,k:'tree',s:0.95,yaw:yaw});
@@ -862,7 +909,8 @@ function buildChunk(ci,lateralBand=null){
         obs.push({x:x,z:z,r:0.42*sc,k:"cactus",s:sc,yaw:yaw});
       }else{const bs=(2+rnd()*4)*sc,rh=(1+rnd()*2.2)*sc;rockCluster(D,x,y,z,bs,rh,yaw,rnd()<0.5?[0.71,0.51,0.35]:[0.60,0.42,0.28],rnd);obs.push({x:x,z:z,r:bs*0.5,k:"rock",b:bs,h:rh,yaw:yaw});}
     }
-  }
+  };
+  scatter(0,nObj,objDMin,objDSpan,objPower,B.id==='coastal'?1:0,emitObject);
   const cityGlow={p:[],c:[],n:[]};
   if(B.id==='city'){
     const facades=[C(0xb8b3a9),C(0xaaaeb0),C(0xd0c7b8),C(0x87969b),C(0xc4b7a5),C(0x9eaaa7)];
@@ -967,6 +1015,7 @@ function buildChunk(ci,lateralBand=null){
         const p=pts[i0+r],q=pts[i0+r+1],t=0.25+rnd()*0.5,hh=lerp(p.h,q.h,t);
         const bx=lerp(p.x,q.x,t),bz=lerp(p.z,q.z,t),baseY=lerp(p.y,q.y,t)-0.06;
         for(const side of [-1,1]){
+          const rnd=mulberry32(Math.imul(ci+4099,73856093)^Math.imul(ring*64+r*2+(side>0?1:0),19349663));
           const w=9+rnd()*10,d=9+rnd()*12,off=side*(ring+rnd()*12);
           if(decorationOnly&&!inBand(off))continue;
           const x=bx-Math.cos(hh)*off,z=bz+Math.sin(hh)*off;
@@ -1025,13 +1074,10 @@ function buildChunk(ci,lateralBand=null){
   // v7.0: ground cover close to the road: grass / scrub tufts, flowers, bushes
   const nCov=B.id==='city'?0:B.id==='forest'?1250:B.id==='desert'?260:B.id==='coastal'?360:220;
   const covDMin=B.id==='forest'?5.5:5.8;
-  const covDSpan=Math.max(850,terrainExtent-30);
   const covPower=B.id==='forest'?1.15:B.id==='coastal'?1.25:1.4;
-  const covCount=decorationOnly?Math.max(1,Math.round(lateralDensity(nCov,covDMin,covDSpan,covPower)*(lateralBand.max-lateralBand.min))):nCov;
-  for(let n=0;n<covCount;n++){
-    const P=B.id==='forest'?placeAt(5.5,Math.max(850,terrainExtent-30),1.15):B.id==='coastal'?placeAt(5.8,Math.max(850,terrainExtent-30),1.25,1):placeAt(5.8,Math.max(850,terrainExtent-30),1.4),k=rnd(),sc=0.7+rnd()*0.9;
-    if(decorationOnly?!inBand(P.d):Math.abs(P.d)>WORLD_RADIUS)continue;
-    if(!roadClear(P.x,P.z,sc*1.5))continue;
+  const emitCover=(P,rnd)=>{
+    const k=rnd(),sc=0.7+rnd()*0.9;
+    if(!roadClear(P.x,P.z,sc*1.5))return;
     if(B.id==='forest'){
       if(k<0.48)grassTuft(D,P.x,P.y,P.z,sc*0.9,rnd,[0.20,0.36,0.16]);
       else if(k<0.82){bushGrp(D,P.x,P.y,P.z,sc*1.05,rnd,[0.13,0.31,0.12]);deco.push({x:P.x,z:P.z,s:sc,yaw:0,k:'bush'});}
@@ -1051,7 +1097,8 @@ function buildChunk(ci,lateralBand=null){
       if(k<0.5)grassTuft(D,P.x,P.y,P.z,sc,rnd,[0.62,0.60,0.52]);
       else{bushGrp(D,P.x,P.y,P.z,sc*0.8,rnd,[0.78,0.84,0.90]);deco.push({x:P.x,z:P.z,s:sc*0.8,yaw:0,k:'bush'});}
     }
-  }
+  };
+  scatter(1,nCov,covDMin,850,covPower,B.id==='coastal'?1:0,emitCover);
   if(D.p.length) meshes.push(makeMesh(new Float32Array(D.p),new Float32Array(D.c),decorMat,true,true,null,new Float32Array(D.n)));
   if(B.id==='city'&&cityGlow.p.length){const glow=makeMesh(new Float32Array(cityGlow.p),new Float32Array(cityGlow.c),CITY_GLOW_MAT,false,false,null,new Float32Array(cityGlow.n));glow.userData.shared=true;meshes.push(glow);}
   const postSets=[];
@@ -2421,6 +2468,13 @@ function setBiome(id){
   // If the opt-in renderer is enabled, setBiome above restarts it with the new biome prompt.
 }
 document.querySelectorAll('#biomeSeg button').forEach(b=>b.addEventListener('click',()=>setBiome(b.dataset.b)));
+// Start at 23:30 when the browser is in dark mode and 11:30 when it is light. Follows a live
+// theme change too, until the driver picks a time of their own.
+const darkQuery=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+let todChosen=false;
+function syncStartTime(){if(todChosen||todAuto)return;tod=darkQuery&&darkQuery.matches?23.5:11.5;$('tod').value=tod;}
+syncStartTime();darkQuery?.addEventListener?.('change',syncStartTime);
+['tod','tDay','tSun','tNight','cycle'].forEach(id=>{const e=$(id);for(const t of ['input','change','click'])e.addEventListener(t,()=>{todChosen=true;});});
 $('tod').addEventListener('input',e=>{tod=parseFloat(e.target.value);});
 $('tDay').onclick=()=>{tod=11.5;$('tod').value=tod;};
 $('tSun').onclick=()=>{tod=17.7;$('tod').value=tod;};
@@ -3397,11 +3451,10 @@ function updateCar(dt){
   const yRt=groundAt(car.x+rx2*VC.hw,car.z+rz2*VC.hw,car.idx).y,yLt=groundAt(car.x-rx2*VC.hw,car.z-rz2*VC.hw,car.idx).y;
   // v3.2: vertical dynamics: lift-off over crests/bumps, ballistic flight, landing, spring-damper body
   {
-    const i0=g.i,tt=g.t,cm=(a,b,c,d,t)=>0.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
-    const ys=cm(pts[Math.max(i0-1,0)].y,pts[i0].y,pts[i0+1].y,pts[i0+2].y,tt),onRoad=Math.abs(g.d)<3.4;
-    if(car.pys===undefined||!(dt>0)){car.pys=ys;car.pvs=0;car.vy=0;car.air=false;car.sp=0;car.sv=0;car.pv=0;car.rv=0;car.pa=0;car.pav=0;car.ra=0;car.rav=0;car.y=g.y;}
+    const ys=g.y,onRoad=Math.abs(g.d)<3.4;
+    if(car.pys===undefined||!(dt>0)){car.pys=ys;car.pvs=0;car.ga=0;car.vy=0;car.air=false;car.sp=0;car.sv=0;car.pv=0;car.rv=0;car.pa=0;car.pav=0;car.ra=0;car.rav=0;car.y=g.y;}
     else{
-      const gvs=(ys-car.pys)/dt,gas=clamp((gvs-car.pvs)/dt,-30,30);car.pys=ys;car.pvs=gvs;
+      const gvs=(ys-car.pys)/dt;car.ga=lerp(car.ga||0,clamp((gvs-car.pvs)/dt,-30,30),1-Math.exp(-dt*18));const gas=car.ga;car.pys=ys;car.pvs=gvs;
       if(!car.air){
         car.y=g.y;
         if(onRoad&&car.vf>12&&gas<-GRAV*(1+0.35*clamp(car.vf/55,0,1))){car.air=true;car.vy=gvs*0.9;car.airT=0;}   // road falls away faster than gravity
@@ -4075,7 +4128,7 @@ document.querySelectorAll('#themeSeg button').forEach(b=>b.addEventListener('cli
 const clim={l:22,r:22};
 const R_=id=>$(id);
 const mediaTitle=document.querySelectorAll('.mTitle'),mediaSub=document.querySelectorAll('.mSub'),mediaScene=document.querySelectorAll('.mScene'),mediaProg=document.querySelectorAll('.mProg'),mediaPlay=document.querySelectorAll('.mPlay');
-const ICON_PAUSE='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',ICON_PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>';
+const ICON_PAUSE='<m3e-icon name="pause" variant="rounded" filled></m3e-icon>',ICON_PLAY='<m3e-icon name="play_arrow" variant="rounded" filled></m3e-icon>';
 let playIcon='';
 const fmt12=h=>{const hh=Math.floor(h)%24,mm=Math.floor((h-Math.floor(h))*60),ap=hh<12?'am':'pm';return ((hh%12)||12)+':'+(mm<10?'0':'')+mm+' '+ap;};
 const fmtDist=m=>UF===1?(m<950?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km'):(m*3.28084<500?Math.round(m*3.28084/10)*10+' ft':(m/1609.34).toFixed(1)+' mi');
@@ -4228,7 +4281,7 @@ function updateHUD(dt){
   mediaSub.forEach(e=>e.textContent=vl);mediaScene.forEach(e=>e.textContent=sc);$('profTxt').textContent=vl;
   mediaProg.forEach(e=>e.style.width=(tod/24*100).toFixed(1)+'%');
   const pi=$('mute').checked?ICON_PLAY:ICON_PAUSE;if(pi!==playIcon){playIcon=pi;mediaPlay.forEach(b=>b.innerHTML=pi);}
-  $('volWaves').style.opacity=$('mute').checked?0.2:1;
+  {const e=document.querySelector('#tbVol m3e-icon'),name=$('mute').checked?'volume_off':'volume_up';if(e&&e.getAttribute('name')!==name)e.setAttribute('name',name);}
   if(document.activeElement!==$('volRange'))$('volRange').value=$('vol').value;
   // The directions widget was removed; keep the map's biome label in sync.
   $('mapRoad').textContent=biome.name;

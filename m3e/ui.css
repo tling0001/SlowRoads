@@ -36,15 +36,28 @@ body.m3e .m3-body m3e-slider { width: 100%; flex: none; }
 body.m3e .m3-swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 body.m3e .m3-dot { display: block; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--md-sys-color-outline); }
 body.m3e .m3-color { flex: none; width: 40px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
+/* keyboard shortcuts: compact segmented list with keycaps that follow the theme */
+body.m3e m3e-list {
+  --m3e-list-item-container-color: var(--md-sys-color-surface-container-highest);
+  --m3e-list-item-one-line-height: 40px; --m3e-list-item-one-line-top-space: 4px; --m3e-list-item-one-line-bottom-space: 4px;
+  --m3e-list-item-font-size: 13px;
+}
+body.m3e #kbPanel .m3-body m3e-heading { color: var(--md-sys-color-primary); }
 body.m3e m3e-list .keys { display: flex; align-items: center; gap: 4px; }
-body.m3e m3e-list kbd { padding: 2px 8px; border-radius: var(--md-sys-shape-corner-small); background: var(--md-sys-color-surface-container-highest); font: 12px Inter, sans-serif; }
+body.m3e #kbPanel .keys i { font-style: normal; font-size: 11px; opacity: 1; color: var(--md-sys-color-on-surface-variant); }
+body.m3e #kbPanel kbd {
+  box-sizing: border-box; min-width: 26px; height: 26px; padding: 0 8px; margin: 0; font: 600 12px Inter, sans-serif;
+  color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface);
+  border: 1px solid var(--md-sys-color-outline); border-bottom-width: 2px;
+  border-radius: var(--md-sys-shape-corner-small); box-shadow: none;
+}
 body.m3e .m3-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
 
 /* ---------------- first-time setup ---------------- */
 body.m3e .m3-setup { padding: 0; width: min(480px, 100%); }
 body.m3e .m3-setup .m3-field { display: grid; grid-template-columns: 1fr auto; }
 body.m3e .m3-setup .m3-field m3e-slider { grid-column: 1 / -1; }
-body.m3e .m3-setup .sr-setup-vehicle-icon { font-size: 18px; }
+body.m3e .m3-setup .sr-setup-vehicle-icon { --m3e-icon-size: 18px; }
 
 /* ---------------- start screen ---------------- */
 body.m3e #start { color: var(--md-sys-color-on-surface); background: color-mix(in srgb, var(--md-sys-color-surface) 90%, transparent); }
@@ -87,7 +100,11 @@ body.m3e #chips { width: 420px; }
 body.m3e #lightStack { gap: 0; top: 80px; }
 body.m3e #tesla #sigBar { display: flex !important; width: max-content !important; height: auto !important; padding: 4px; gap: 0 !important; }
 body.m3e #tesla #tsTask > .grp:nth-last-child(2) { justify-self: end; }
-body.m3e #volPop m3e-slider { width: 160px; }
+/* volume popup: above every HUD widget and panel, raised so it does not blend into the card under it */
+body.m3e #tesla #volPop { z-index: 60; box-sizing: border-box; width: 248px; color: var(--md-sys-color-on-surface); }
+body.m3e #tesla #volPop > m3e-icon { flex: none; --m3e-icon-size: 20px; }
+body.m3e #tesla #volPop m3e-slider { flex: 1 1 0; width: auto; min-width: 0; }
+body.m3e #volPop .m3-surface { --m3e-filled-card-container-color: var(--md-sys-color-surface-container-highest); border-radius: var(--md-sys-shape-corner-medium); box-shadow: var(--md-sys-elevation-level3); }
 body.m3e .mBar m3e-linear-progress-indicator { display: block; width: 100%; }
 @media (max-width: 700px) { body.m3e #m3Fps { display: none; } }
 /* phones: the gear group is wider than the classic letters, so it sits under the top bar */
@@ -142,3 +159,29 @@ body.m3e .m3-pedal-fill { position: absolute; left: 0; right: 0; bottom: 0; heig
 body.m3e .srPedal.brake .m3-pedal-fill { background: var(--md-sys-color-error-container); }
 body.m3e .srPedal.accel .m3-pedal-fill { background: var(--md-sys-color-primary-container); }
 body.m3e .srPedal span { text-shadow: none; }
+
+/* ---------------- icons (@m3e/icons) ---------------- */
+body.m3e #tsLock m3e-icon, body.m3e #tsProfile m3e-icon { --m3e-icon-size: 20px; }
+body.m3e #lblPwr m3e-icon { --m3e-icon-size: 20px; }
+body.m3e .mSrc m3e-icon { --m3e-icon-size: 11px; }
+body.m3e :is(#chipCruise, #chipMax) m3e-icon { --m3e-icon-size: 15px; }
+body.m3e :is([data-for=beltDr]:not([selected]), [data-for$=Haz]) m3e-icon { color: var(--md-sys-color-error); }
+
+/* ---------------- RPM / power ring ---------------- */
+body.m3e #tesla #m3Tach {
+  position: absolute; left: 28px; bottom: 92px; width: 156px; height: 156px; z-index: 3; border-radius: 50%;
+  display: grid; place-items: center; color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface-container); box-shadow: var(--md-sys-elevation-level2);
+  --m3e-circular-wavy-progress-indicator-diameter: 140px; --m3e-circular-progress-indicator-thickness: 8px;
+}
+body.m3e #m3Tach > * { grid-area: 1 / 1; }
+body.m3e #m3Tach.redline { --m3e-progress-indicator-color: var(--md-sys-color-error); }
+body.m3e .m3-tach-text { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1; }
+body.m3e .m3-tach-text b { font: 600 32px/1 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+body.m3e .m3-tach-text small { font-size: 9px; letter-spacing: .08em; color: var(--md-sys-color-on-surface-variant); }
+body.m3e .m3-tach-gear { min-width: 28px; margin-top: 4px; padding: 4px 8px; border-radius: 999px; text-align: center; font: 600 12px Inter, sans-serif; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+@media (max-height: 660px) {
+  body.m3e #tesla #m3Tach { width: 120px; height: 120px; --m3e-circular-wavy-progress-indicator-diameter: 108px; }
+  body.m3e .m3-tach-text b { font-size: 24px; }
+}
+body.m3e.tilt-mode #tesla #m3Tach { display: none; }
