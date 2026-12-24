@@ -69,6 +69,8 @@ body.m3e #tesla :is(m3e-button, m3e-icon-button, m3e-button-group, m3e-filter-ch
 body.m3e :is(m3e-icon-button, m3e-assist-chip, m3e-filter-chip, m3e-button) svg:not([slot]) { width: 1.5rem; height: 1.5rem; }
 body.m3e :is(m3e-icon-button[size=extra-small]) svg { width: 1.25rem; height: 1.25rem; }
 body.m3e #tsTask .tile { display: contents; }
+/* the classic menu icon is drawn in fixed white; follow the button colour */
+body.m3e [data-for=menuBtn] svg { stroke: currentColor; }
 /* warning colours use the M3 error role */
 body.m3e :is([data-for=beltDr]:not([selected]), [data-for$=Haz]) svg { color: var(--md-sys-color-error); }
 
