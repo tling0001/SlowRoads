@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-require('./m3e/build.js');   // keep the experimental page in step with index.html
+require('./m3e/build.js');   // generate index.html (M3E, the default) from classic.html
 
 const distDirectory = path.join(__dirname, 'dist');
 fs.mkdirSync(distDirectory, { recursive: true });
@@ -12,6 +12,7 @@ fs.mkdirSync(distDirectory, { recursive: true });
 for (const file of [
   'assets/slowroads-icon.svg',
   'index.html',
+  'classic.html',
   'style.css',
   'app.js',
   'renderer-bootstrap.js',

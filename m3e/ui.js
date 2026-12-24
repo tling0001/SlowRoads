@@ -339,7 +339,7 @@ function startScreen() {
   const link = $('ghLink');
   replace(link, act('m3e-icon-button', { id: 'm3Gh', variant: 'outlined', size: 'small', href: link.href, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'SlowRoads on GitHub' },
     link.querySelector('svg').cloneNode(true)));
-  $('start').append(act('m3e-button', { class: 'm3-exit', variant: 'text', size: 'extra-small', href: '../' }, 'Classic interface'));
+  $('start').append(act('m3e-button', { class: 'm3-exit', variant: 'text', size: 'extra-small', href: 'classic.html' }, 'Classic interface'));
 }
 
 function gearSelector() {

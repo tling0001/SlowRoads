@@ -49,6 +49,21 @@ if(window.__SLOWROADS_WEBGPU_ACTIVE){
   renderer.outputColorSpace=THREE.SRGBColorSpace;
 }
 
+// "Computed radius is NaN": zero the bad values so the mesh still has usable bounds, and report which geometry it was.
+(function(){
+  const proto=THREE.BufferGeometry&&THREE.BufferGeometry.prototype;if(!proto)return;
+  const compute=proto.computeBoundingSphere;let reported=0;
+  proto.computeBoundingSphere=function(){
+    const position=this.attributes&&this.attributes.position,a=position&&position.array;let bad=0;
+    if(a)for(let i=0;i<a.length;i++)if(!Number.isFinite(a[i])){a[i]=0;bad++;}
+    if(bad){
+      position.needsUpdate=true;
+      if(reported++<4)console.warn('[SlowRoads] NaN geometry: '+bad+' bad values, '+a.length/3+' vertices, attributes '+Object.keys(this.attributes).join(',')+'\n'+new Error().stack);
+    }
+    return compute.call(this);
+  };
+})();
+
 const scene=new THREE.Scene();
 scene.fog=new THREE.FogExp2(0xbfe0f5,0.0032);
 scene.background=new THREE.Color(0xbfe0f5);
@@ -190,7 +205,8 @@ function groundAt(x,z,hint){
 /* =====================================================================
    Chunk geometry
    ===================================================================== */
-let OFFS=[-900,-700,-520,-380,-280,-200,-140,-95,-60,-42,-28,-18,-11,-7,-4.4,-3.4,0,3.4,4.4,7,11,18,28,42,60,95,140,200,280,380,520,700,900];
+const OFFS_SIDE=[3.4,4.4,7,9,11,14,18,23,28,35,42,51,60,72,83,95,110,125,140,160,180,200,225,250,280,310,345,380,425,470,520,580,640,700,800,900];
+let OFFS=[...OFFS_SIDE.map(d=>-d).reverse(),0,...OFFS_SIDE];
 let WORLD_RADIUS=250;
 let PLAYER_LATERAL=0;
 let terrainExtent=900;
@@ -647,41 +663,51 @@ function buildChunk(ci,lateralBand=null){
   const decorationOnly=!!lateralBand;
   const B=biome,i0=ci*N;ensurePoints(i0+N+4);
   const inBand=d=>!lateralBand||(d>=lateralBand.min&&d<=lateralBand.max);
-  const rows=N+1,cols=OFFS.length;
+  // One extra row at each end, so the normals on a chunk's edge match its neighbour's.
+  const rows=N+3,cols=OFFS.length;
   const VX=new Float32Array(rows*cols),VY=new Float32Array(rows*cols),VZ=new Float32Array(rows*cols);
   for(let r=0;r<rows;r++){
-    const p=pts[i0+r],rx=-Math.cos(p.h),rz=Math.sin(p.h);
+    const p=pts[Math.max(0,i0+r-1)],rx=-Math.cos(p.h),rz=Math.sin(p.h);
     for(let c=0;c<cols;c++){
       const d=OFFS[c],x=p.x+rx*d,z=p.z+rz*d,k=r*cols+c;
       VX[k]=x;VZ[k]=z;
       VY[k]=B.id==='coastal'&&d< -27?p.y-0.32:terrY(Math.abs(d),p.y,x,z);
     }
   }
-  const quads=N*(cols-1),tp=new Float32Array(quads*18),tc=new Float32Array(quads*18);
+  // Smooth shading: one normal and one colour per grid point, shared by the triangles around it.
+  const VN=new Float32Array(rows*cols*3),VC3=new Float32Array(rows*cols*3);
+  for(let r=1;r<=N+1;r++){
+    const p=pts[i0+r-1];
+    for(let c=0;c<cols;c++){
+      const k=r*cols+c,w=r*cols+Math.max(0,c-1),e=r*cols+Math.min(cols-1,c+1),s=k-cols,n=k+cols;
+      const ax=VX[e]-VX[w],ay=VY[e]-VY[w],az=VZ[e]-VZ[w],bx=VX[n]-VX[s],by=VY[n]-VY[s],bz=VZ[n]-VZ[s];
+      // Same orientation as the triangle winding (the double-sided material relies on that).
+      const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,l=Math.hypot(nx,ny,nz);
+      VN[k*3]=l?nx/l:0;VN[k*3+1]=l?ny/l:1;VN[k*3+2]=l?nz/l:0;
+      const jv=Math.sin(VX[k]*12.9898+VZ[k]*78.233)*43758.5453;
+      quadColor(tmpC,VY[k]-p.y,noise2(VX[k]*0.015,VZ[k]*0.015),Math.abs(OFFS[c]),(jv-Math.floor(jv)-0.5)*0.5);
+      VC3[k*3]=tmpC.r;VC3[k*3+1]=tmpC.g;VC3[k*3+2]=tmpC.b;
+    }
+  }
+  const quads=N*(cols-1),tp=new Float32Array(quads*18),tc=new Float32Array(quads*18),tn=new Float32Array(quads*18);
   let o=0;
-  for(let r=0;r<N;r++){
+  for(let r=1;r<=N;r++){
     for(let c=0;c<cols-1;c++){
       const a=r*cols+c,b=a+1,cc=(r+1)*cols+c+1,dd=(r+1)*cols+c;
-      const mx=(VX[a]+VX[b]+VX[cc]+VX[dd])/4,mz=(VZ[a]+VZ[b]+VZ[cc]+VZ[dd])/4,my=(VY[a]+VY[b]+VY[cc]+VY[dd])/4;
-      const rel=my-pts[i0+r].y;
       const signedAd=(OFFS[c]+OFFS[c+1])*0.5;
       // The ocean is a separate surface. Do not draw the coastal terrain mesh over it;
       // even a small depth/height mismatch can hide the water and leave a brown land strip.
       if(B.id==='coastal'&&signedAd< -27)continue;
-      const ad=(Math.abs(OFFS[c])+Math.abs(OFFS[c+1]))/2;
-      const jv=Math.sin(mx*12.9898+mz*78.233)*43758.5453;const jit=(jv-Math.floor(jv))-0.5;
-      quadColor(tmpC,rel,noise2(mx*0.015,mz*0.015),ad,jit);
-      const idx=[a,b,cc,a,cc,dd];
-      for(let v=0;v<6;v++){
-        const k=idx[v];
+      for(const k of [a,b,cc,a,cc,dd]){
         tp[o]=VX[k];tp[o+1]=VY[k];tp[o+2]=VZ[k];
-        tc[o]=tmpC.r;tc[o+1]=tmpC.g;tc[o+2]=tmpC.b;o+=3;
+        for(let j=0;j<3;j++){tc[o+j]=VC3[k*3+j];tn[o+j]=VN[k*3+j];}
+        o+=3;
       }
     }
   }
   // Compact the buffers because coastal ocean-side terrain quads were intentionally omitted.
   const groundMaterial=terrainMat;
-  const meshes=decorationOnly?[]:[makeMesh(tp.subarray(0,o),tc.subarray(0,o),groundMaterial,false,true)];
+  const meshes=decorationOnly?[]:[makeMesh(tp.subarray(0,o),tc.subarray(0,o),groundMaterial,false,true,null,tn.subarray(0,o))];
 
   // road surface + lines
   const R={p:[],c:[],l:[]},L={p:[],c:[]},W={p:[],c:[],dir:[]},S={p:[],c:[]};
@@ -1671,7 +1697,7 @@ const VZ={ok:false,pk:1,tgt:1,rvA:0,yaw:0,pitch:0,idle:0,drag:false,of:0,ot:0,fT
   try{
     let cv=document.getElementById('vizCv');
     let rd=window.__SLOWROADS_RENDERER_MODE==='webgpu'
-      ?new THREE.WebGPURenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'low-power'})
+      ?new THREE.WebGPURenderer({canvas:cv,antialias:true,alpha:true})
       :new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'low-power'});
     rd.setPixelRatio(1);rd.setClearColor(0x000000,0);
     const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,1,0.3,420);
