@@ -2192,8 +2192,8 @@ function setTiltUI(message){
 /* Steering is proportional to the tilt: none at the calibrated position, full lock at the chosen maximum,
    and tilting further than that changes nothing. */
 const TILT_DEAD=1.5;   // degrees of hand shake to ignore
-let tiltMax=25;
-try{const v=Number(localStorage.getItem('slowroads.tiltMax'));if(v>=10&&v<=60)tiltMax=v;}catch(_){}
+let tiltMax=50;
+try{const v=Number(localStorage.getItem('slowroads.tiltMax'));if(v>=10&&v<=90)tiltMax=v;}catch(_){}
 // Left/right tilt of the screen in degrees, from where gravity points. The raw beta / gamma angles stop
 // following the hands once the phone is held upright; this works flat, upright and anywhere between.
 function screenTilt(beta,gamma,angle){
@@ -3611,6 +3611,52 @@ function updateOrbit(dt){
     camera.lookAt(camState.look.clone().lerp(pv,clamp(Math.hypot(orb.yaw,orb.pitch)*3,0,1)));
   }else{camera.rotateY(orb.yaw);camera.rotateX(orb.pitch);}   // hood / interior: look around
 }
+/* Narrow screens: when the chase-view car cannot fit between the bottom widgets (or pedals) on each side,
+   shift the picture up (a lens shift, so the perspective is unchanged) and pull back a little, so the car
+   sits above them. The car's screen box comes from the standing chase camera, not the live one, so
+   steering, speed and drifting do not make the view wobble. */
+const FIT_WIDGETS='#m3Tach,#gTach,#srTouchPad,#srTiltPedals .srPedal,#tsScreen2,#musicCard';
+const viewFit={s:0,f:1,ts:0,tf:1,wait:0};   // s: shift as a fraction of screen height, f: extra zoom-out
+function carScreenBox(W,H){
+  const dist=5.8+VC.camD,hgt=2.4+VC.camH,pitch=Math.atan2(hgt-1.2-VC.lookY,dist+9);
+  const c=Math.cos(pitch),s=Math.sin(pitch),t=Math.tan(33*Math.PI/180)/zoomT,roof=shownVeh==='truck'?2.7:1.5;
+  let top=Infinity,bottom=-Infinity,half=0;   // offsets from the screen centre, in pixels
+  for(const z of [-VC.cl,VC.cl])for(const y of [0,roof]){
+    const d=dist+z,fwd=d*c+(hgt-y)*s,down=(hgt-y)*c-d*s;
+    const py=down/fwd/t*H/2;top=Math.min(top,py);bottom=Math.max(bottom,py);
+    half=Math.max(half,VC.cw/fwd/t*H/2);
+  }
+  return {top,bottom,half};
+}
+function measureViewFit(){
+  viewFit.ts=0;viewFit.tf=1;
+  if(camMode!==0||scrMode!=='drive'||!started)return;
+  const W=innerWidth,H=innerHeight,box=carScreenBox(W,H);
+  let edge=Infinity;   // top of the highest bottom widget that is in the car's way
+  for(const el of document.querySelectorAll(FIT_WIDGETS)){
+    if(el.checkVisibility&&!el.checkVisibility({opacityProperty:true,visibilityProperty:true}))continue;
+    const r=el.getBoundingClientRect();
+    if(!r.width||!r.height||r.top<H*0.4)continue;
+    if(r.right>W/2-box.half+8&&r.left<W/2+box.half-8)edge=Math.min(edge,r.top);
+  }
+  if(edge-8>=H/2+box.bottom)return;   // it fits between them, or they are all below it
+  const target=Math.max(edge-8,H*0.45);
+  // pull back only as far as needed to keep the roof below the top controls, and always a touch
+  const f=clamp((target-H*0.3)/(box.bottom-box.top),0.7,0.9);
+  viewFit.tf=f;viewFit.ts=clamp((H/2+box.bottom*f-target)/H,0,0.3);
+}
+function applyViewFit(dt){
+  viewFit.wait-=dt;
+  // the joystick jumps to the finger while it is in use, so keep the last result until it is let go
+  if(viewFit.wait<=0&&touchPointer===null){viewFit.wait=0.25;measureViewFit();}
+  const k=Math.min(1,dt*4);
+  viewFit.s+=(viewFit.ts-viewFit.s)*k;viewFit.f+=(viewFit.tf-viewFit.f)*k;
+  if(Math.abs(viewFit.ts-viewFit.s)<0.001)viewFit.s=viewFit.ts;
+  if(Math.abs(viewFit.tf-viewFit.f)<0.001)viewFit.f=viewFit.tf;
+  const W=innerWidth,H=innerHeight;
+  if(viewFit.s>0){camera.setViewOffset(W,H,0,viewFit.s*H,W,H);viewFit.on=true;}
+  else if(viewFit.on){camera.clearViewOffset();viewFit.on=false;}
+}
 function updateCamera(dt){
   const sp=Math.abs(car.vf);
   const nt=camMode===2?0.2:0.6;if(camera.near!==nt){camera.near=nt;camera.updateProjectionMatrix();}
@@ -3651,8 +3697,10 @@ function updateCamera(dt){
   camState.init=true;
   fovT+=4*boostK;
   if(Math.abs(camera.fov-fovT)>0.01){camera.fov=lerp(camera.fov,fovT,Math.min(1,dt*3));camera.updateProjectionMatrix();}
-  if(camera.zoom!==zoomT){   // v3.3 zoom control: smooth optical zoom, works in every camera view
-    camera.zoom=Math.abs(camera.zoom-zoomT)<0.002?zoomT:lerp(camera.zoom,zoomT,Math.min(1,dt*9));
+  applyViewFit(dt);
+  const zoomTo=zoomT*viewFit.f;
+  if(camera.zoom!==zoomTo){   // v3.3 zoom control: smooth optical zoom, works in every camera view
+    camera.zoom=Math.abs(camera.zoom-zoomTo)<0.002?zoomTo:lerp(camera.zoom,zoomTo,Math.min(1,dt*9));
     camera.updateProjectionMatrix();
   }
   const cv=_sv2.copy(camera.position).sub(prevCam).divideScalar(Math.max(dt,1e-3));
@@ -4651,7 +4699,7 @@ function savedGraphicsQuality(levels){
       renderer.outputColorSpace=THREE.SRGBColorSpace;
       if(kind==='depth'){scene.background=null;renderer.setClearColor(0xffffff,1);}
       else if(kind==='normal'){scene.background=null;renderer.setClearColor(0x808080,1);}
-      camera.aspect=GBW/GBH;camera.updateProjectionMatrix();
+      camera.clearViewOffset();camera.aspect=GBW/GBH;camera.updateProjectionMatrix();   // the next frame puts any view shift back
       renderer.setRenderTarget(target);renderer.autoClear=true;renderer.clear(true,true,true);
       renderer.render(scene,camera);
       const rgba=new Uint8Array(GBW*GBH*4);

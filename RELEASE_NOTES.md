@@ -12,7 +12,7 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 - The interface is now built with [M3E](https://github.com/matraic/m3e) (`@m3e/web` 2.15.1) and is the only actively maintained version. It ships inside the project, so no CDN or install step is needed for it.
 - Rebuild the start screen, taskbar, lights and turn signals, media controls, zoom, gear selector, status chips (including "FSD disengaged"), the Settings, Vehicle, Tuning, Graphics and Shortcuts panels, and first-time setup with M3E components.
 - Use the `@m3e/icons` 2.15.1 icons for most controls. The headlight, self-driving steering wheel and GitHub icons stay custom.
-- Show RPM and power on a wavy M3E circular progress ring that turns red at the redline and now starts and ends at the bottom.
+- Show RPM and power on a wavy M3E circular progress ring that turns red at the redline and now starts and ends at the bottom. The ring stays the same size as the classic dial, except on very short screens such as landscape phones.
 - Show connected button groups that follow the game state, such as Day, Sunset and Night.
 - Follow the Dark, Auto and Light interface theme with standard M3 colour roles, button shapes and outlines.
 - Show the off-road and wrong-way warnings as a solid red card with white text and a white **R** button, on one line wherever it fits.
@@ -30,9 +30,12 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 - Old `/m3e/` links redirect to the main page.
 
 ### Tilt steering
-- Steering is proportional to how far you tilt, reaching full lock at a maximum you can set (10° to 60°, default 25°) under **Settings → Driving controls**. Tilting past the maximum does not turn more sharply.
+- Steering is proportional to how far you tilt, reaching full lock at a maximum you can set (10° to 90°, default 50°) under **Settings → Driving controls**. Tilting past the maximum does not turn more sharply.
 - Read the tilt from the direction of gravity, so it works with the phone held flat or upright.
 - Recalibrate when the screen changes orientation.
+
+### Narrow screens
+- When the car cannot fit between the widgets or Tilt pedals on each side, the chase view shifts it up and pulls back slightly so it sits above them. Wider screens are unchanged.
 
 ### Driving and world
 - Ride a smooth curve over terrain and road segments instead of following each flat triangle, cutting simulated vertical jolts by about 75%.
