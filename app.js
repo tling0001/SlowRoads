@@ -540,6 +540,23 @@ function makeMesh(pos,col,mat,cast,receive,lat,nrm,coastDir){
   scene.add(m);return m;
 }
 
+/* Guard rail: the long horizontal bar only (the posts are built separately). A rounded cross-section with smooth
+   normals, finished in the same clear-coated metallic paint as the car body. */
+const RAIL_PROFILE=(()=>{const hw=0.06,hh=0.13,r=0.052,o=[];   // [lateral, up, normal lateral, normal up]
+  [[1,1,0],[-1,1,1],[-1,-1,2],[1,-1,3]].forEach(([sx,sy,k])=>{for(let j=0;j<=4;j++){const a=(k+j/4)*Math.PI/2,c=Math.cos(a),s=Math.sin(a);o.push([sx*(hw-r)+r*c,sy*(hh-r)+r*s,c,s]);}});
+  return o;})();
+const railMat=new THREE.MeshPhysicalMaterial({color:0xc4cad0,metalness:0.62,roughness:0.34,clearcoat:1,clearcoatRoughness:0.025,envMapIntensity:1.2});
+function addRail(D,a,ah,b,bh,capA,capB){
+  const ring=(e,h)=>{const rx=-Math.cos(h),rz=Math.sin(h);return RAIL_PROFILE.map(([l,u,nl,nu])=>({p:[e[0]+rx*l,e[1]+u,e[2]+rz*l],n:[rx*nl,nu,rz*nl]}));};
+  const A=ring(a,ah),B=ring(b,bh),put=v=>{D.p.push(...v.p);D.n.push(...v.n);};
+  for(let i=0;i<A.length;i++){const j=(i+1)%A.length;[A[i],B[i],B[j],A[i],B[j],A[j]].forEach(put);}
+  const len=Math.hypot(b[0]-a[0],b[2]-a[2])||1,dx=(b[0]-a[0])/len,dz=(b[2]-a[2])/len;
+  const cap=(R,c,sign)=>{const n=[dx*sign,0,dz*sign];for(let i=0;i<R.length;i++){const j=(i+1)%R.length,u={p:R[i].p,n},v={p:R[j].p,n};
+    (sign>0?[{p:c,n},v,u]:[{p:c,n},u,v]).forEach(put);}};
+  if(capA)cap(A,a,-1);
+  if(capB)cap(B,b,1);
+}
+
 const knocked=new Set();
 function railOn(i){return biome.id!=='city'&&noise2(i*0.004,77)>0.25;}
 function makePostGeo(capHex){
@@ -834,7 +851,7 @@ function buildChunk(ci,lateralBand=null){
   }
 
   // decor: posts, rails, vegetation, rocks
-  const obs=[],deco=[],D={p:[],c:[],n:[]},rnd=mulberry32(ci*92821+17+({hills:1,forest:2,desert:3,snow:4,coastal:5,city:6}[B.id]||0));
+  const obs=[],deco=[],D={p:[],c:[],n:[]},railD={p:[],n:[]},rnd=mulberry32(ci*92821+17+({hills:1,forest:2,desert:3,snow:4,coastal:5,city:6}[B.id]||0));
   const postItems=[];
   const PD=5.2;
   if(!decorationOnly)for(let r=0;r<N;r+=2){
@@ -845,7 +862,7 @@ function buildChunk(ci,lateralBand=null){
       {const key=gi*2+(side>0?1:0);if(B.id!=='city'&&!knocked.has(key))postItems.push({x:px,y:py,z:pz,h:p.h,side:side,key:key,rail:railOn(gi)});}
       if(railOn(gi)){
         const qx=q.x+(-Math.cos(q.h))*d,qz=q.z+Math.sin(q.h)*d,qy=terrY(PD,q.y,qx,qz);
-        addBeam(D,px,py+0.6,pz,qx,qy+0.6,qz,0.07,0.24,C(0xc4cad0));
+        addRail(railD,[px,py+0.6,pz],p.h,[qx,qy+0.6,qz],q.h,!railOn(gi-2),!railOn(gi+2));
       }
     }
   }
@@ -1142,6 +1159,7 @@ function buildChunk(ci,lateralBand=null){
   };
   scatter(1,nCov,covDMin,850,covPower,B.id==='coastal'?1:0,emitCover);
   if(D.p.length) meshes.push(makeMesh(new Float32Array(D.p),new Float32Array(D.c),decorMat,true,true,null,new Float32Array(D.n)));
+  if(railD.p.length)meshes.push(makeMesh(new Float32Array(railD.p),new Float32Array(railD.p.length).fill(1),railMat,true,true,null,new Float32Array(railD.n)));
   if(B.id==='city'&&cityGlow.p.length){const glow=makeMesh(new Float32Array(cityGlow.p),new Float32Array(cityGlow.c),CITY_GLOW_MAT,false,false,null,new Float32Array(cityGlow.n));glow.userData.shared=true;meshes.push(glow);}
   const postSets=[];
   if(!decorationOnly)for(const side of [-1,1]){
@@ -2187,13 +2205,20 @@ const tiltStatus=()=>document.getElementById('tiltStatus');
 function setTiltUI(message){
   const b=tiltButton(),s=tiltStatus();
   if(b){b.textContent=tiltEnabled?'Tilt enabled':'Enable tilt';b.classList.toggle('on',tiltEnabled);b.setAttribute('aria-pressed',String(tiltEnabled));}
-  if(s)s.textContent=message||(tiltEnabled?'Tilt left/right to steer. Use the left and right pedals to drive.':'Choose Tilt mode on a supported device to steer by tilting.');
+  if(s)s.textContent=message||(tiltEnabled?(motionKind==='rotate'?'Turn the phone like a wheel to steer. Use the pedals to drive.':'Tilt left/right to steer. Use the left and right pedals to drive.'):'Choose Tilt or Rotate on a supported device to steer by moving it.');
 }
 /* Steering is proportional to the tilt: none at the calibrated position, full lock at the chosen maximum,
    and tilting further than that changes nothing. */
 const TILT_DEAD=1.5;   // degrees of hand shake to ignore
-let tiltMax=50;
+let tiltMax=50,rotateMax=50;
 try{const v=Number(localStorage.getItem('slowroads.tiltMax'));if(v>=10&&v<=90)tiltMax=v;}catch(_){}
+try{const v=Number(localStorage.getItem('slowroads.rotateMax'));if(v>=10&&v<=90)rotateMax=v;}catch(_){}
+/* Two ways to steer with the motion sensor, sharing the pedals (inputMode stays 'tilt' for both):
+   'tilt'   - lean the phone so that one side is lower than the other (works lying flat or upright);
+   'rotate' - turn the phone like a steering wheel, in the plane of the screen (hold it fairly upright). */
+let motionKind='tilt';
+try{if(localStorage.getItem('slowroads.motionKind')==='rotate')motionKind='rotate';}catch(_){}
+function setMotionKind(kind){motionKind=kind;try{localStorage.setItem('slowroads.motionKind',kind);}catch(_){}}
 // Left/right tilt of the screen in degrees, from where gravity points. The raw beta / gamma angles stop
 // following the hands once the phone is held upright; this works flat, upright and anywhere between.
 function screenTilt(beta,gamma,angle){
@@ -2201,29 +2226,39 @@ function screenTilt(beta,gamma,angle){
   const right=angle===90?-gy:angle===180?-gx:angle===270?gy:gx;
   return Math.asin(clamp(right,-1,1))*180/Math.PI;
 }
+// Steering-wheel angle: the direction of gravity within the screen. null when the screen is too close to flat to tell.
+function screenRotation(beta,gamma,angle){
+  const b=beta*Math.PI/180,g=gamma*Math.PI/180,gx=Math.cos(b)*Math.sin(g),gy=-Math.sin(b);
+  const right=angle===90?-gy:angle===180?-gx:angle===270?gy:gx;
+  const down=angle===90?-gx:angle===180?gy:angle===270?gx:-gy;
+  return Math.hypot(right,down)<0.35?null:Math.atan2(right,down)*180/Math.PI;
+}
 function onDeviceOrientation(e){
   if(!tiltEnabled||!started||e.gamma==null||e.beta==null)return;
   const angle=(((screen.orientation&&screen.orientation.angle)||window.orientation||0)%360+360)%360;
-  const tilt=screenTilt(e.beta,e.gamma,angle);
+  const rot=motionKind==='rotate';
+  const tilt=(rot?screenRotation:screenTilt)(e.beta,e.gamma,angle);
+  if(tilt===null){tiltSteer*=0.8;return;}   // rotate mode with the phone lying flat: ease back to straight
   if(!Number.isFinite(tilt))return;
   // Calibrate on the first reading, and again if the screen is turned to another orientation.
   if(tiltNeutral===null||tiltNeutral.angle!==angle){
     tiltNeutral={tilt,angle};tiltSteer=0;
-    setTiltUI('Motion controls ready · tilt left/right to steer. Use the pedals to drive.');
+    setTiltUI(rot?'Motion controls ready · turn the phone like a wheel. Use the pedals to drive.':'Motion controls ready · tilt left/right to steer. Use the pedals to drive.');
     return;
   }
-  const delta=tilt-tiltNeutral.tilt;
-  const targetSteer=Math.sign(delta)*clamp((Math.abs(delta)-TILT_DEAD)/(tiltMax-TILT_DEAD),0,1);
+  let delta=tilt-tiltNeutral.tilt;
+  if(delta>180)delta-=360;else if(delta<-180)delta+=360;
+  const max=rot?rotateMax:tiltMax;
+  const targetSteer=Math.sign(delta)*clamp((Math.abs(delta)-TILT_DEAD)/(max-TILT_DEAD),0,1);
   tiltSteer+=(targetSteer-tiltSteer)*0.28;
   tiltDrive=0;
 }
-{
-  const slider=document.getElementById('tiltMax'),label=document.getElementById('tiltMaxVal');
-  if(slider){
-    const show=()=>{label.textContent=tiltMax+'°';};
-    slider.value=tiltMax;show();
-    slider.addEventListener('input',()=>{tiltMax=Number(slider.value);show();try{localStorage.setItem('slowroads.tiltMax',String(tiltMax));}catch(_){}});
-  }
+for(const [id,get,set] of [['tiltMax',()=>tiltMax,v=>{tiltMax=v;}],['rotateMax',()=>rotateMax,v=>{rotateMax=v;}]]){
+  const slider=document.getElementById(id),label=document.getElementById(id+'Val');
+  if(!slider)continue;
+  const show=()=>{label.textContent=get()+'°';};
+  slider.value=get();show();
+  slider.addEventListener('input',()=>{set(Number(slider.value));show();try{localStorage.setItem('slowroads.'+id,String(get()));}catch(_){}});
 }
 function stopTiltSteering(message){
   window.removeEventListener('deviceorientation',onDeviceOrientation);
@@ -2242,7 +2277,7 @@ async function enableTiltSteering(){
     tiltEnabled=true;tiltSteer=0;tiltDrive=0;tiltNeutral=null;
     setInputMode('tilt');
     window.addEventListener('deviceorientation',onDeviceOrientation,{passive:true});
-    setTiltUI('Tilt mode enabled · tilt side to side to steer. Use the pedals to drive.');
+    setTiltUI(motionKind==='rotate'?'Rotate mode enabled · turn the phone like a steering wheel (rotation lock on works best). Use the pedals to drive.':'Tilt mode enabled · tilt side to side to steer. Use the pedals to drive.');
   }catch(err){stopTiltSteering('Could not access the motion sensor: '+(err&&err.message?err.message:'permission unavailable'));}
 }
 async function toggleTiltSteering(){
@@ -2278,7 +2313,7 @@ function createTiltPedals(){
 }
 createTiltPedals();
 document.getElementById('srShowMore')?.addEventListener('click',()=>{document.body.classList.toggle('sr-show-widgets');document.getElementById('srShowMore').textContent=document.body.classList.contains('sr-show-widgets')?'Show less':'Show more';});
-document.querySelectorAll('[data-input-mode]').forEach(b=>b.addEventListener('click',async()=>{const mode=b.dataset.inputMode;if(mode==='tilt'){await enableTiltSteering();}else{stopTiltSteering();setInputMode(mode);}}));
+document.querySelectorAll('[data-input-mode]').forEach(b=>b.addEventListener('click',async()=>{const mode=b.dataset.inputMode;if(mode==='tilt'||mode==='rotate'){setMotionKind(mode);await enableTiltSteering();}else{stopTiltSteering();setInputMode(mode);}}));
 const KEYMAP={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',Space:'space'};
 let started=false;
 let touchMode=false,touchPointer=null,touchOrigin=null,touchPad=null,touchKnob=null;
@@ -2301,7 +2336,7 @@ function setInputMode(mode){
   // on their real rendered width/height, not the hidden element's fallback.
   fitTesla();
   requestAnimationFrame(fitTesla);
-  document.querySelectorAll('[data-input-mode]').forEach(b=>b.classList.toggle('on',b.dataset.inputMode===mode));
+  document.querySelectorAll('[data-input-mode]').forEach(b=>b.classList.toggle('on',b.dataset.inputMode===(mode==='tilt'?motionKind:mode)));
 }
 function activateTouchControls(){
   if(touchPad&&touchPad.isConnected){setInputMode('joystick');return;}
@@ -2901,8 +2936,8 @@ function updateProx(dt,g){
   }
   if(railOn(g.i&~1)){
     const p=pts[g.i],q=pts[g.i+1],hr=lerp(p.h,q.h,g.t),rel=wrapPi(car.h-hr),ext=VC.cw*Math.abs(Math.cos(rel))+VC.cl*Math.abs(Math.sin(rel));
-    const d=5.14-(Math.abs(g.d)+ext);
-    if(d<1.6){const sd=g.d>0?1:-1,nx=-Math.cos(hr)*sd,nz=Math.sin(hr)*sd,lx=nx*c-nz*s,lz=nx*s+nz*c,h=Math.hypot(lx,lz)||1;
+    const d=railClear(g.d,ext);
+    if(d<1.6){const sd=car.railOut?-car.railOut:(g.d>0?1:-1),nx=-Math.cos(hr)*sd,nz=Math.sin(hr)*sd,lx=nx*c-nz*s,lz=nx*s+nz*c,h=Math.hypot(lx,lz)||1;
       L.push({d:Math.max(d,0),px:(lx>0?cw:-cw),pz:clamp(lz/h*cl*0.6,-cl,cl),dx:lx/h,dz:lz/h});}
   }
   L.sort((a,b)=>a.d-b.d);if(L.length>5)L.length=5;
@@ -2915,6 +2950,7 @@ function resetCar(){
   AP.ps=null;AP.mv=0;
   const i=nearestIdx(car.x,car.z,car.idx),p=pts[i],q=pts[i+1];
   car.x=p.x;car.z=p.z;car.h=Math.atan2(q.x-p.x,q.z-p.z);car.vx=car.vz=0;car.vf=0;car.steer=0;car.yawRate=0;car.idx=i;car.pkX=undefined;car.gearLatch=false;car.gearRamp=1;
+  car.railOut=0;car.railX=car.x;car.railZ=car.z;
   car.gear=0;car.shiftT=0;car.lean=0;car.drift=car.skid=0;skLast[0]=skLast[1]=null;
   car.y=groundAt(car.x,car.z,car.idx).y;car.air=false;car.vy=0;car.pys=undefined;
 }
@@ -2947,12 +2983,12 @@ function apEnv(){                                                      // collis
       ex=Math.max(ex,o.r+AP_OM-Math.hypot(ef,el));}
     const g=groundAt(x,z,gg0.i),p=pts[g.i],q=pts[g.i+1],hr=lerp(p.h,q.h,g.t),rel=wrapPi(h-hr),
       ext=VC.cw*Math.abs(Math.cos(rel))+VC.cl*Math.abs(Math.sin(rel)),w=Math.abs(g.d)+ext;
-    if(railOn(g.i&~1))ex=Math.max(ex,w-AP_RAIL);
+    if(railOn(g.i&~1))ex=Math.max(ex,car.railOut?AP_RAIL+0.2-(Math.abs(g.d)-ext):w-AP_RAIL);
     ex=Math.max(ex,w-(WALL_P-0.1));
     return ex;};
   const ok=(x,z,h,ex0)=>{const e=excess(x,z,h);return e<=0||e<ex0-1e-4?e:null;};   // clear, or at least backing out of an overlap
   // v7.4.3: FSD's rail emergency brake kills any approach towards a rail that is close, so a turn must NOT end pointing at one
-  const towardRail=(x,z,h)=>{const g=groundAt(x,z,gg0.i);if(!railOn(g.i&~1))return false;
+  const towardRail=(x,z,h)=>{const g=groundAt(x,z,gg0.i);if(car.railOut||!railOn(g.i&~1))return false;
     const p=pts[g.i],q=pts[g.i+1],hr=lerp(p.h,q.h,g.t),rel=wrapPi(h-hr),ext=VC.cw*Math.abs(Math.cos(rel))+VC.cl*Math.abs(Math.sin(rel));
     return 4.8-(Math.abs(g.d)+ext)<1.6&&(g.d>0?1:-1)*Math.sin(wrapPi(hr-h))>0.03;};
   const Ke=VC.steerMax*(tune.steer/100)/(1+4*4*VC.sd)/VC.wb;       // max heading change per metre
@@ -3065,14 +3101,14 @@ function autopilot(dt){
         if(f>0&&gap<0.8)clr=Math.min(clr,f-VC.cl-o.r);
         if(gap<2.0&&f<stopD+14){const m=clamp((2.0-gap)/2.0,0,1)*(1-clamp(f/(stopD+14),0,1)*0.5);if(m*Math.sign(l||1)*-1>Math.abs(bias)*Math.sign(bias||1)||!bias)bias=-Math.sign(l||1)*m*0.9;}}}
     let railBlk=false,rgap=1e9,rvo=0;   // side guard rails (both directions of travel)
-    if(railOn(gg.i&~1)){
+    if(!car.railOut&&railOn(gg.i&~1)){
       const p0=pts[gg.i],q0=pts[gg.i+1],hr=lerp(p0.h,q0.h,gg.t),rel=wrapPi(car.h-hr),ext=VC.cw*Math.abs(Math.cos(rel))+VC.cl*Math.abs(Math.sin(rel)),side=gg.d>0?1:-1;
       rgap=4.8-(Math.abs(gg.d)+ext);rvo=car.vx*(-Math.cos(hr)*side)+car.vz*Math.sin(hr)*side;
     }
     AP.bias=bias;
     // real-world multi-point turn: when boxed in, alternate short reverse / forward legs on opposite steering locks,
     // each leg stopping before the nearest obstacle or rail, until the nose points along the road again
-    const edgeGap=dd=>{const q=groundAt(car.x+fx*dd,car.z+fz*dd,car.idx);if(!railOn(q.i&~1))return 1e9;
+    const edgeGap=dd=>{const q=groundAt(car.x+fx*dd,car.z+fz*dd,car.idx);if(car.railOut||!railOn(q.i&~1))return 1e9;
       const p0=pts[q.i],q0=pts[q.i+1],hr=lerp(p0.h,q0.h,q.t),rel=wrapPi(car.h-hr),fe=r=>VC.cw*Math.abs(Math.cos(r))+VC.cl*Math.abs(Math.sin(r)),ext=Math.max(fe(rel),fe(rel-0.2),fe(rel+0.2));   // allow for the body swinging while it turns
       return 4.95-(Math.abs(q.d)+ext);};
     const so=t=>{AP.mst+=clamp(t-AP.mst,-5*dt,5*dt);return AP.mst;};   // v7.2: steering slews instead of snapping lock to lock (removes the flicker)
@@ -3115,7 +3151,7 @@ function autopilot(dt){
     if(wrongWay&&!AP.hold&&v>=0.8){thr=0;brk=1;AP.thr=0;AP.dec=Math.max(AP.dec,aBrkMax*0.8);}
     if(clr<stopD&&v>0.5&&!(clr>stopD*0.9&&brk>0.9)){const k=clamp((stopD-clr)/Math.max(stopD*0.6,1),0.35,1);
       thr=0;brk=Math.max(brk,k);AP.thr=0;AP.dec=Math.max(AP.dec,aBrkMax*k*0.6);AP.msg='Slowing for obstacle';}
-    if(railOn(gg.i&~1)){
+    if(!car.railOut&&railOn(gg.i&~1)){
       if(rvo>0.3&&rgap/rvo<0.9&&rgap<3){thr=0;brk=1;AP.thr=0;AP.dec=Math.max(AP.dec,aBrkMax*0.8);}
       railBlk=rgap<0.45&&v<2.5;
     }
@@ -3302,6 +3338,16 @@ function edgeWall(g,dt){ // v3.2: solid wall at the world edge
     if(vo>2.5)playSfx('rail',vo/14);
   }
 }
+const RAIL_D=5.2,RAIL_HALF=0.06;
+/* car.railOut: 0 = the car is between the rails, +1 / -1 = outside the rail on that side of the road. It may only
+   change where there is no rail, so the car is never moved across one (and cannot tunnel through at speed). */
+function trackRailSide(g){
+  const jumped=car.railX===undefined||Math.hypot(car.x-car.railX,car.z-car.railZ)>8;   // respawned or teleported
+  if(jumped||!railOn(g.i&~1))car.railOut=Math.abs(g.d)>RAIL_D?Math.sign(g.d):0;
+  car.railX=car.x;car.railZ=car.z;
+}
+// free space between the car's side (half-width ext, centre at lateral offset d) and the rail; negative = overlapping
+function railClear(d,ext){return car.railOut?car.railOut*d-RAIL_D-RAIL_HALF-ext:RAIL_D-RAIL_HALF-Math.abs(d)-ext;}
 function checkCollisions(g,dt){
   // The world is open-ended; there are no invisible side barriers.
   const spd0=Math.abs(car.vf),cc=Math.floor(car.idx/N);
@@ -3346,21 +3392,26 @@ function checkCollisions(g,dt){
       }
     }
   }
-  // 3) guard rails: solid wall along the road edge
+  // 3) guard rails: a thin solid wall at RAIL_D, from whichever side the car is on
+  trackRailSide(g);
   if(railOn(g.i&~1)){
     const p=pts[g.i],q=pts[g.i+1],hr=lerp(p.h,q.h,g.t);
     const rel=wrapPi(car.h-hr),ext=VC.cw*Math.abs(Math.cos(rel))+VC.cl*Math.abs(Math.sin(rel));
-    const over=Math.abs(g.d)+ext-5.14;
+    const over=-railClear(g.d,ext);
     if(over>0){
-      const side=g.d>0?1:-1,nx=-Math.cos(hr)*side,nz=Math.sin(hr)*side;
+      const side=car.railOut?-car.railOut:(g.d>0?1:-1),nx=-Math.cos(hr)*side,nz=Math.sin(hr)*side;   // towards the rail
       car.x-=nx*over;car.z-=nz*over;
       const vo=car.vx*nx+car.vz*nz;
       if(vo>0){
-        car.vx-=nx*vo*1.2;car.vz-=nz*vo*1.2;
-        const sc=Math.exp(-1.2*dt);car.vx*=sc;car.vz*=sc;
-        car.h-=rel*Math.min(1,dt*2.5);
-        car.vf=car.vx*Math.sin(car.h)+car.vz*Math.cos(car.h);
-        if(vo>2.5)playSfx('rail',vo/14);
+        if(vo>2&&vo>Math.hypot(car.vx,car.vz)*0.55){   // square-on hit: stops dead, like a rock
+          car.vx=car.vz=0;car.vf=0;car.yawRate=0;car.steer*=0.3;playSfx('crash',vo/20+0.3);
+        }else{   // glancing: slide along it
+          car.vx-=nx*vo*1.2;car.vz-=nz*vo*1.2;
+          const sc=Math.exp(-1.2*dt);car.vx*=sc;car.vz*=sc;
+          car.h-=rel*Math.min(1,dt*2.5);
+          car.vf=car.vx*Math.sin(car.h)+car.vz*Math.cos(car.h);
+          if(vo>2.5)playSfx('rail',vo/14);
+        }
       }
     }
   }
@@ -3540,12 +3591,15 @@ function updateCar(dt){
   }else rollV=car.roll+car.ra;
   car.group.position.set(car.x,car.y+bump+(car.sp||0),car.z);
   car.group.rotation.set(-(car.pitch+(car.pa||0)),car.h,rollV);
-  for(const p of car.frontPivots)p.rotation.y=-steerAng*VC.steerVis;
+  /* At speed the real steering angle is only a few degrees, too small to see, so while you are driving the drawn
+     wheels follow how far the control is turned (FSD keeps the true angle). */
+  const wheelVis=auto?-steerAng*VC.steerVis:-car.steer*Math.min(0.66,VC.steerMax*VC.steerVis*(tune.steer/100));
+  for(const p of car.frontPivots)p.rotation.y=wheelVis;
   const MW=car.models[shownVeh];if(MW.wheel)MW.wheel.rotation.z=car.steer*MW.lock;
   car.group.updateMatrixWorld(true);
   if(camMode===2)updateArms(MW);
   for(const w of car.wheelsSpin)w.rotation.x+=car.vf*dt/VC.wr;
-  for(const p of car.frontPivots)p.rotation.y=-steerAng*VC.steerVis;
+  for(const p of car.frontPivots)p.rotation.y=wheelVis;
 }
 
 /* =====================================================================

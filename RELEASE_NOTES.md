@@ -16,7 +16,7 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 - Show connected button groups that follow the game state, such as Day, Sunset and Night.
 - Follow the Dark, Auto and Light interface theme with standard M3 colour roles, button shapes and outlines.
 - Show the off-road and wrong-way warnings as a solid red card with white text and a white **R** button, on one line wherever it fits.
-- Show the M3E start screen, not the classic one, behind the loading screen.
+- Show the "Generating road…" card with the M3E loading indicator on first load, instead of plain text, with the M3E start screen faintly behind it.
 - Replace the hard-to-read Shortcuts keys in light mode with a compact list of high-contrast keycaps.
 - Draw the volume popup above the other widgets, with a shadow, and keep its slider inside it.
 - Keep the two-column tablet Settings layout with Drive on the right, and restore its fade and slide animation.
@@ -29,10 +29,21 @@ GitHub Actions extracts only the matching section and uses it as the release bod
 - Remove the `m3e/build.js` generator. Edit `index.html` directly.
 - Old `/m3e/` links redirect to the main page.
 
-### Tilt steering
+### Tilt and Rotate steering
+- Add **Rotate** next to **Tilt** under **Settings → Driving controls**: turn the phone like a steering wheel. It has its own maximum angle (10° to 90°, default 50°). Hold the phone fairly upright and lock screen rotation for best results.
+- Turn the drawn front wheels further, following the controls even at speed, so steering input is visible. Handling is unchanged.
 - Steering is proportional to how far you tilt, reaching full lock at a maximum you can set (10° to 90°, default 50°) under **Settings → Driving controls**. Tilting past the maximum does not turn more sharply.
 - Read the tilt from the direction of gravity, so it works with the phone held flat or upright.
 - Recalibrate when the screen changes orientation.
+
+### Guardrails
+- The guardrail bar no longer moves a car that is outside it back onto the road. It is solid from both sides: square-on hits stop the car, glancing hits slide along it. Posts are unchanged.
+- Give the bar a rounded profile with the same clear-coated metallic finish as the car body.
+
+### Windows installer
+- Use the Slow Roads icon for the installer.
+- When another version is already installed, preselect installing without uninstalling it first.
+- Stop a terminal window opening alongside the game.
 
 ### Narrow screens
 - When the car cannot fit between the widgets or Tilt pedals on each side, the chase view shifts it up and pulls back slightly so it sits above them. Wider screens are unchanged.

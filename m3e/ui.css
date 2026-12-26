@@ -9,9 +9,11 @@ body.m3e [data-m3-src] { display: none !important; }
 body.m3e [hidden] { display: none !important; }
 
 /* ---------------- loading ---------------- */
-/* opaque until ui.js has swapped the start screen underneath to M3E */
-body:not(.m3e) #loading { opacity: 1; }
-body.m3e #loading { color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface); }
+/* The first load shows the same "Generating road" card as later road builds. The backdrop is opaque until
+   ui.js has swapped the start screen underneath to M3E, then the start screen shows faintly through it. */
+#loading { letter-spacing: normal; font-size: inherit; opacity: 1; }
+#loading small { display: block; }
+body.m3e #loading { background: color-mix(in srgb, var(--md-sys-color-surface) 64%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 
 /* ---------------- side panels (M3 side sheet) ---------------- */
 body.m3e :is(#panel, #carPanel, #tunePanel, #gfxPanel, #kbPanel) {
@@ -29,6 +31,8 @@ body.m3e .m3-body m3e-heading { margin-top: 4px; }
 body.m3e .m3-group, body.m3e .m3-section, body.m3e .m3-choice { display: flex; flex-direction: column; gap: 12px; }
 body.m3e .m3-choice { gap: 4px; }
 body.m3e .m3-choice m3e-button-group { width: 100%; }
+/* four steering choices on the narrowest phones */
+@media (max-width: 360px) { body.m3e .m3-choice m3e-button { --m3e-button-extra-small-leading-space: 7px; --m3e-button-extra-small-trailing-space: 7px; } }
 body.m3e .m3-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 body.m3e .m3-text { font-size: 12px; color: var(--md-sys-color-on-surface-variant); }
 body.m3e .m3-value { font-weight: 600; }

@@ -11,11 +11,11 @@
     "release:notes": "node scripts/generate-release-notes.js",
     "dev": "npm run icons:generate && npm run prepare:index && tauri dev",
     "start": "npm run dev",
-    "build": "npm run icons:generate && npm run prepare:index && tauri build",
+    "build": "npm run icons:generate && npm run prepare:index && node scripts/prepare-nsis.js && tauri build",
     "dist": "npm run build",
     "dist:mac": "bash scripts/build-macos.sh",
     "dist:ios": "npm run icons:generate && npm run prepare:index && tauri ios build --no-sign",
-    "dist:win": "npm run icons:generate && npm run prepare:index && tauri build --bundles nsis",
+    "dist:win": "npm run icons:generate && npm run prepare:index && node scripts/prepare-nsis.js && tauri build --bundles nsis",
     "cloudflare:build": "npm run prepare:index",
     "icons:generate": "tauri icon assets/slowroads-icon.svg --output src-tauri/icons"
   },

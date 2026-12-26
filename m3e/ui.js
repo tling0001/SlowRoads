@@ -492,6 +492,7 @@ function early() {
   document.body.prepend(theme);
   document.body.classList.add('m3e');
   startScreen();
+  $('loading')?.querySelector('.roadGenerating-spinner')?.replaceWith(el('m3e-loading-indicator', { variant: 'contained', 'aria-label': 'Loading' }));
   return theme;
 }
 
