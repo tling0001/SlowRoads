@@ -8,6 +8,11 @@ body.m3e {
 body.m3e [data-m3-src] { display: none !important; }
 body.m3e [hidden] { display: none !important; }
 
+/* ---------------- loading ---------------- */
+/* opaque until ui.js has swapped the start screen underneath to M3E */
+body:not(.m3e) #loading { opacity: 1; }
+body.m3e #loading { color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface); }
+
 /* ---------------- side panels (M3 side sheet) ---------------- */
 body.m3e :is(#panel, #carPanel, #tunePanel, #gfxPanel, #kbPanel) {
   padding: 0; width: 340px; color: var(--md-sys-color-on-surface);
@@ -121,7 +126,10 @@ body.m3e .m3-danger {
   --m3e-filled-button-container-color: #fff; --m3e-filled-button-label-text-color: #ba1a1a;
   --m3e-filled-button-hover-label-text-color: #ba1a1a; --m3e-filled-button-focus-label-text-color: #ba1a1a; --m3e-filled-button-pressed-label-text-color: #ba1a1a;
 }
-body.m3e .m3-danger m3e-heading { color: #fff; }
+body.m3e .m3-danger m3e-heading { color: #fff; margin: 0; white-space: nowrap; }
+/* one line, as in the classic pill; the button drops below only where that cannot fit */
+body.m3e .m3-danger { width: max-content; max-width: 92vw; }
+body.m3e .m3-danger .m3-group { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; }
 body.m3e .m3-toast { align-self: center; max-width: min(520px, 92vw); text-align: center; }
 body.m3e .roadGenerating-card { color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface-container-high); border: 0; }
 
@@ -175,6 +183,8 @@ body.m3e #tesla #m3Tach {
   --m3e-circular-wavy-progress-indicator-diameter: 140px; --m3e-circular-progress-indicator-thickness: 8px;
 }
 body.m3e #m3Tach > * { grid-area: 1 / 1; }
+/* the arc starts and ends at the bottom */
+body.m3e #m3Tach > m3e-circular-progress-indicator { transform: rotate(180deg); }
 body.m3e #m3Tach.redline { --m3e-progress-indicator-color: var(--md-sys-color-error); }
 body.m3e .m3-tach-text { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1; }
 body.m3e .m3-tach-text b { font: 600 32px/1 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; }

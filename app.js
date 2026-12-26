@@ -211,6 +211,39 @@ function terrainSurfaceY(x,z,hint){
   };
   return catmull(across(g.i-1),across(g.i),across(g.i+1),across(g.i+2),g.t);
 }
+/* The height of the terrain triangles actually drawn under (x,z), or null where there are none. The smooth
+   surface above can dip under them in hollows, and far out on the inside of a bend the road-relative grid folds
+   over itself; in both cases the car must stay on the highest ground that is visible, not inside it. */
+function drawnGroundY(x,z){
+  const cc=Math.floor(car.idx/N),lo=Math.max(0,cc-BACK)*N,hi=Math.min((cc+AHEAD+1)*N,pts.length-1),last=OFFS.length-1;
+  const coast=biome.id==='coastal';
+  const vert=(p,d)=>{const vx=p.x-Math.cos(p.h)*d,vz=p.z+Math.sin(p.h)*d;return {x:vx,z:vz,y:coast&&d< -27?p.y-0.32:terrY(Math.abs(d),p.y,vx,vz)};};
+  const inTri=(a,b,c)=>{
+    const den=(b.z-c.z)*(a.x-c.x)+(c.x-b.x)*(a.z-c.z);if(Math.abs(den)<1e-9)return null;
+    const u=((b.z-c.z)*(x-c.x)+(c.x-b.x)*(z-c.z))/den,v=((c.z-a.z)*(x-c.x)+(a.x-c.x)*(z-c.z))/den,w=1-u-v;
+    return u<-1e-6||v<-1e-6||w<-1e-6?null:u*a.y+v*b.y+w*c.y;
+  };
+  let best=null,p=pts[lo],a0=(x-p.x)*Math.sin(p.h)+(z-p.z)*Math.cos(p.h);
+  for(let i=lo;i<hi;i++){
+    const q=pts[i+1],a1=(x-q.x)*Math.sin(q.h)+(z-q.z)*Math.cos(q.h);
+    // Only a strip of quads whose two grid rows pass on opposite sides of the point can contain it.
+    if((a0>=0)!==(a1>=0)){
+      const t=a0/(a0-a1),h=lerp(p.h,q.h,t);
+      const d=(x-lerp(p.x,q.x,t))*-Math.cos(h)+(z-lerp(p.z,q.z,t))*Math.sin(h);
+      if(d>=OFFS[0]-4&&d<=OFFS[last]+4){
+        let c=0,top=last-1;while(c<top){const m=(c+top+1)>>1;if(OFFS[m]<=d)c=m;else top=m-1;}
+        for(let j=Math.max(0,c-1);j<=Math.min(last-1,c+1);j++){
+          if(coast&&(OFFS[j]+OFFS[j+1])*0.5< -27)continue;
+          const A=vert(p,OFFS[j]),B=vert(p,OFFS[j+1]),C2=vert(q,OFFS[j+1]),D2=vert(q,OFFS[j]);
+          let y=inTri(A,B,C2);if(y===null)y=inTri(A,C2,D2);
+          if(y!==null&&(best===null||y>best))best=y;
+        }
+      }
+    }
+    p=q;a0=a1;
+  }
+  return best;
+}
 function groundAt(x,z,hint){
   const i=nearestIdx(x,z,hint),p=pts[i],q=pts[i+1];
   const sx=q.x-p.x,sz=q.z-p.z,l2=sx*sx+sz*sz;
@@ -230,6 +263,15 @@ function groundAt(x,z,hint){
     let ground=k>0?terrainSurfaceY(x,z,i):edge;
     if(ground===null)ground=terrY(ad,cy,x,z);
     y=lerp(edge,ground,k);
+    if(k>0){
+      // Never below what is drawn. The blend rounds off the crease where the drawn surface takes over.
+      const drawn=drawnGroundY(x,z);
+      if(drawn!==null){
+        const over=drawn-0.06-y,w=0.15;   // up to ~6 cm into the ground is tyre depth, not worth a bump
+        const lift=over>=w?over:over>-w?(over+w)*(over+w)/(4*w):0;
+        y+=lift*k;
+      }
+    }
   }
   return {y:y,d:d,i:i,t:t};
 }
@@ -2147,27 +2189,41 @@ function setTiltUI(message){
   if(b){b.textContent=tiltEnabled?'Tilt enabled':'Enable tilt';b.classList.toggle('on',tiltEnabled);b.setAttribute('aria-pressed',String(tiltEnabled));}
   if(s)s.textContent=message||(tiltEnabled?'Tilt left/right to steer. Use the left and right pedals to drive.':'Choose Tilt mode on a supported device to steer by tilting.');
 }
+/* Steering is proportional to the tilt: none at the calibrated position, full lock at the chosen maximum,
+   and tilting further than that changes nothing. */
+const TILT_DEAD=1.5;   // degrees of hand shake to ignore
+let tiltMax=25;
+try{const v=Number(localStorage.getItem('slowroads.tiltMax'));if(v>=10&&v<=60)tiltMax=v;}catch(_){}
+// Left/right tilt of the screen in degrees, from where gravity points. The raw beta / gamma angles stop
+// following the hands once the phone is held upright; this works flat, upright and anywhere between.
+function screenTilt(beta,gamma,angle){
+  const b=beta*Math.PI/180,g=gamma*Math.PI/180,gx=Math.cos(b)*Math.sin(g),gy=-Math.sin(b);
+  const right=angle===90?-gy:angle===180?-gx:angle===270?gy:gx;
+  return Math.asin(clamp(right,-1,1))*180/Math.PI;
+}
 function onDeviceOrientation(e){
   if(!tiltEnabled||!started||e.gamma==null||e.beta==null)return;
   const angle=(((screen.orientation&&screen.orientation.angle)||window.orientation||0)%360+360)%360;
-  let x,y;
-  if(angle===90){x=e.beta;y=-e.gamma;}
-  else if(angle===180){x=-e.gamma;y=-e.beta;}
-  else if(angle===270){x=-e.beta;y=e.gamma;}
-  else{x=e.gamma;y=e.beta;}
-  if(!Number.isFinite(x)||!Number.isFinite(y))return;
-  if(tiltNeutral===null){
-    tiltNeutral={x,y};
+  const tilt=screenTilt(e.beta,e.gamma,angle);
+  if(!Number.isFinite(tilt))return;
+  // Calibrate on the first reading, and again if the screen is turned to another orientation.
+  if(tiltNeutral===null||tiltNeutral.angle!==angle){
+    tiltNeutral={tilt,angle};tiltSteer=0;
     setTiltUI('Motion controls ready · tilt left/right to steer. Use the pedals to drive.');
     return;
   }
-  const axis=(delta,dead,max)=>{
-    const magnitude=Math.abs(delta)<=dead?0:Math.min(1,(Math.abs(delta)-dead)/(max-dead));
-    return Math.sign(delta)*magnitude;
-  };
-  const targetSteer=axis(x-tiltNeutral.x,3.5,24);
+  const delta=tilt-tiltNeutral.tilt;
+  const targetSteer=Math.sign(delta)*clamp((Math.abs(delta)-TILT_DEAD)/(tiltMax-TILT_DEAD),0,1);
   tiltSteer+=(targetSteer-tiltSteer)*0.28;
   tiltDrive=0;
+}
+{
+  const slider=document.getElementById('tiltMax'),label=document.getElementById('tiltMaxVal');
+  if(slider){
+    const show=()=>{label.textContent=tiltMax+'°';};
+    slider.value=tiltMax;show();
+    slider.addEventListener('input',()=>{tiltMax=Number(slider.value);show();try{localStorage.setItem('slowroads.tiltMax',String(tiltMax));}catch(_){}});
+  }
 }
 function stopTiltSteering(message){
   window.removeEventListener('deviceorientation',onDeviceOrientation);
@@ -3449,6 +3505,8 @@ function updateCar(dt){
   const fx2=Math.sin(car.h),fz2=Math.cos(car.h),rx2=-Math.cos(car.h),rz2=Math.sin(car.h);
   const yF=groundAt(car.x+fx2*VC.hl,car.z+fz2*VC.hl,car.idx).y,yR=groundAt(car.x-fx2*VC.hl,car.z-fz2*VC.hl,car.idx).y;
   const yRt=groundAt(car.x+rx2*VC.hw,car.z+rz2*VC.hw,car.idx).y,yLt=groundAt(car.x-rx2*VC.hw,car.z-rz2*VC.hw,car.idx).y;
+  // Off the road, a hollow narrower than the car must not swallow it: it rests on its wheels, not on the point under its middle.
+  g.y+=smooth(4.5,7,Math.abs(g.d))*Math.max(0,(yF+yR)/2-g.y,(yLt+yRt)/2-g.y);
   // v3.2: vertical dynamics: lift-off over crests/bumps, ballistic flight, landing, spring-damper body
   {
     const ys=g.y,onRoad=Math.abs(g.d)<3.4;

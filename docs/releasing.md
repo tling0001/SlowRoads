@@ -1,10 +1,10 @@
 # Releasing
 
-The release workflow runs on pushes to `main`, builds macOS, Windows, and unsigned iOS releases, and updates the `v<version>` GitHub release. The app version comes from `package.json`. Before publishing, GitHub Actions extracts the matching `## [version]` section from the root `RELEASE_NOTES.md`; the build fails if that section is missing. Keep the newest section at the top and make its version match `package.json` exactly.
+The release workflow runs on pushes to `main` and builds the macOS, Windows, and unsigned iOS installers as workflow artifacts. A push never creates or edits a GitHub release. To publish, run the workflow manually (Actions → Build release installers → Run workflow) and tick **Create or update the GitHub release after building**; only then is the `v<version>` release created or updated. The app version comes from `package.json`. Before publishing, GitHub Actions extracts the matching `## [version]` section from the root `RELEASE_NOTES.md`; the build fails if that section is missing. Keep the newest section at the top and make its version match `package.json` exactly.
 
 ## iOS unsigned IPA
 
-The iOS job runs on macOS, initializes the generated Tauri iOS project, disables code signing, and packages the resulting app as `Slow-Roads-iOS-unsigned.ipa`. The IPA is uploaded as a workflow artifact and attached to the GitHub release.
+The iOS job runs on macOS, initializes the generated Tauri iOS project, disables code signing, and packages the resulting app as `Slow-Roads-iOS-unsigned.ipa`. The IPA is uploaded as a workflow artifact, and attached to the GitHub release when the release checkbox is ticked.
 
 The unsigned IPA is for sideloading and testing only. It cannot be installed through the App Store or distributed through TestFlight.
 

@@ -480,17 +480,27 @@ const appReady = () => new Promise(resolve => {
   check();
 });
 
-async function boot() {
-  await appReady();
-  // Default M3 tonal-spot scheme from the game's accent; light or dark follows
-  // the game's own Interface theme setting (Dark / Auto / Light).
-  const theme = el('m3e-theme', { color: '#3e6ae1', motion: 'expressive', scheme: 'light' });
+// The theme and start screen go up before the game loads, so the loading screen
+// has the M3E interface behind it rather than the classic one.
+// Default M3 tonal-spot scheme from the game's accent; light or dark follows
+// the game's own Interface theme setting (Dark / Auto / Light).
+function early() {
+  let saved;
+  try { saved = localStorage.getItem('slowroads.theme'); } catch (_) {}
+  const dark = saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const theme = el('m3e-theme', { color: '#3e6ae1', motion: 'expressive', scheme: dark ? 'dark' : 'light' });
   document.body.prepend(theme);
+  document.body.classList.add('m3e');
+  startScreen();
+  return theme;
+}
+
+async function boot() {
+  const theme = early();
+  await appReady();
   const applyScheme = () => set(theme, 'scheme', $('tesla').classList.contains('dark') ? 'dark' : 'light');
   applyScheme();
   new MutationObserver(applyScheme).observe($('tesla'), { attributes: true, attributeFilter: ['class'] });
-  document.body.classList.add('m3e');
-  startScreen();
   hud();
   ['panel', 'carPanel', 'tunePanel', 'gfxPanel', 'kbPanel'].forEach(panel);
   setupDialog();
@@ -500,6 +510,7 @@ async function boot() {
   messagePill();
   touchControls();
   setInterval(sync, 120);
+  dispatchEvent(new Event('resize'));   // the game measured the HUD before these controls existed
 }
 
 boot().catch(error => console.error('[SlowRoads M3E interface]', error));

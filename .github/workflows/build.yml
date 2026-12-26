@@ -3,12 +3,10 @@ name: Build release installers
 on:
   push:
     branches: [main]
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       create_release:
-        description: 'Create or update the GitHub release after building'
+        description: 'Create or update the GitHub release after building (the only way a release is touched)'
         required: false
         default: false
         type: boolean
@@ -18,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -213,9 +211,12 @@ jobs:
 
   release:
     name: Create or update versioned release
-    if: github.event_name == 'push' || github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.create_release)
+    # Only a manual run with the checkbox ticked may create or edit a release. Pushes just build.
+    if: github.event_name == 'workflow_dispatch' && inputs.create_release == true
     needs: [build, build-ios]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Check out release source
         uses: actions/checkout@v4

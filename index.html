@@ -32,7 +32,7 @@
 
 <div id="hud">
   <div id="vig"></div>
-  <div id="brand" role="link" tabindex="0" title="Open the SlowRoads GitHub repository"><img class="bMark" src="assets/slowroads-icon.svg" alt="" draggable="false"><span class="bName">Slow<em>Roads</em></span><span class="bVer">v9.5</span></div>
+  <div id="brand" role="link" tabindex="0" title="Open the SlowRoads GitHub repository"><img class="bMark" src="assets/slowroads-icon.svg" alt="" draggable="false"><span class="bName">Slow<em>Roads</em></span><span class="bVer">v9.6</span></div>
   <div id="menuBtn" class="glass" title="Settings">
     <m3e-icon name="menu" variant="rounded"></m3e-icon>
   </div>
@@ -302,6 +302,8 @@
     <button type="button" data-input-mode="tilt">Tilt</button>
   </div>
   <p id="tiltStatus" class="tiltStatus">Tilt left/right to steer. Use the left and right pedals to brake/reverse and accelerate.</p>
+  <div class="lbl"><span>Max tilt (full steering)</span><span id="tiltMaxVal">25°</span></div>
+  <input type="range" id="tiltMax" min="10" max="60" step="1" value="25" aria-label="Max tilt for full steering">
   <label class="chk"><input type="checkbox" id="auto"> FSD (Full Self-Driving)</label>
   <label class="chk"><input type="checkbox" id="hdChk"> Headlights (L)</label>
   <label class="chk"><input type="checkbox" id="boostChk"> Sport boost (Shift)</label>
@@ -381,7 +383,7 @@
 
 <div id="start">
   <div class="start-kicker"><span></span> THE OPEN ROAD, REIMAGINED <span></span></div>
-  <h1 id="bigPill"><img class="splash-icon" src="assets/slowroads-icon.svg" alt="" draggable="false"><span class="bName">Slow<em>Roads</em></span><span class="bVer">v9.5</span></h1>
+  <h1 id="bigPill"><img class="splash-icon" src="assets/slowroads-icon.svg" alt="" draggable="false"><span class="bName">Slow<em>Roads</em></span><span class="bVer">v9.6</span></h1>
   <p>endless driving zen</p>
   <div class="by">By: <a href="https://github.com/cyrusibrahim13-rgb/SlowRoads" target="_blank" rel="noopener noreferrer">Cyrus Ibrahim</a></div>
   <div class="forkCredit">Forked and modified by Thomas L</div>
